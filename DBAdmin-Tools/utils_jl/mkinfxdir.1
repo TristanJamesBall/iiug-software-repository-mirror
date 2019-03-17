@@ -1,0 +1,42 @@
+Usage:
+mkinfxdir [-I /new/informixdir] -E /informix/engines -T /informix/tools \
+		[-cdfglnopsv] [-F filelist]
+
+The new INFORMIXDIR defaults to the current directory but can be specified
+by the '-I' option.  The new directory need not exist; it is created using
+'mkdir -p' if necessary.  This can be overridden by setting MKDIR in the
+environment.
+
+The Engines software (OnLine, SE, I-Net, I-Star and ESQL/C) will be taken
+from the directory specified by the '-E' option.  The Tools software (I4GL,
+I4GL-RDS, I4GL-ID, ISQL) will be collected from the directory specified by
+the '-T' option.
+
+The flags '-c' and '-l' are mutually exclusive and stand for copy and link
+respectively.  The software will be linked (symbolically) by default, but
+can be copied.  The '-f' option forcibly overwrites any existing files
+under the new INFORMIXDIR.  The '-d' option includes demo programs and
+directories; they are excluded by default.  The '-v' option is verbose and
+details what it is doing for each file.  The '-n' option does not actually
+execute the commands.  The '-s' option silences the commands.
+
+The '-F' option can be used to override the built in product list by
+specifying the product file lists to be used.  The command handles the
+possibility that I-Net and I-Star are not relevant in 6.00 and later
+versions.  It also sequences the operations correctly -- Tools are
+installed before Engines before Networking.
+
+If none of the flags from the set '-cdflnsv' are specified, the command
+uses '-ldv'.  However, this can lead to minor problems; using the '-f' flag
+means that a later version of a file will replace an earlier version.  You
+are therefore encouraged to use '-lf' options, possibly with '-v' and '-d'.
+The '-g', '-o' and '-p' options are passed through to ixcreate to suppress
+setting group, owner and permissions respectively.
+
+---------------------------------------------------------------------------
+
+Typically, the following sequence will create a new INFORMIXDIR for someone,
+using the 5.04.UC1 Engines and 4.13.UD1 Tools:
+
+mkinfxdir -lvdf -I /usr/informix/5.04.UC1 -E /informix/5.04.UC1 \
+		-T /informix/4.13.UD1

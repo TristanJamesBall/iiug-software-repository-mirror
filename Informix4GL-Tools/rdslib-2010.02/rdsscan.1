@@ -1,0 +1,49 @@
+'\" @(#)$Id: rdsscan.1,v 3.4 2003/02/11 19:35:11 jleffler Exp $
+'\" @(#)Manual page: RDSSCAN -- Check I4GL-RDS programs
+.ds fC "Version: $Revision: 3.4 $ ($Date: 2003/02/11 19:35:11 $)
+.TH RDSSCAN 1S "JLSS Informix Tools"
+.SH NAME
+rdsscan \(em scan I4GL-RDS programs
+.SH SYNOPSIS
+\fBrdsscan\fP [-adpV] [-D #] [file ...]
+.SH DESCRIPTION
+\fBRdsscan\fP is used to check that a file is an Informix-4GL Rapid Development
+System object file.
+It reads the data in the file and ensures that it has the correct structure.
+If it comes across a problem, it prints the offending byte and up to 63 more
+bytes after it.
+.P
+The `\*c-V\*d' option prints the version number and terminates.
+The `\*c-d\*d' option produces some diagnostic messages; the number of
+diagnostics depends on the compile time options used.
+The `\*c-D\*d' option allows you to specify the amount of debug output
+produced.  The `\*c-d\*d' option is equivalent to `\*c-D\ 3\*d'.
+.P
+The `\*c-p\*d' option prints the p-code version number and embedded name
+of each p-code file it scans.  This is most useful after an upgrade (eg
+to 7.30) to ensure that everything has in fact been recompiled.
+.P
+The `\*c-a\*d' option prints key information about each block as it scans the file(s).
+This is most helpful when debugging a new version of the p-code.
+.SH VERSIONS
+Tested on versions 7.20.UE1, 7.30.UC1, and 7.32.UC1, as well as on earlier versions.
+Note that the p-code for later 7.20.UDx (eg x >= 6) versions is not
+compatible with either the earlier versions or the p-code for 7.20.UE1.
+This is a bug, and is also why 7.20.UE1 was released with p-code 720.
+.SH "SEE ALSO"
+rdslib(1)
+rdslink(1)
+.SH DIAGNOSTICS
+Terminates if it cannot open a file for reading, or if the file is not
+in the correct format.
+.SH BUGS
+I hope not, but there probably are some.
+.SH THANKS
+To Julian Bridle <julian@kpgb.q8.co.uk> for the enhancements to
+print the p-code version numbers of the files.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+11th February 2003

@@ -1,0 +1,185 @@
+#!/usr/bin/perl
+
+use strict;
+use CGI;
+use English;
+
+my($ixdir)    = "@INFORMIXDIR@";      # Configuration item
+my($ixsrv)    = "@INFORMIXSERVER@";   # Configuration item
+my($dbweb)    = "@DBW_BINPATH@";      # Configuration item
+my($dir)      = "@DBW_TMP@";          # Configuration item 
+my($dbwfile)  = "@DBW_MONFILE@";       # Configuration item 
+my($expire)   = @DBW_EXPIRY@;         # Configuration item
+my($htmlroot) = "@DBW_HTMLROOT@";     # Configuration item
+
+my($fstub)    = "dbweb";      
+
+my ($query, $id, $connection, $dbname, $enttype, $entname, $login, $sql);
+my ($password, $submit, $currtime, $i, $num, $atime);
+my ($cmdline, $fname, $fsql, @allfiles);
+my ($dev, $ino, $mode, $nlink, $uid, $gid, $rdev, $size, $atimed);
+my ($mtime, $ctime, $blksize, $blocks);
+my (@referers);
+
+#
+# Define the list of hosts that can run this script
+#
+@referers=("MY-HOST");
+
+$dir=$dir."/";
+#
+# Start a new query and populate all the variables
+# I'm expecting
+#
+$query=CGI::new();
+$id=$query->param("id");
+$connection=$query->param("conn");
+$dbname=$query->param("dbname");
+$enttype=$query->param("enttype");
+$entname=$query->param("entname");
+$login=$query->param("login");
+$password=$query->param("password");
+$submit=$query->param("submit");
+$sql=$query->param("sql");
+
+#&check_refer();
+
+#
+# I like log files
+#
+my($dblog) = $dir."/dbweb.log";
+open LOG, ">>$dblog" or die "failed to open $dblog - $!\n";
+
+#
+# Set the basic required variables
+#
+$currtime=time;
+$fname=$dir.$fstub.$id;
+$fsql=$dir.$fstub.$id.".sql";
+
+printf LOG "currtime = $currtime, id = %d\n", $id;
+
+#
+# Only for $id>0
+# If file $id exists and is old then remove
+# it and set $id=0
+#
+if($id>0) {
+	($dev,$ino,$mode,$nlink,$uid,$gid,$rdev,$size,$atime,$mtime,$ctime,$blksize,$blocks) = stat $fname;
+	print LOG "atime = $atime\n";
+	if(($currtime-$atime) > $expire) {
+		print LOG "$id: Expired\n";
+		unlink $fname;
+		$id=0;
+	}
+}
+
+#
+# Ok we've been asked to logout ie a negative id, 
+# so flick the id over, rebuild the fname and
+# then remove the file
+#
+if($id<0){
+	$id=$id*(-1);
+	$fname=$dir.$fstub.$id;
+	print LOG "$id: Logged out\n";
+	unlink $fname;
+	$id=0;
+}
+
+
+#
+# Clear down all the old files that where in use
+#
+opendir DIRNAME, $dir or die "serious dainbramage: $!";
+	@allfiles = grep /^$fstub/, readdir DIRNAME;
+closedir DIRNAME;
+
+$num=@allfiles;                        
+$i=0;                              
+while ($i<$num) {                  
+	$allfiles[$i]=$dir.$allfiles[$i];
+	($dev,$ino,$mode,$nlink,$uid,$gid,$rdev,$size,$atime,$mtime,$ctime,$blksize,$blocks) = stat $allfiles[$i];
+
+	#
+	# Only remove the files I know I can delete
+	#
+	if($UID==$uid) {
+		if(($currtime-$atime) > $expire) {
+			unlink $allfiles[$i];
+		}
+	}
+	$i++;
+}
+
+if(length($sql)!=0){
+	print LOG "SQL: $sql \n";
+	open(OUT, ">$fsql") ;
+	print OUT $sql,"\n";
+	close(OUT);
+}
+
+if(($id=="0")||($submit=~"Login"))
+{
+	#
+	# If it's 0 we need a new filename, otherwise
+	# the filename will be the id
+	#
+	if($id=="0")
+	{
+		srand $currtime;
+		$id=rand;
+		$id=int($id*1000000000);
+		$fname=$dir.$fstub.$id;
+	}
+	#
+	# Open file, need better error trapping on this
+	# and a proper browser message if it fails, then 
+	# stick the username/password in the file
+	#
+	open(OUT, ">$fname") ;
+	print OUT $login,":",$password;
+	close(OUT);
+}
+close LOG;
+
+#
+# Set a couple of environment variables, and build the
+# final command line
+#
+$ENV{DBW_MONFILE}="$dbwfile" unless (defined ($ENV{DBW_MONFILE}));
+$ENV{INFORMIXDIR}="$ixdir" unless (defined ($ENV{INFORMIXDIR}));
+$ENV{INFORMIXSERVER}="$ixsrv"  unless (defined ($ENV{INFORMIXSERVER}));
+$ENV{LD_LIBRARY_PATH}="$ixdir/lib:$ixdir/lib/esql" unless (defined ($ENV{LD_LIBRARY_PATH}));
+
+$cmdline=join " ", "$dbweb/dbweb",$id, $connection, $dbname, $enttype, $entname;
+
+#
+# Ok now executed the program that does the work
+#
+exec(qq!$cmdline!);
+
+
+#
+# Start of functions
+#
+sub check_url {
+
+	my($referer);
+	my($check_referer) = 0;
+
+	if ($ENV{'HTTP_REFERER'}) {
+		foreach $referer (@referers) {
+			if ($ENV{'HTTP_REFERER'} =~ m|https?://([^/]*)$referer|i) {
+				$check_referer = 1;
+				last;
+			}
+		}
+	}else{
+		$check_referer=1;
+	}
+
+	if ($check_referer != 1) { 
+		print "Location: $htmlroot/dbwebaccess.html \n\n";
+	}
+}

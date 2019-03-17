@@ -1,0 +1,35 @@
+database formonly
+screen
+{
+ [fn						      		 ]	
+ name of the report 
+ [fsnm					              		 ]		
+ total sign justif  rept  delm  DB name        report name               
+--------------------------------------------------------------------
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+ [fp       |j]    [fs  ]   [d|f0              |f1		 ]
+}
+
+attributes
+ fn = formonly.nadp type char;
+ fsnm = formonly.sname type char, reverse;
+ fp = formonly.sign type char;
+ j = formonly.just type char, include = ("L","R");
+ fs = formonly.powt type char, include = ("","R","*");
+ d = formonly.div type char, REQUIRED;
+ f0 = formonly.dime type char, NOENTRY;
+ f1 = formonly.sime type char, NOENTRY;
+
+instructions
+ delimiters " "
+ screen record sa_scf[12] (sign thru sime)

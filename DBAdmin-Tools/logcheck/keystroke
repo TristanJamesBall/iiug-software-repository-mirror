@@ -1,0 +1,16 @@
+#!/bin/sh
+## Script: keystroke
+## Date: February 13, 2002
+## Modified:
+##
+## Author: AO-OIT-SDSD
+## Maintained by: Tom Garner
+## Version: 1.0
+## Purpose: This file is a keystroke file for the input
+## on logcheck.sh.
+##
+
+
+
+n
+

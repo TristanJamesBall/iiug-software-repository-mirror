@@ -1,0 +1,188 @@
+#!/bin/sh
+#
+#   showdbe   Show database environment
+#
+#
+#   Usage:  showdbe [-bcls]
+#
+#   where:  -b  brief listing format
+#           -c  compact listing format
+#           -l  long listing format
+#           -s  output shell statements to set environment variables
+#
+#
+#   SCCS ID: @(#) showdbe 1.7 09/17/02 14:25:03
+#            @(#) (c) Copyright 2002.  All rights reserved.
+#
+#
+
+
+USAGE='usage:  showdbe [-bcls]'
+
+
+#
+#   Check to see if $PROJECTDIR is set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'showdbe:  WARNING - $PROJECTDIR is set' 1>&2
+fi
+
+
+#
+#   Parse command line
+#
+
+set -- `getopt 'bclvs' $*`
+
+if [ $? -ne 0 ]
+then
+    echo "$USAGE" 1>&2
+    exit 1
+fi
+
+TYPE='B'
+
+for ARG in "$@"
+do
+    case $ARG in
+        -b )  TYPE='B' ; shift   ;;
+        -c )  TYPE='C' ; shift   ;;
+        -l )  TYPE='L' ; shift   ;;
+        -s )  TYPE='S' ; shift   ;;
+        -v )  TYPE='L' ; shift   ;;
+        -- )  shift ; break ;;
+    esac
+done
+
+
+#
+#   Generate type of listing requested
+#
+
+if [ "$TYPE" = "B" ]
+then
+    echo "SRCDIR: $SRCDIR"
+    echo "BINDIR: $BINDIR"
+    echo "DBDIR:  $DBDIR"
+    exit
+fi
+
+
+if [ "$TYPE" = "C" ]
+then
+    echo SRCDIR=$SRCDIR
+    echo LIBDIR=$LIBDIR
+    echo BINDIR=$BINDIR
+    echo FIDATA=$FIDATA
+    echo FIBASE=$FIBASE
+    echo FIRM=$FIRM
+    echo DBDIR=$DBDIR
+    echo DBPATH=$DBPATH
+    echo DBDATE=$DBDATE
+    echo DBCENTURY=$DBCENTURY
+    echo DBPRINT=$DBPRINT
+
+    echo INFORMIXDIR=$INFORMIXDIR
+
+    if [ "$MACH" = "rmys5" ]
+    then
+        echo INFORMIXSERVER=$INFORMIXSERVER
+        echo INFORMIXC=$INFORMIXC
+        echo C4GLFLAGS=$C4GLFLAGS
+        echo LD_LIBRARY_PATH=$LD_LIBRARY_PATH
+    fi
+
+    echo PATH=$PATH
+
+    exit
+fi
+
+
+if [ "$TYPE" = "S" ]
+then
+    echo "SRCDIR=\"$SRCDIR\""
+    echo "LIBDIR=\"$LIBDIR\""
+    echo "BINDIR=\"$BINDIR\""
+    echo "FIDATA=\"$FIDATA\""
+    echo "FIBASE=\"$FIBASE\""
+    echo "FIRM=\"$FIRM\""
+    echo "DBDIR=\"$DBDIR\""
+    echo "DBDATE=\"$DBDATE\""
+    echo "DBCENTURY=\"$DBCENTURY\""
+    echo "DBPRINT=\"$DBPRINT\""
+
+    echo
+    VARNAME=''
+    for DIR in `echo "$DBPATH" |
+                sed -e 's/^:/.:/' -e 's/::/:.:/g' -e 's/:$/:./' -e 's/:/ /g'`
+    do
+        echo "DBPATH=\"${VARNAME}${DIR}\""
+        VARNAME='$DBPATH:'
+    done
+
+    echo
+    VARNAME=''
+    for DIR in `echo "$PATH" |
+                sed -e 's/^:/.:/' -e 's/::/:.:/g' -e 's/:$/:./' -e 's/:/ /g'`
+    do
+        echo "PATH=\"${VARNAME}${DIR}\""
+        VARNAME='$PATH:'
+    done
+
+    exit
+fi
+
+
+TAB=`/usr/5bin/echo '\t\c'`
+
+echo
+  (
+    echo "SRCDIR:$TAB'$SRCDIR'"
+    echo "LIBDIR:$TAB'$LIBDIR'"
+    echo
+    echo "BINDIR:$TAB'$BINDIR'"
+    echo "FIDATA:$TAB'$FIDATA'"
+    echo "FIBASE:$TAB'$FIBASE'"
+    echo "FIRM:$TAB'$FIRM'"
+
+    echo
+    echo "DBDIR:$TAB'$DBDIR'"
+
+    echo
+    VARNAME='DBPATH:'
+    for DIR in `echo "$DBPATH" |
+                sed -e 's/^:/.:/' -e 's/::/:.:/g' -e 's/:$/:./' -e 's/:/ /g'`
+    do
+        echo "${VARNAME}${TAB}'${DIR}'"
+        VARNAME=''
+    done
+
+    echo
+    echo "DBDATE:$TAB'$DBDATE'"
+    echo "DBCENTURY:$TAB'$DBCENTURY'"
+    echo "DBPRINT:$TAB'$DBPRINT'"
+
+    echo
+    echo "INFORMIXDIR:$TAB'$INFORMIXDIR'"
+
+    if [ "$MACH" = "rmys5" ]
+    then
+        echo
+        echo "INFORMIXSERVER:$TAB'$INFORMIXSERVER'"
+        echo "INFORMIXC:$TAB'$INFORMIXC'"
+        echo "C4GLFLAGS:$TAB'$C4GLFLAGS'"
+        echo "LD_LIBRARY_PATH:$TAB'$LD_LIBRARY_PATH'"
+    fi
+
+    echo
+    VARNAME='PATH:'
+    for DIR in `echo "$PATH" |
+                sed -e 's/^:/.:/' -e 's/::/:.:/g' -e 's/:$/:./' -e 's/:/ /g'`
+    do
+        echo "${VARNAME}${TAB}'${DIR}'"
+        VARNAME=''
+    done
+  ) | expand -17
+echo

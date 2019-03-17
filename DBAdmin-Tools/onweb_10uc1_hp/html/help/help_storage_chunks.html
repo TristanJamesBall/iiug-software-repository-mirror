@@ -1,0 +1,61 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About the Storage Chunks Page </h3></font>
+<p>The <font color="0000CC"> Chunks</font> page of the 
+<font color="0000CC"> Storage</font>  pages uses the output of
+<font color="0000CC"> onstat -D</font>  to display 
+information about chunks. You can also
+use the <font color="0000CC"> Chunks</font> page to  drop a chunk
+or take a chunk on-line or off-line. 
+ </p>
+<p><A name="#summary"><b>The Chunk Summary Page</b></A><BR>
+Information in the <font color="0000CC"> Chunks</font> summary
+page includes:
+<ul>
+<li style="margin-bottom:5">The chunk number, offset, size, and pathname</li>
+<li style="margin-bottom:5"> A graphical representation of how much
+of the chunk is filled</li>
+<li style="margin-bottom:5"> The number of reads and writes and the chunk
+status, such as whether it is online.</li>
+</ul>
+<p>
+To see detailed information about the dbspace to which this
+chunk is assigned, click the underlined dbspace name in the <font color="0000CC"> Dbspace</font> column of the grid.
+ </p>
+<p><A name="#details"><b>The Chunk Details Page</b></a><BR>
+To see detailed information about a chunk, click the underlined number 
+in the <font color="0000CC"> Number</font> column. In the 
+<font color="0000CC"> Chunk Details</font> page that appears, you see
+ detailed information about the page reads and writes for this chunk.
+</p>
+<p>
+Flag information for the chunk also appears. 
+The meaning of each flag code is determined by its position in the flag
+string:</p>
+<UL>
+<li style="margin-bottom:4">  In the left position, <b>P</b> stands for Primary and
+ <b>M</b> stands for Mirror. </li>
+<li style="margin-bottom:4"> In the middle position, <b>O</b> stands
+for On-line, <b>D</b> stands for Down, <b>X</b> stands for
+Newly mirrored, and <b>I</b> stands for Inconsistent.</li> 
+<li style="margin-bottom:4"> In the right
+position, <b>-</b> stands for Dbspace, <b>B</b> stands
+for Blobspace, <b>S</b> stands for Smart large object, and
+<b>T</b> stands for Temporary dbspace.</li>
+</UL>
+<p>
+To perform actions on chunks, click one of the buttons in the <font color="0000CC"> Chunk Details</font> page.
+<ul>
+<li style="margin-bottom:4"> Click <font color="0000CC"> Drop Chunk</font> to drop a chunk.
+Before you drop a chunk, you must free all pages other than overhead pages.
+You cannot drop the initial chunk of a dbspace. If a chunk is mirrored,
+the mirrored chunk is also dropped.</li>
+<li style="margin-bottom:4"> Click <font color="0000CC"> Offline</font> or 
+<font color="0000CC"> Online</font> to take a chunk off-line or return
+it to on-line status. You can change the status of a chunk only if it is
+ mirrored.
+</ul>
+</p>
+</TD></TR></TABLE>

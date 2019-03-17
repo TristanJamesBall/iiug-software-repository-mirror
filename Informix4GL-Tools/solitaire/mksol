@@ -1,0 +1,3 @@
+fglpc sol
+fglpc random
+cat sol.4go random.4go > sol.4gi

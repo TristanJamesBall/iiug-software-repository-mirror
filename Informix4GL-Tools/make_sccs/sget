@@ -1,0 +1,87 @@
+#!/bin/sh
+#
+#   sget   Perform "sccs get" commands
+#
+#
+#   SCCS ID: @(#) sget 1.7 11/13/01 10:51:26
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'sget:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+#
+#   Insure there is an SCCS directory or a symbolic link to one
+#
+
+if [ ! -d SCCS ]
+then
+    echo "sget:  no SCCS directory" 1>&2
+    exit 1
+fi
+
+
+#
+#   Scan command line to build arg list for sccs get command
+#
+
+FILE_LIST=""
+VERBOSE=""
+
+for ARG in $*
+do
+    case "$ARG" in
+
+        -v )
+            VERBOSE="Y"
+            shift
+            ;;
+
+        s.* )
+            for FILE in `cd SCCS ; ls $ARG | sed 's/^s\.//'`
+            do
+                FILE_LIST="$FILE_LIST $FILE"
+            done
+
+            shift
+            ;;
+
+        * )
+            FILE_LIST="$FILE_LIST $ARG"
+            shift
+            ;;
+    esac
+done
+
+
+#
+#   Make sure some files were specified
+#
+
+if [ -z "$FILE_LIST" ]
+then
+    echo "sget:  no files specified" 1>&2
+    exit 1
+fi
+
+
+#
+#   Perform sccs get command
+#
+
+if [ -n "$VERBOSE" ]
+then
+    echo "sccs get $FILE_LIST"
+fi
+
+sccs get $FILE_LIST

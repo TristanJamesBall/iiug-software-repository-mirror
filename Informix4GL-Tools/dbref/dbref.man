@@ -1,0 +1,59 @@
+	dbref (INFORMIX-OnLine)                                     Release 2
+
+	Name    dbref	\- Referential Integrity Analyzer 
+
+	Syntax       
+	
+	   dbref  [-eloru] [-d dbname] [-t [tabname]]
+
+	   The meanings of the available options are:
+
+            -e   Creates file containing list of bad RI constraints (LoadDB.err)
+	    -l   Creates database "load" script (LoadDB.sql)
+            -o   Redirects the list of RI constraints to file (LoadDB.lst)
+            -r   Creates database "delete" script (DeleteDB.sql)
+            -u   Creates database "unload" script (UnloadDB.sql)
+	    -d   Investigates database `dbname' ($DBNAME by default)
+            -t   Displays list of all RI constraints for table `tabname'
+                 or for all tables if `tabname' omitted. 
+
+	Description
+
+	     DBREF (DataBase REFerences analyzer) analyzes the Referential
+	   Integrity Rules. It reads them from "informix".sysreferences
+	   and "informix".sysconstraints Informix System catalog tables.
+	   Then it tries to order the Referential Integrity "Forest". 
+	     DBREF generates INFORMIX SQL scripts needed to reload a database 
+	   with Referential Constraints according to RI rules, outputs list of
+           existing RI constraints, and in case of RI violations creates list
+           of the RI constraints causing these violations in the format:
+
+	   Foreign table.column    Primary table.column    Constraint Name
+	   ---------------------------------------------------------------
+	   f_tabname.f_colname     p_tabname.p_colname     constr_name
+           
+	Compatibility
+
+	      DBREF utility was tested on the following equipment:
+
+		 Computer Model:    IBM PS/2 Model 95A
+		 Operating System:  SCO UNIX, release 3.0.0
+		 Filesystems:       AFS, EAFS
+		 Informix Engine:   Informix On-Line v.5.01
+		 Database Log Mode: ANSI
+
+	Diagnostics
+
+	   Exit status is:
+	      0, if no RI violations are found;
+	      1, if Informix System Error occured ( no CONNECT perms, etc );
+	      2, if syntax errors;
+	      3, if any RI violations are found;
+
+	See also
+
+	   dbexport (INFORMIX), dbimport (INFORMIX), dbload (INFORMIX)
+
+	Author
+
+	   Pavel Kazenin,   <pavel@cso.spb.su>

@@ -1,0 +1,207 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSdefaults
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:44 $
+#     $Locker:  $
+#        $Log: IDSdefaults,v $
+#        Revision 1.1  2000/06/24 16:42:44  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+DATA_FILE=sysdefaults.dat
+>$DATA_FILE
+################################################################################
+disp_usage()
+{
+echo "
+Usage:  $0  data-base
+
+"
+
+}
+################################################################################
+get_data()
+{
+dbaccess $DATA_BASE 1>/dev/null 2>&1 <<+
+UNLOAD TO $DATA_FILE
+SELECT  sysdefaults.tabid   ,
+	systables.tabname   ,
+	sysdefaults.colno   ,
+	syscolumns.colname  ,
+	sysdefaults.type    ,
+	sysdefaults.default 
+   FROM sysdefaults , systables , syscolumns
+  WHERE systables.tabid = sysdefaults.tabid
+    AND syscolumns.tabid = sysdefaults.tabid
+    AND syscolumns.colno = sysdefaults.colno
+  ORDER BY sysdefaults.tabid , sysdefaults.colno       
++
+}
+################################################################################
+get_tab_data()
+{
+dbaccess $DATA_BASE 1>/dev/null 2>&1 <<+
+UNLOAD TO $DATA_FILE
+SELECT  sysdefaults.tabid   ,
+	systables.tabname   ,
+	sysdefaults.colno   ,
+	syscolumns.colname  ,
+	sysdefaults.type    ,
+	sysdefaults.default 
+   FROM sysdefaults , systables , syscolumns
+  WHERE systables.tabid = sysdefaults.tabid
+    AND syscolumns.tabid = sysdefaults.tabid
+    AND syscolumns.colno = sysdefaults.colno
+    AND systables.tabname MATCHES "$TABLE"
+  ORDER BY sysdefaults.tabid , sysdefaults.colno       
++
+}
+################################################################################
+#
+# L = Literal Default   U = User   C = Current   N = NULL
+# T = Today             S = Dbservername
+#
+################################################################################
+prt_data()
+{
+awk -F"|" '
+BEGIN {
+          tabid="" ; tabname="" ; colno="" ; colname="" ; type="" ;
+	default="" ; def_cnt=0  ; def_str="" ;
+       tabid_str="" ;
+       tabname_str="" ;
+       last_tabid="" ;
+       last_tabname="" ;
+
+   { printf ("%5s %-20s %5s %-25s %4s %s\n", "tabid", "tabname", "colno", "colname", "type", "default" ) }
+
+      }
+{
+          tabid=$1
+	tabname=$2
+	  colno=$3
+	colname=$4
+	   type=$5
+	default=$6
+
+  { if ( tabid == last_tabid )
+       {
+       tabid=""
+       }
+  }
+  { if ( tabname == last_tabname )
+       {
+       tabname=""
+       }
+  }
+
+  def_cnt = split ( default, def_arr, " "  ) ;
+  { if ( def_cnt == 0 )
+       {
+       { if ( length( default ) > 1 )
+            {
+            { if ( type != "L" )
+                 {
+                 { if ( type ~ "C" ) { def_str="CURRENT" } } 
+                 { if ( type ~ "U" ) { def_str="User" } } 
+                 { if ( type ~ "N" ) { def_str="Null" } } 
+                 { if ( type ~ "T" ) { def_str="TODAY" } } 
+                 { if ( type ~ "S" ) { def_str="DBSERVERNAME" } } 
+                 }
+              else
+                 {
+                 def_str=def_arr[0] 
+                 }
+            }
+            }
+       }
+       }
+  }
+
+  { if ( def_cnt == 2 )
+     {
+     def_str=def_arr[2] 
+     }
+  }
+
+  { if ( length( default ) == 1 )
+       {
+            { if ( type != "L" )
+                 {
+                 { if ( type ~ "C" ) { def_str="CURRENT" } } 
+                 { if ( type ~ "U" ) { def_str="User" } } 
+                 { if ( type ~ "N" ) { def_str="Null" } } 
+                 { if ( type ~ "T" ) { def_str="TODAY" } } 
+                 { if ( type ~ "S" ) { def_str="DBSERVERNAME" } } 
+                 }
+              else
+                 {
+                 def_str=default
+                 }
+            }
+       }
+  }
+#
+# DEBUG
+# { printf ("%5s %-20s %5s %-25s %4s [%s] [%s] %d\n", tabid, tabname, colno, colname, type, def_str, default, length(default) ) }
+#
+
+{ printf ("%5s %-20s %5s %-25s %4s %c%s%c \n", tabid, tabname, colno, colname, type, 39,def_str,39 ) }
+
+last_tabid=$1
+last_tabname=$2
+}
+
+' $DATA_FILE
+}
+################################################################################
+DATA_BASE=$1
+TABLE=$2
+if [  "$DATA_BASE" ] ; then
+
+    if [ "$TABLE" ] ; then
+	get_tab_data
+	prt_data
+    else
+	get_data
+	prt_data
+    fi
+else
+	disp_usage
+fi
+

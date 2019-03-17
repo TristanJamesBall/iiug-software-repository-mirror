@@ -1,0 +1,129 @@
+#!/bin/ksh
+
+############################################################
+# set_index.ksh 1.13 02/08/29 08:01:13
+############################################################
+# Usage:
+#   set_index [-d <dbname>] {-off|-on} [-nostats|-stats] {tabname ...}
+#
+# Comments:
+#   This script sets the object mode of contraints and
+#   indexes on a table(s) either ENABLED or DISABLED.
+#   The Informix environment must already be set.
+#   Optionally, the DBNAME environment variable will be used
+#   if set and the -d <dbname> parameter is not used.
+#   As alternatives to -on/-off, the following synonyms are
+#   accepted:
+#      [-]1, [-]enable[d]		= -on
+#      [-]0, [-]disable[d]		= -off
+#   The parameter -nostats will stop the generation of
+#   statistics if indexes are being enabled.  It will be
+#   ignored when disabling indexes.  The reverse function
+#   forces statistics to be rebuilt, regardless of which
+#   mode is being set.
+#   The default behaviour is for statistics to be rebuilt
+#   when indexes are being switched on.  The contents of
+#   sysobjstate are checked to see whether any indexes are
+#   currently disabled - in other words, while the command
+#   to enable indexes in always run, the prior state of the
+#   indexes determines whether statistics need to be built
+#   or not.
+#   Author:  Richard Thomas <ret@mac.com>
+############################################################
+
+usage() {
+  echo "Usage: $0 {mode} [-nostats|stats] {table} ..."
+  echo "where mode is one of:"
+  echo " -on, 1 or -enabled to switch to ENABLED mode"
+  echo " -off, 0 or -disabled to switch to DISABLED mode"
+  echo "Use -nostats option to avoid generation of statistics"
+  echo " or -stats option to force generation of statistics"
+  echo "  (MEDIUM on table only, or according to \$UPD_STATS)"
+}
+
+if [ "$1" = "-d" ]
+then
+  DBNAME=$2
+  shift 2
+fi
+
+# Validate environment
+[ ${INFORMIXSERVER:?} -a ${DBNAME:?} ] && true
+
+set -e
+DBACCNOIGN=1; export DBACCNOIGN
+FORCE=NO
+STATS=YES	# Do statistics by default
+
+# Read command line arguments
+case "$1" in
+  -off|0|-0|*disable*) MODE=DISABLED; STATS=NO; shift ;;
+  -on|1|-1|*enable*) MODE=ENABLED; shift ;;
+  *) usage; exit 1 ;;
+esac
+
+case "$1" in
+  -nostats) STATS=NO; shift ;;
+  -stats) STATS=YES; FORCE=YES; shift ;;
+esac
+
+if [ $# -lt 1 ]
+then
+  usage
+  exit 2
+fi
+
+TABNAMES=$*
+
+WRKDIR=${WRKDIR:-/tmp}
+SQL=${WRKDIR}/set_index_$$.sql
+OBJ=${WRKDIR}/set_index_$$.state
+> $OBJ
+
+echo "DATABASE $DBNAME;"				>  $SQL
+
+if [ $STATS = "YES" -a $FORCE = "NO" ]
+then
+  echo "UNLOAD TO $OBJ DELIMITER '	'"		>> $SQL
+  echo "SELECT DISTINCT TRIM(tabname)"			>> $SQL
+  echo "FROM systables AS t, sysobjstate AS o"		>> $SQL
+  echo "WHERE t.tabid = o.tabid"			>> $SQL
+  echo "  AND objtype = 'I' AND state = 'D'"		>> $SQL
+  echo "  AND tabname IN ("				>> $SQL
+  echo $TABNAMES | sed 's/^/"/; s/$/"/; s/ /","/g;'	>> $SQL
+  echo ");"						>> $SQL
+fi
+
+for TABNAME in $TABNAMES
+do
+  echo "SET INDEXES, CONSTRAINTS FOR $TABNAME $MODE;"	>> $SQL
+done
+
+stmp $0 $$
+
+dbaccess -e - $SQL
+
+stmp $0 $$
+
+if [ $MODE = "ENABLED" -o $STATS = "YES" ]
+then
+  UPD_STATS=${UPD_STATS:-M:H} ; export UPD_STATS
+  if [ $FORCE = "YES" ]
+  then
+    upd_stats -d $DBNAME $TABNAMES
+  else
+    if [ -s $OBJ ]
+    then
+      upd_stats -d $DBNAME $(cat $OBJ)
+    else
+      echo "No index modes changed."
+    fi
+  fi
+fi
+
+stmp $0 $$ fini
+
+rm -f $SQL
+rm -f $OBJ
+
+echo "End of $0."

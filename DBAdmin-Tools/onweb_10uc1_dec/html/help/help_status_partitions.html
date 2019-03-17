@@ -1,0 +1,29 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Partition Information </h3></font>
+<p>The <font color="0000CC"> Partitions</font> page displays
+activity information for the disk partitions in this database server
+ </p>
+
+<p> <A name=#profile> <b>Profile</b> </A><BR>
+Uses the output
+ of <font color="0000CC"> onstat -g ppf</font>  to display activity profiles for all
+partitions.
+</p>
+<p>
+The profile information is listed by partition number in partition-number 
+order. Information includes lock requests, lock waits, and so on.
+</p>
+<p> <A name=#call> <b>Call Profile</b> </A><BR>
+Uses the output
+ of <font color="0000CC"> onstat -g ptc</font>  to display call  profiles for all
+partitions.
+</p>
+<p>
+The call profile information is also displayed by
+partition number in partition number order, and includes
+the number of open, close, write, read, and other calls to each partition.
+ </p>
+</TD></TR></TABLE>

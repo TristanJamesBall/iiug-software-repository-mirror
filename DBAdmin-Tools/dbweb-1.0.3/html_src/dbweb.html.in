@@ -1,0 +1,21 @@
+<HTML>
+<HEAD>
+<TITLE>DBWEB - Informix Schema Interrogator for the web</TITLE>
+</HEAD>
+<BODY>
+<DIV><CENTER>
+<TABLE WIDTH=600 BORDER=0>
+<TR><TD ALIGN=CENTER><IMG SRC="@DBW_HTMLROOT@/images/dbweb.jpg">
+<P>
+<BR>
+<A HREF=@DBW_CGIBIN@/dbweb.pl?id=0>Enter</A> 
+</P>
+</TD>
+<TR><TD ALIGN=CENTER><br><br><a href="http://www.oninit.com"><IMG SRC="@DBW_HTMLROOT@/images/oninit.gif" alt="Oninit" border="0"></td></tr>
+</TABLE>
+</CENTER></DIV>
+</BODY>
+</HTML>
+
+
+

@@ -1,0 +1,786 @@
+.rn '' }`
+''' $RCSfile$$Revision$$Date$
+'''
+''' $Log$
+'''
+.de Sh
+.br
+.if t .Sp
+.ne 5
+.PP
+\fB\\$1\fR
+.PP
+..
+.de Sp
+.if t .sp .5v
+.if n .sp
+..
+.de Ip
+.br
+.ie \\n(.$>=3 .ne \\$3
+.el .ne 3
+.IP "\\$1" \\$2
+..
+.de Vb
+.ft CW
+.nf
+.ne \\$1
+..
+.de Ve
+.ft R
+
+.fi
+..
+'''
+'''
+'''     Set up \*(-- to give an unbreakable dash;
+'''     string Tr holds user defined translation string.
+'''     Bell System Logo is used as a dummy character.
+'''
+.tr \(*W-|\(bv\*(Tr
+.ie n \{\
+.ds -- \(*W-
+.ds PI pi
+.if (\n(.H=4u)&(1m=24u) .ds -- \(*W\h'-12u'\(*W\h'-12u'-\" diablo 10 pitch
+.if (\n(.H=4u)&(1m=20u) .ds -- \(*W\h'-12u'\(*W\h'-8u'-\" diablo 12 pitch
+.ds L" ""
+.ds R" ""
+'''   \*(M", \*(S", \*(N" and \*(T" are the equivalent of
+'''   \*(L" and \*(R", except that they are used on ".xx" lines,
+'''   such as .IP and .SH, which do another additional levels of
+'''   double-quote interpretation
+.ds M" """
+.ds S" """
+.ds N" """""
+.ds T" """""
+.ds L' '
+.ds R' '
+.ds M' '
+.ds S' '
+.ds N' '
+.ds T' '
+'br\}
+.el\{\
+.ds -- \(em\|
+.tr \*(Tr
+.ds L" ``
+.ds R" ''
+.ds M" ``
+.ds S" ''
+.ds N" ``
+.ds T" ''
+.ds L' `
+.ds R' '
+.ds M' `
+.ds S' '
+.ds N' `
+.ds T' '
+.ds PI \(*p
+'br\}
+.\"	If the F register is turned on, we'll generate
+.\"	index entries out stderr for the following things:
+.\"		TH	Title 
+.\"		SH	Header
+.\"		Sh	Subsection 
+.\"		Ip	Item
+.\"		X<>	Xref  (embedded
+.\"	Of course, you have to process the output yourself
+.\"	in some meaninful fashion.
+.if \nF \{
+.de IX
+.tm Index:\\$1\t\\n%\t"\\$2"
+..
+.nr % 0
+.rr F
+.\}
+.TH GIFgraph 3 "perl 5.005, patch 02" "22/Mar/99" "User Contributed Perl Documentation"
+.UC
+.if n .hy 0
+.if n .na
+.ds C+ C\v'-.1v'\h'-1p'\s-2+\h'-1p'+\s0\v'.1v'\h'-1p'
+.de CQ          \" put $1 in typewriter font
+.ft CW
+'if n "\c
+'if t \\&\\$1\c
+'if n \\&\\$1\c
+'if n \&"
+\\&\\$2 \\$3 \\$4 \\$5 \\$6 \\$7
+'.ft R
+..
+.\" @(#)ms.acc 1.5 88/02/08 SMI; from UCB 4.2
+.	\" AM - accent mark definitions
+.bd B 3
+.	\" fudge factors for nroff and troff
+.if n \{\
+.	ds #H 0
+.	ds #V .8m
+.	ds #F .3m
+.	ds #[ \f1
+.	ds #] \fP
+.\}
+.if t \{\
+.	ds #H ((1u-(\\\\n(.fu%2u))*.13m)
+.	ds #V .6m
+.	ds #F 0
+.	ds #[ \&
+.	ds #] \&
+.\}
+.	\" simple accents for nroff and troff
+.if n \{\
+.	ds ' \&
+.	ds ` \&
+.	ds ^ \&
+.	ds , \&
+.	ds ~ ~
+.	ds ? ?
+.	ds ! !
+.	ds /
+.	ds q
+.\}
+.if t \{\
+.	ds ' \\k:\h'-(\\n(.wu*8/10-\*(#H)'\'\h"|\\n:u"
+.	ds ` \\k:\h'-(\\n(.wu*8/10-\*(#H)'\`\h'|\\n:u'
+.	ds ^ \\k:\h'-(\\n(.wu*10/11-\*(#H)'^\h'|\\n:u'
+.	ds , \\k:\h'-(\\n(.wu*8/10)',\h'|\\n:u'
+.	ds ~ \\k:\h'-(\\n(.wu-\*(#H-.1m)'~\h'|\\n:u'
+.	ds ? \s-2c\h'-\w'c'u*7/10'\u\h'\*(#H'\zi\d\s+2\h'\w'c'u*8/10'
+.	ds ! \s-2\(or\s+2\h'-\w'\(or'u'\v'-.8m'.\v'.8m'
+.	ds / \\k:\h'-(\\n(.wu*8/10-\*(#H)'\z\(sl\h'|\\n:u'
+.	ds q o\h'-\w'o'u*8/10'\s-4\v'.4m'\z\(*i\v'-.4m'\s+4\h'\w'o'u*8/10'
+.\}
+.	\" troff and (daisy-wheel) nroff accents
+.ds : \\k:\h'-(\\n(.wu*8/10-\*(#H+.1m+\*(#F)'\v'-\*(#V'\z.\h'.2m+\*(#F'.\h'|\\n:u'\v'\*(#V'
+.ds 8 \h'\*(#H'\(*b\h'-\*(#H'
+.ds v \\k:\h'-(\\n(.wu*9/10-\*(#H)'\v'-\*(#V'\*(#[\s-4v\s0\v'\*(#V'\h'|\\n:u'\*(#]
+.ds _ \\k:\h'-(\\n(.wu*9/10-\*(#H+(\*(#F*2/3))'\v'-.4m'\z\(hy\v'.4m'\h'|\\n:u'
+.ds . \\k:\h'-(\\n(.wu*8/10)'\v'\*(#V*4/10'\z.\v'-\*(#V*4/10'\h'|\\n:u'
+.ds 3 \*(#[\v'.2m'\s-2\&3\s0\v'-.2m'\*(#]
+.ds o \\k:\h'-(\\n(.wu+\w'\(de'u-\*(#H)/2u'\v'-.3n'\*(#[\z\(de\v'.3n'\h'|\\n:u'\*(#]
+.ds d- \h'\*(#H'\(pd\h'-\w'~'u'\v'-.25m'\f2\(hy\fP\v'.25m'\h'-\*(#H'
+.ds D- D\\k:\h'-\w'D'u'\v'-.11m'\z\(hy\v'.11m'\h'|\\n:u'
+.ds th \*(#[\v'.3m'\s+1I\s-1\v'-.3m'\h'-(\w'I'u*2/3)'\s-1o\s+1\*(#]
+.ds Th \*(#[\s+2I\s-2\h'-\w'I'u*3/5'\v'-.3m'o\v'.3m'\*(#]
+.ds ae a\h'-(\w'a'u*4/10)'e
+.ds Ae A\h'-(\w'A'u*4/10)'E
+.ds oe o\h'-(\w'o'u*4/10)'e
+.ds Oe O\h'-(\w'O'u*4/10)'E
+.	\" corrections for vroff
+.if v .ds ~ \\k:\h'-(\\n(.wu*9/10-\*(#H)'\s-2\u~\d\s+2\h'|\\n:u'
+.if v .ds ^ \\k:\h'-(\\n(.wu*10/11-\*(#H)'\v'-.4m'^\v'.4m'\h'|\\n:u'
+.	\" for low resolution devices (crt and lpr)
+.if \n(.H>23 .if \n(.V>19 \
+\{\
+.	ds : e
+.	ds 8 ss
+.	ds v \h'-1'\o'\(aa\(ga'
+.	ds _ \h'-1'^
+.	ds . \h'-1'.
+.	ds 3 3
+.	ds o a
+.	ds d- d\h'-1'\(ga
+.	ds D- D\h'-1'\(hy
+.	ds th \o'bp'
+.	ds Th \o'LP'
+.	ds ae ae
+.	ds Ae AE
+.	ds oe oe
+.	ds Oe OE
+.\}
+.rm #[ #] #H #V #F C
+.SH "NAME"
+GIFgraph \- Graph Plotting Module for Perl 5
+.SH "SYNOPSIS"
+use GIFgraph::moduleName;
+.SH "DESCRIPTION"
+\fBGIFgraph\fR is a \fIperl5\fR module to create and display GIF output 
+for a graph.
+The following classes for graphs with axes are defined:
+.Ip "\f(CWGIFgraph::lines\fR" 4
+Create a line chart.
+.Ip "\f(CWGIFgraph::bars\fR" 4
+Create a bar chart.
+.Ip "\f(CWGIFgraph::points\fR" 4
+Create an chart, displaying the data as points.
+.Ip "\f(CWGIFgraph::linespoints\fR" 4
+Combination of lines and points.
+.Ip "\f(CWGIFgraph::area\fR" 4
+Create a graph, representing the data as areas under a line.
+.Ip "\f(CWGIFgraph::mixed\fR" 4
+Create a mixed type graph, any combination of the above. At the moment
+this is fairly limited. Some of the options that can be used with some
+of the individual graph types won't work very well. Multiple bar
+graphs in a mixed graph won't display very nicely.
+.PP
+Additional types:
+.Ip "\f(CWGIFgraph::pie\fR" 4
+Create a pie chart.
+.SH "EXAMPLES"
+See the samples directory in the distribution.
+.SH "USAGE"
+Fill an array of arrays with the x values and the values of the data
+sets.  Make sure that every array is the same size, otherwise
+\fIGIFgraph\fR will complain and refuse to compile the graph.
+.PP
+.Vb 5
+\&    @data = ( 
+\&        ["1st","2nd","3rd","4th","5th","6th","7th", "8th", "9th"],
+\&        [    1,    2,    5,    6,    3,  1.5,    1,     3,     4]
+\&        [ sort { $a <=> $b } (1, 2, 5, 6, 3, 1.5, 1, 3, 4) ]
+\&    );
+.Ve
+If you don't have a value for a point in a certain dataset, you can
+use \fBundef\fR, and \fIGIFgraph\fR will skip that point.
+.PP
+Create a new \fIGIFgraph\fR object by calling the \fInew\fR operator on the
+graph type you want to create (\fIchart\fR is \fIbars, lines, points,
+linespoints\fR or \fIpie\fR).
+.PP
+.Vb 1
+\&    $my_graph = new GIFgraph::chart( );
+.Ve
+Set the graph options. 
+.PP
+.Vb 8
+\&    $my_graph->set( 
+\&        x_label           => 'X Label',
+\&        y_label           => 'Y label',
+\&        title             => 'Some simple graph',
+\&        y_max_value       => 8,
+\&        y_tick_number     => 8,
+\&        y_label_skip      => 2 
+\&    );
+.Ve
+Output the graph
+.PP
+.Vb 1
+\&    $my_graph->plot_to_gif( "sample01.gif", \e@data );
+.Ve
+.SH "METHODS AND FUNCTIONS"
+.Sh "Methods for all graphs"
+.Ip "new GIFgraph::chart([width,height])" 4
+Create a new object \f(CW$graph\fR with optional width and heigth. 
+Default width = 400, default height = 300. \fIchart\fR is either
+\fIbars, lines, points, linespoints, area\fR or \fIpie\fR.
+.Ip "set_text_clr( \fIcolour name\fR )" 4
+Set the colour of the text. This will set the colour of the titles,
+labels, and axis labels to \fIcolour name\fR. Also see the options
+\fItextclr\fR, \fIlabelclr\fR and \fIaxislabelclr\fR.
+.Ip "set_title_font( \fIfontname\fR )" 4
+Set the font that will be used for the title of the chart.  Possible
+choices are defined in the \fI\s-1GD\s0\fR manpage. 
+\fB\s-1NB\s0.\fR If you want to use this function, you'll
+need to use the \fI\s-1GD\s0\fR manpage. At some point I'll rewrite this, so you can give this a
+number from 1 to 4, or a string like \*(L'large\*(R' or \*(L'small\*(R'. On the other
+hand, I might not, if Thomas Boutell decides to support more fonts.
+.Ip "plot( \fI\e@data\fR )" 4
+Plot the chart, and return the \s-1GIF\s0 data.
+.Ip "plot_to_gif( \fIfilename\fR, \fI\e@data\fR )" 4
+Plot the chart, and write the \s-1GIF\s0 data to \fIfilename\fR.
+.Ip "set( key1 => value1, key2 => value2 .... )" 4
+Set chart options. See \s-1OPTIONS\s0 section.
+.Sh "Methods for Pie charts"
+.Ip "set_label_font( \fIfontname\fR )" 4
+.Ip "set_value_font( \fIfontname\fR )" 4
+Set the font that will be used for the label of the pie or the 
+values on the pie.  Possible choices are defined in the \fI\s-1GD\s0\fR manpage. 
+See also \fIset_title_font\fR.
+.Sh "Methods for charts with axes."
+.Ip "set_x_label_font ( \fIfont name\fR )" 4
+.Ip "set_y_label_font ( \fIfont name\fR )" 4
+.Ip "set_x_axis_font ( \fIfont name\fR )" 4
+.Ip "set_y_axis_font ( \fIfont name\fR )" 4
+Set the font for the x and y axis label, and for the x and y axis
+value labels.
+See also \fIset_title_font\fR.
+.SH "OPTIONS"
+.Sh "Options for all graphs"
+.Ip "gifx, gify" 4
+The width and height of the gif file in pixels
+Default: 400 x 300.
+\fB\s-1NB\s0\fR At the moment, these are read-only options. If you want to set
+the size of a graph, you will have to do that with the \fInew\fR method.
+.Ip "t_margin, b_margin, l_margin, r_margin" 4
+Top, bottom, left and right margin of the \s-1GIF\s0. These margins will be
+left blank.
+Default: 0 for all.
+.Ip "logo" 4
+Name of a logo file. This should be a \s-1GIF\s0 file. 
+Default: no logo.
+.Ip "logo_resize, logo_position" 4
+Factor to resize the logo by, and the position on the canvas of the
+logo. Possible values for logo_position are \*(L'\s-1LL\s0\*(R', \*(L'\s-1LR\s0\*(R', \*(L'\s-1UL\s0\*(R', and
+\&'\s-1UR\s0\*(R'.  (lower and upper left and right). 
+Default: \*(L'\s-1LR\s0\*(R'.
+.Ip "transparent" 4
+If set to a true value, the produced \s-1GIF\s0 will have the background
+colour marked as transparent (see also option \fIbgclr\fR).  Default: 1.
+.Ip "interlaced" 4
+If set to a true value, the produced \s-1GIF\s0 will be interlaced.
+Default: 1.
+.Ip "bgclr, fgclr, textclr, labelclr, axislabelclr, accentclr" 4
+Background, foreground, text, label, axis label and accent colours.
+.Ip "dclrs (short for datacolours)" 4
+This controls the colours for the bars, lines, markers, or pie slices.
+This should be a reference to an array of colour names as defined in
+the \fIGIFgraph::colour\fR manpage (\f(CWperldoc\ GIFgraph::colour\fR for the names available).
+.Sp
+.Vb 1
+\&    $graph->set( dclrs => [ qw(green pink blue cyan) ] );
+.Ve
+The first (fifth, ninth) data set will be green, the next pink, etc.
+Default: [ \fIqw\fR\|(lred lgreen lblue lyellow lpurple cyan lorange) ] 
+.Sh "Options for graphs with axes."
+options for \fIbars\fR, \fIlines\fR, \fIpoints\fR, \fIlinespoints\fR and 
+\fIarea\fR charts.
+.Ip "long_ticks, tick_length" 4
+If \fIlong_ticks\fR is a true value, ticks will be drawn the same length
+as the axes.  Otherwise ticks will be drawn with length
+\fItick_length\fR. if \fItick_length\fR is negative, the ticks will be drawn
+outside the axes.  Default: long_ticks = 0, tick_length = 4.
+.Ip "x_ticks" 4
+If \fIx_ticks\fR is a true value, ticks will be drawm for the x axis.
+These ticks are subject to the values of \fIlong_ticks\fR and
+\fItick_length\fR.  Default: 1.
+.Ip "y_tick_number" 4
+Number of ticks to print for the Y axis. Use this, together with
+\fIy_label_skip\fR to control the look of ticks on the y axis.
+Default: 5.
+.Ip "y_number_format" 4
+This can be either a string, or a reference to a subroutine. If it is
+a string, it will be taken to be the first argument to an sprintf,
+with the value as the second argument:
+.Sp
+.Vb 1
+\&    $label = sprintf( $s->{y_number_format, $value );
+.Ve
+If it is a code reference, it will be executed with the value as the
+argument:
+.Sp
+.Vb 1
+\&    $label = &{$s->{y_number_format}}($value);
+.Ve
+This can be useful, for example, if you want to reformat your values
+in currency, with the \- sign in the right spot. Something like:
+.Sp
+.Vb 4
+\&    sub y_format
+\&    {
+\&        my $value = shift;
+\&        my $ret;
+.Ve
+.Vb 8
+\&        if ($value >= 0)
+\&        {
+\&            $ret = sprintf("\e$%d", $value * $refit);
+\&        }
+\&        else
+\&        {
+\&            $ret = sprintf("-\e$%d", abs($value) * $refit);
+\&        }
+.Ve
+.Vb 2
+\&        return $ret;
+\&    }
+.Ve
+.Vb 1
+\&    $my_graph->set( 'y_number_format' => \e&y_format );
+.Ve
+(Yes, I know this can be much shorter and more concise)
+.Sp
+Default: undef.
+.Ip "x_label_skip, y_label_skip" 4
+Print every \fIx_label_skip\fRth number under the tick on the x axis, and
+every \fIy_label_skip\fRth number next to the tick on the y axis.
+Default: 1 for both.
+.Ip "x_all_ticks" 4
+Force a print of all the x ticks, even if x_label_skip is set to a value
+Default: 0.
+.Ip "x_label_position" 4
+Controls the position of the X axis label (title). The value for this
+should be between 0 and 1, where 0 means aligned to the left, 1 means
+aligned to the right, and 1/2 means centered. 
+Default: 3/4
+.Ip "y_label_position" 4
+Controls the position of both Y axis labels (titles). The value for
+this should be between 0 and 1, where 0 means aligned to the bottom, 1
+means aligned to the top, and 1/2 means centered. 
+Default: 1/2
+.Ip "x_labels_vertical" 4
+If set to a true value, the X axis labels will be printed vertically.
+This can be handy in case these labels get very long.
+Default: 0.
+.Ip "x_plot_values, y_plot_values" 4
+If set to a true value, the values of the ticks on the x or y axes
+will be plotted next to the tick. Also see \fIx_label_skip,
+y_label_skip\fR.  Default: 1 for both.
+.Ip "box_axis" 4
+Draw the axes as a box, if true.
+Default: 1.
+.Ip "two_axes" 4
+Use two separate axes for the first and second data set. The first
+data set will be set against the left axis, the second against the
+right axis. If this is set to a true value, trying to use anything
+else than 2 datasets will generate an error.  Default: 0.
+.Ip "zero_axis" 4
+If set to a true value, the axis for y values of 0 will always be
+drawn. This might be useful in case your graph contains negative
+values, but you want it to be clear where the zero value is. (see also
+\fIzero_axis_only\fR and \fIbox_axes\fR).
+Default: 0.
+.Ip "zero_axis_only" 4
+If set to a true value, the zero axis will be drawn (see
+\fIzero_axis\fR), and no axis at the bottom of the graph will be drawn.
+The labels for X values will be placed on the zero exis.
+Default: 0.
+.Ip "y_max_value, y_min_value" 4
+Maximum and minimum value displayed on the y axis. If two_axes is a
+true value, then y1_min_value, y1_max_value (for the left axis),
+and y2_min_value, y2_max_value (for the right axis) take precedence
+over these.
+.Sp
+The range (y_min_value..y_max_value) has to include all the values of
+the data points, or \fIGIFgraph\fR will die with a message.
+.Sp
+For bar and area graphs, the range (y_min_value..y_max_value) has to
+include 0. If it doesn't, the values will be adapted before attempting
+to draw the graph.
+.Sp
+Default: Computed from data sets.
+.Ip "axis_space" 4
+This space will be left blank between the axes and the text.
+Default: 4.
+.Ip "overwrite" 4
+If set to 0, bars of different data sets will be drawn next to each
+other. If set to 1, they will be drawn in front of each other. If set
+to 2 they will be drawn on top of each other.
+Default: 0.
+.Sp
+If you have negative values in your data sets, setting overwrite to 2
+might produce odd results. Of course, the graph itself would be quite
+meaningless, because overwrite = 2 is meant to show some cumulative
+effect.
+.Sh "Options for graphs with a numerical X axis"
+First of all: GIFgraph does \fBnot\fR support numerical x axis the way it
+should. Data for X axes should be equally spaced. That understood:
+There is some support to make the printing of graphs with numerical X
+axis values a bit better, thanks to Scott Prahl. If the option
+\f(CWx_tick_number\fR is set to a defined value, GIFgraph will attempt to
+treat the X data as numerical.
+.PP
+Extra options are:
+.Ip "x_tick_number" 4
+If set to \fI'auto\*(R'\fR, GIFgraph will attempt to format the X axis in a
+nice way, based on the actual X values. If set to a number, that's the
+number of ticks you will get. If set to undef, GIFgraph will treat X
+data as labels.
+Default: undef.
+.Ip "x_min_value, x_max_value" 4
+The minimum and maximum value to use for the X axis.
+Default: computed.
+.Ip "x_number_format" 4
+See y_number_format
+.Ip "x_label_skip" 4
+See y_label_skip
+.Sh "Options for graphs with bars"
+.Ip "bar_spacing" 4
+Number of pixels to leave open between bars. This works well in most
+cases, but on some platforms, a value of 1 will be rounded off to 0.
+Default: 0
+.Sh "Options for graphs with lines"
+.Ip "line_types" 4
+Which line types to use for \fIlines\fR and \fIlinespoints\fR graphs. This
+should be a reference to an array of numbers:
+.Sp
+.Vb 1
+\&    $graph->set( line_types => [3, 2, 4] );
+.Ve
+Available line types are 1: solid, 2: dashed, 3: dotted, 4:
+dot-dashed.
+.Sp
+Default: [1] (always use solid)
+.Ip "line_type_scale" 4
+Controls the length of the dashes in the line types. default: 6.
+.Ip "line_width" 4
+The width of the line used in \fIlines\fR and \fIlinespoints\fR graphs, in pixels.
+Default: 1.
+.Sh "Options for graphs with points"
+.Ip "markers" 4
+This controls the order of markers in \fIpoints\fR and \fIlinespoints\fR
+graphs.  This should be a reference to an array of numbers:
+.Sp
+.Vb 1
+\&    $graph->set( markers => [3, 5, 6] );
+.Ve
+Available markers are: 1: filled square, 2: open square, 3: horizontal
+cross, 4: diagonal cross, 5: filled diamond, 6: open diamond, 7:
+filled circle, 8: open circle.
+.Sp
+Default: [1,2,3,4,5,6,7,8]
+.Ip "marker_size" 4
+The size of the markers used in \fIpoints\fR and \fIlinespoints\fR graphs,
+in pixels.  Default: 4.
+.Sh "Options for mixed graphs"
+.Ip "types" 4
+A reference to an array with graph types, in the same order as the
+data sets. Possible values are:
+.Sp
+.Vb 2
+\&  $graph->set( types => [qw(lines bars points area linespoints)] );
+\&  $graph->set( types => ['lines', undef, undef, 'bars'] );
+.Ve
+values that are undefined or unknown will be set to \f(CWdefault_type\fR.
+.Sp
+Default: all set to \f(CWdefault_type\fR
+.Ip "default_type" 4
+The type of graph to draw for data sets that either have no type set,
+or that have an unknown type set.
+.Sp
+Default: lines
+.Sh "Graph legends (axestype graphs only)"
+At the moment legend support is minimal.
+.PP
+\fBMethods\fR
+.Ip "set_legend( \fI@legend_keys\fR );" 4
+Sets the keys for the legend. The elements of \f(CW@legend_keys\fR correspond
+to the data sets as provided to \fIplot()\fR or \fIplot_to_gif()\fR.
+.Sp
+If a key is \fIundef\fR or an empty string, the legend entry will be skipped.
+.Ip "set_legend_font( \fIfont name\fR );" 4
+Sets the font for the legend text (see also \fIset_title_font\fR).
+Default: \s-1GD::\s0gdTinyFont.
+.PP
+\fBOptions\fR
+.Ip "legend_placement" 4
+Where to put the legend. This should be a two letter key of the form:
+\&'B[\s-1LCR\s0]|R[\s-1TCB\s0]\*(R'. The first letter sigifies the placement (\fIB\fRottom or
+\fIR\fRight), and the second letter signifies the alignment (\fIL\fReft,
+\fIR\fRight, \fIC\fRenter, \fIT\fRop, or \fIB\fRottom).
+Default: \*(L'\s-1BC\s0\*(R'
+.Sp
+If the legend is placed at the bottom, some calculations will be made
+to ensure that there is some \*(L'intelligent\*(R' wrapping going on. if the
+legend is placed at the right, all entries will be placed below each
+other.
+.Ip "legend_spacing" 4
+The number of pixels to place around a legend item, and between a
+legend \*(L'marker\*(R' and the text.
+Default: 4
+.Ip "legend_marker_width, legend_marker_height" 4
+The width and height of a legend \*(L'marker\*(R' in pixels.
+Defaults: 12, 8
+.Ip "lg_cols" 4
+If you, for some reason, need to force the legend at the bottom to
+have a specific number of columns, you can use this.
+Default: computed
+.Sh "Options for pie graphs"
+.Ip "3d" 4
+If set to a true value, the pie chart will be drawn with a 3d look.
+Default: 1.
+.Ip "pie_height" 4
+The thickness of the pie when \fI3d\fR is true.
+Default: 0.1 x \s-1GIF\s0 y size.
+.Ip "start_angle" 4
+The angle at which the first data slice will be displayed, with 0 degrees
+being \*(L"6 o'clock\*(R".
+Default: 0.
+.SH "NOTES"
+All references to colours in the options for this module have been
+shortened to clr. The main reason for this was that I didn't want to
+support two spellings for the same word ('colour\*(R' and \*(L'color')
+.PP
+Wherever a colour is required, a colour name should be used from the
+package the \fIGIFgraph::colour\fR manpage. \f(CWperldoc\ GIFgraph::colour\fR should give
+you the documentation for that module, containing all valid colour
+names. I will probably change this to read the systems rgb.txt file if 
+it is available.
+.PP
+Wherever a font name is required, a font from the \fIGD\fR manpage should be used.
+.SH "AUTHOR"
+Martien Verbruggen
+.Sh "Contact info "
+email: mgjv@comdyn.com.au
+.Sh "Copyright"
+Copyright (C) 1995-1998 Martien Verbruggen.
+All rights reserved.  This package is free software; you can redistribute it 
+and/or modify it under the same terms as Perl itself.
+
+.rn }` ''
+.IX Title "GIFgraph 3"
+.IX Name "GIFgraph - Graph Plotting Module for Perl 5"
+
+.IX Header "NAME"
+
+.IX Header "SYNOPSIS"
+
+.IX Header "DESCRIPTION"
+
+.IX Item "\f(CWGIFgraph::lines\fR"
+
+.IX Item "\f(CWGIFgraph::bars\fR"
+
+.IX Item "\f(CWGIFgraph::points\fR"
+
+.IX Item "\f(CWGIFgraph::linespoints\fR"
+
+.IX Item "\f(CWGIFgraph::area\fR"
+
+.IX Item "\f(CWGIFgraph::mixed\fR"
+
+.IX Item "\f(CWGIFgraph::pie\fR"
+
+.IX Header "EXAMPLES"
+
+.IX Header "USAGE"
+
+.IX Header "METHODS AND FUNCTIONS"
+
+.IX Subsection "Methods for all graphs"
+
+.IX Item "new GIFgraph::chart([width,height])"
+
+.IX Item "set_text_clr( \fIcolour name\fR )"
+
+.IX Item "set_title_font( \fIfontname\fR )"
+
+.IX Item "plot( \fI\e@data\fR )"
+
+.IX Item "plot_to_gif( \fIfilename\fR, \fI\e@data\fR )"
+
+.IX Item "set( key1 => value1, key2 => value2 .... )"
+
+.IX Subsection "Methods for Pie charts"
+
+.IX Item "set_label_font( \fIfontname\fR )"
+
+.IX Item "set_value_font( \fIfontname\fR )"
+
+.IX Subsection "Methods for charts with axes."
+
+.IX Item "set_x_label_font ( \fIfont name\fR )"
+
+.IX Item "set_y_label_font ( \fIfont name\fR )"
+
+.IX Item "set_x_axis_font ( \fIfont name\fR )"
+
+.IX Item "set_y_axis_font ( \fIfont name\fR )"
+
+.IX Header "OPTIONS"
+
+.IX Subsection "Options for all graphs"
+
+.IX Item "gifx, gify"
+
+.IX Item "t_margin, b_margin, l_margin, r_margin"
+
+.IX Item "logo"
+
+.IX Item "logo_resize, logo_position"
+
+.IX Item "transparent"
+
+.IX Item "interlaced"
+
+.IX Item "bgclr, fgclr, textclr, labelclr, axislabelclr, accentclr"
+
+.IX Item "dclrs (short for datacolours)"
+
+.IX Subsection "Options for graphs with axes."
+
+.IX Item "long_ticks, tick_length"
+
+.IX Item "x_ticks"
+
+.IX Item "y_tick_number"
+
+.IX Item "y_number_format"
+
+.IX Item "x_label_skip, y_label_skip"
+
+.IX Item "x_all_ticks"
+
+.IX Item "x_label_position"
+
+.IX Item "y_label_position"
+
+.IX Item "x_labels_vertical"
+
+.IX Item "x_plot_values, y_plot_values"
+
+.IX Item "box_axis"
+
+.IX Item "two_axes"
+
+.IX Item "zero_axis"
+
+.IX Item "zero_axis_only"
+
+.IX Item "y_max_value, y_min_value"
+
+.IX Item "axis_space"
+
+.IX Item "overwrite"
+
+.IX Subsection "Options for graphs with a numerical X axis"
+
+.IX Item "x_tick_number"
+
+.IX Item "x_min_value, x_max_value"
+
+.IX Item "x_number_format"
+
+.IX Item "x_label_skip"
+
+.IX Subsection "Options for graphs with bars"
+
+.IX Item "bar_spacing"
+
+.IX Subsection "Options for graphs with lines"
+
+.IX Item "line_types"
+
+.IX Item "line_type_scale"
+
+.IX Item "line_width"
+
+.IX Subsection "Options for graphs with points"
+
+.IX Item "markers"
+
+.IX Item "marker_size"
+
+.IX Subsection "Options for mixed graphs"
+
+.IX Item "types"
+
+.IX Item "default_type"
+
+.IX Subsection "Graph legends (axestype graphs only)"
+
+.IX Item "set_legend( \fI@legend_keys\fR );"
+
+.IX Item "set_legend_font( \fIfont name\fR );"
+
+.IX Item "legend_placement"
+
+.IX Item "legend_spacing"
+
+.IX Item "legend_marker_width, legend_marker_height"
+
+.IX Item "lg_cols"
+
+.IX Subsection "Options for pie graphs"
+
+.IX Item "3d"
+
+.IX Item "pie_height"
+
+.IX Item "start_angle"
+
+.IX Header "NOTES"
+
+.IX Header "AUTHOR"
+
+.IX Subsection "Contact info "
+
+.IX Subsection "Copyright"
+

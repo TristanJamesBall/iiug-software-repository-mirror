@@ -1,0 +1,176 @@
+Title: 		monitor-space
+Purpose:	To be made aware of dbspaces that are approaching an unsafe
+			level of fullness
+
+Files:		dbspace-pages.sh
+			monitor-space.sh
+			monitor-space.cron
+
+Author:		Jacob Salomon
+			JakeSalomon@bn.com
+Date:		2000-01-20
+
+
+Motivation:
+----------
+
+Several months ago, I submitted to the IIUG archives a script named
+dbspace-space.sh.  This is based on a none-too-original idea: an SQL
+query on the SMI database to calculate the amount of space in each
+dbspace in the Informix DSA system.  It works just fine, though it
+spits out the usual "Database selected" and "17 rows retrieved"
+messages to stderr.  It also does not work if the system is in
+quiescent mode because no SQL can work in quiescent mode.  It also
+takes a long time to run, a surprising (albeit common) behavior in
+some SMI queries.
+
+For the above reasons, I have stopped using dbspace-space.sh and
+replaced it with a new script, dbspace-pages.sh. The latter script is
+mostly a wrapped awk script that operates on the output of the familiar
+command: onstat -d
+
+
+Script: dbspace-pages.sh
+------------------------
+
+dbspace-pages.sh produces output identical to that of dbspace-space.sh
+(minus the informative messages from dbaccess). Therefore, like
+dbspace-space.sh, it requires that beautify-unl.sh be in your $PATH.
+
+What does the output look like?  Here's a sample, pasted right off the
+system I am typing this on:
+
+$ dbspace-pages.sh
+
+DB-Space    |DBS-Num|NumChunks|TotPages|FreePages|%-Full|
+rootdbs     |      1|        1|  100000|    88079| 11.92|
+phys_dbs    |      2|        1|  250000|     1947| 99.22|
+log_dbs     |      3|        2| 1512000|   521944| 65.48|
+tmp_dbs1    |      4|        1|  256000|   255387|  0.24|
+tmp_dbs2    |      5|        1|  256000|   255523|  0.19|
+imm_dbs     |      6|        3| 2500000|   866424| 65.34|
+imm_frag1   |      7|        1| 1000000|   583250| 41.68|
+imm_frag2   |      8|        1| 1000000|   582048| 41.80|
+book_dbs    |      9|        1|  500000|   311326| 37.73|
+indexdbs    |     10|        1|  524288|   109206| 79.17|
+ordfrag1_dbs|     11|        1| 1048575|  1009522|  3.72|
+alpha_dbs   |     12|        1| 1048575|    66206| 93.69|
+ordfrag2_dbs|     13|        1| 1048575|  1048522|  0.01|
+order_dbs   |     14|        2| 2097150|  2031320|  3.14|
+
+
+Note a couple of items about this output, mainly the data under the
+"%-Full" heading. I see that phys_dbs is 99.22% full.  If I did not
+know better, I would panic as DBA because [I would fear the] all
+applications are about to dir because of a full dbspace.  As it
+happens, I do happen to know better in this case: That dbspace is
+wholly occupied by the physical log and is in no danger of filling up.
+On the other hand, alpha_dbs is 93.69% full and may merit watching. If
+alpha_dbs reaches 95% full, I might want to start dickering with the
+Unix SA's to get me more disk space so I can add a chunk to it before I
+get a middle-of-the-night call.  While I am proud of dbspace-pages.sh,
+I know it can't run itself. And the system cannot depend on a human
+being to run this every day on every server just to check on how full
+the dbspaces are getting;  human eyeballs are notorious for their great
+propensity to overlook.
+
+While I could have modified dbspace-pages.sh to generate warnings, it
+is more in the Unix spirit to let another program run it and make its
+own decisions on what is dangerous.  Thus was born the next script in
+this set:
+
+
+Script: monitor-space.sh
+------------------------
+
+This script runs dbspace-pages and, if any dbspace is full by over 95%
+it generates a warning.  The 95% is a default; actually, this can be
+a command line parameter.  The -h parameter generates help text:
+
+$ monitor-space.sh -h
+Usage: ./monitor-space.sh [-h] [-c integer] [-i dbspace [dbspace...]]
+A space between an option and its parameter is mandatory
+  -----            ------                      ---------
+-h : Print this help text and exit. (Ignores all other parameters)
+-c : Cutoff point for percent full: Generate a warning if
+     dbspaces are more than <integer>% full
+-i : List of dbspaces to ignore. eg: Name of dbspace dedicated
+     to logical logs, which is usually nearly full but will not
+     fill further.
+---
+
+OK, let's try it with no parameters:
+
+$ monitor-space.sh
+Warning: DBSpace phys_dbs     is  99.22% full
+---
+
+Suppose I want to set the warning cutoff at 90%. I would enter the
+command:
+
+$ monitor-space.sh -c 90
+Warning: DBSpace phys_dbs     is  99.22% full
+
+Warning: DBSpace alpha_dbs    is  93.69% full
+---
+
+Hey, I don't want to be warned about phys-dbs; I have no tables there
+and it's not in danger of filling up.  Similarly, log-dbs, though it is
+only 65% full now, when I fill it ith as many logs as intended, it wal
+allso hover around 99% full.  Any FULL warning on that one would also
+be a red herring.  What's a DBA to do?  Well, said DBA could read the
+help text and note the -i parameter.  Let's run it again but tell it to
+ignore a couple of dbspaces:
+
+$ monitor-space.sh -c 90 -i phys_dbs log_dbs
+Warning: DBSpace alpha_dbs    is  93.69% full
+---
+
+Thus we have solved the problem of getting false wanings and setting a
+desired threshold of fullness that determines when to issue a warning
+message.  However, we have exascerbated the human factor. If it hard to
+get a human DBA to run a single command like dbspace-pages.sh, how will
+you get'em to enter "monitor-space.sh -c 90 -i phys_dbs log_dbs"?  To
+complicate this further, bear in mind that that the names of the
+dbspaces to ignore will not be identical across multiple servers. So
+your human DBA would have to remember which dbspaces to ignore on which
+servers.  This ain't gonna fly; it won't even walk!
+
+The most obvious solution is to put the above command in a cron job,
+customized for each server we want to monitor.  This is actually a great
+idea but fails in the details department.  If you peruse the script,
+you will note that is simply assumes that:
+ - All the programs it calls are sitting neatly in the $PATH .
+ - The vital Informix environment variables - INFORMIXSERVER,
+   INFORMIXDIR, and possibly ONCONFIG - are all neatly in place.
+
+These assumptions are necessary in order to be able to run
+monitor-space.sh from the command line. When a user logs is, they are
+made true by a .profile (or .login - whatever). But they are totally
+false when you run a cron job.  When running ANY command from cron, it
+is vital to wrap the command in another script that sets the appropriate
+environment variables.
+
+
+monitor-space.cron
+------------------
+
+Well, since I need a wrapper anyway (in lieu of a .profile) to set
+environment variables, I might as well use the same wrapper to
+customize the call to monitor-space.sh. 
+
+This set includes a template script that wraps the invokation of
+monitor-space.sh.  It is up to you, the DBA, to fill in all the blanks.
+As supplied, it should generate errors if any question mark remains.
+
+It would be a good idea to name the wrapping script according to the
+server. For example, if INFORMIXSERVER=yutz then the filled-in cron
+script should be named "monitor-space.yutz.cron".
+
+Finally, here's what the cron line would look like:
+
+# Every morning, 09:15 : Check out how full the dbspaces are and
+# complain about those that are too full
+#
+15 09 * *  * /whatever/path/monitor-space.yutz.cron
+========================================================================

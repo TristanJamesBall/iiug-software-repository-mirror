@@ -1,0 +1,19 @@
+database formonly
+screen
+{
+
+string for search	     move/select
+[f00                       ] [m]
+position	             abs/rel	
+[f01			   ] [r]
+}
+
+attributes 
+ f00 = formonly.ime type char;
+ m   = formonly.mfl type char, include = ("y","n"), default = "y";
+ f01 = formonly.pos type integer;
+ r   = formonly.rfl type char, include = ("y","n"), default = "y";
+
+instructions
+ delimiters " "
+ screen record sa_fs(ime thru rfl)

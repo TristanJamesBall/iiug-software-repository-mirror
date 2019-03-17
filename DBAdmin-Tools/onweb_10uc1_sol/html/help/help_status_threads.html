@@ -1,0 +1,113 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Thread Information </h3></font>
+<p> 
+Threads are tasks that the virtual processor schedules 
+internally. A virtual processor runs threads on behalf of
+ SQL client applications (session threads) and also to satisfy 
+internal requirements (internal threads). In most cases, 
+the database server runs one session thread
+for each connection by a client application.</p>
+
+<p>User threads are database server threads that service requests
+ from client applications. User threads include session threads  
+called <font color="0000CC"> sqlexec</font>  threads, which are the 
+primary threads 
+that the database server runs in order to service client applications. 
+User threads also include threads that
+service requests from the <font color="0000CC">  onmode</font>
+utility, threads for recovery, and page-cleaner threads.
+</p>
+<p> The database server runs internal 
+threads to accomplish its own tasks, such as database I/O, logging I/O, 
+page cleaning, and administrative tasks.
+</p>
+<ul>
+<li>To see detailed information about 
+any thread, click the thread ID number (TID) in the grid.
+ </li>
+</ul>
+<p> <A name=#active> <b>Active </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g act</font> 
+to display information about threads that are
+currently working.
+</p>
+<p>
+Each thread summary line contains the thread priority and status
+information as
+well as the class of the VP that is running the thread.
+
+
+<p> <A name=#waiting> <b>Waiting </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g wai</font> 
+to display summary information about threads
+that are waiting to run.
+</p>
+<p>
+Each thread summary line contains the thread priority and status
+information that indicates why the thread is waiting, such as
+a condition or mutex, or if the thread is sleeping
+or yielding.
+You also see the class of the VP that is running the thread.</p>
+
+
+<p> <A name=#ready> <b>Ready </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g rea</font> 
+to display summary information about threads in the ready queue.
+</p>
+<p>
+If  threads are accumulating in the ready queue for 
+a class of virtual processors, work is accumulating
+ faster than
+ the virtual processor can process it. 
+You can start additional 
+virtual processors of that class to distribute the processing load.
+Use the <font color="0000CC"> VPs</font> page of 
+<font color="0000CC"> ONWeb</font> to add and remove VPs.
+ </p>
+
+<p> <A name=#sleeping> <b>Sleeping </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g sle</font> 
+to display summary information about sleeping threads.
+</p>
+<p>
+Sleep queues hold the contexts of threads that have no work to do at a 
+particular time.
+ </p>
+
+
+<p> <A name=#profiles> <b>Profiles </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g tpf</font> 
+to display profile information for all threads.
+</p>
+<p>Profile information includes the number of lock requests
+and lock waits and ISAM reads and writes for each thread 
+and similar information.
+ </p>
+
+<p> <A name=#stack> <b>Stack Usage </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g stk</font> 
+to display the maximum and current stack use
+ of each thread in thread-ID order.
+</p>
+<p>
+Each thread has a private stack to prevent threads from
+overwriting local data that belongs to another thread
+within a function.
+ </p>
+
+<p> <A name=#all> <b>All </A></b>
+<BR> 
+Uses the output of <font color="0000CC">onstat -g sts</font> 
+to display summary information for all threads.
+</p>
+
+</TD></TR></TABLE>

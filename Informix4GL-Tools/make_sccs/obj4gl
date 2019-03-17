@@ -1,0 +1,43 @@
+#!/bin/sh
+#
+#   obj4gl   List object counterparts of Informix-4GL source files
+#
+#
+#   Usual usage:  make `obj4gl source_file(s)`
+#
+#
+#   SCCS ID: @(#) obj4gl 1.2 11/13/01 10:51:23
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Insure there is at least one file name.
+#
+
+if [ $# -eq 0 ]
+then
+    echo "usage: obj4gl source_file(s)"
+    exit 1
+fi
+
+
+for SOURCE in $*
+do
+    case $SOURCE in
+
+        *.4gl )  SRC_SUF="4gl" ; OBJ_SUF="4ge" ;;
+        *.ace )  SRC_SUF="ace" ; OBJ_SUF="arc" ;;
+        *.hlp )  SRC_SUF="hlp" ; OBJ_SUF="hx" ;;
+        *.per )  SRC_SUF="per" ; OBJ_SUF="frm" ;;
+        * )      SRC_SUF="" ;;
+
+    esac
+
+
+    if [ -n "$SRC_SUF" ]
+    then
+        echo $SOURCE | sed "s/\.${SRC_SUF}$/.${OBJ_SUF}/"
+    fi
+done

@@ -1,0 +1,120 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDScntr
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:40 $
+#     $Locker:  $
+#        $Log: IDScntr,v $
+#        Revision 1.1  2000/06/24 16:42:40  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+ARGCOUNT=$#
+# BUFF_SIZE=`onstat -b | grep "buffer size" | awk ' { print $8 } ' `
+AWK=awk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+INX_SQL=dbaccess
+WORK=/tmp
+################################################################################
+if [ $# -eq 0 ]; then
+      ls -lFa | grep -v "/" |\
+      $AWK -F" "  ' BEGIN { ttl=0; count=0; space=" " ; j=0 }
+      { count+=$5/100 }
+      { if ( $5 ) {
+           { printf("       %3d %20s %-s\n", j, $5, $9 )   }
+      }}
+      { ++j }
+      { ++ttl }
+      END   { 
+            { --j }
+	    {if ( '$ARGCOUNT' == 0 ) { --ttl }}
+            printf ("%6s %3d %23.2f\n",  "Total:", ttl  , (count*100) ) 
+            } '
+      exit
+fi
+################################################################################
+if [ "$1" = "R" ]; then
+	echo "traversing ..."
+   shift
+   pwd
+   ls -lFaR $@ | \
+   $AWK -F" "  ' BEGIN { last_dir=""; dir_fl=0;ttl_files=0;count=0;space=" ";ttl_cnt=0;j=0 }
+   { if ( NF >= 9 )
+   {
+    if ( !match($9 , "/") ) 
+        {
+        { ++j }
+        { if ( $5 ) {
+        # { printf("%4d %15s %5s %s\n", j, $5, space,  $9 )   }
+          { printf("       %3d %20s %-s\n", j, $5, $9 )   }
+        }}
+        { count+=$5/100 }
+        { ttl_cnt+=$5/100 }
+        { ++ttl_files }
+        { ++dir_fl }
+        }
+   }
+   }
+   /^\./ { 
+         { printf("Total: %3d %23.2f\n", dir_fl , (count*100) ) }
+         { printf("\n\n%s\n", $0 ) }
+           last_dir=$0
+           count=0
+           j=0
+           dir_fl=0
+         }
+   END   { 
+	 { if ( '$ARGCOUNT' == 0 ) { --ttl_files } }
+     # { printf("%-s %23.2f %-d\n", last_dir, (count*100), dir_fl ) }
+         { printf("Total: %3d %23.2f\n", dir_fl , (count*100) ) }
+     { printf ("\nGrand Total:\n     %23.2f %5s %-d\n",(ttl_cnt*100),space,ttl_files ) } 
+         } '
+exit
+fi
+################################################################################
+ls -lFa $@ | grep -v "^d" | $AWK -F" " ' BEGIN { ttl=0;count=0;space=" "; j=0 }
+      { if ( $5 ) {
+      { count+=$5/100 }
+           { printf("%4d %15s %5s %s\n", ++j, $5, space,  $9 )   }
+      }}
+      { ++ttl }
+      END   { 
+            printf ("%-10s %23.2f %-d\n",  "Total:", (count*100), ttl ) 
+            } '
+

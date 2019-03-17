@@ -1,0 +1,199 @@
+#!/bin/sh
+#
+#   visit   Visit a directory and its sub-directories and perform a command
+#
+#
+#   Usage:  visit [-mnqs] 'dirs' [command arg1 arg2 ... argN]
+#
+#      -m   visit only directories with makefiles
+#      -n   no action - only list directories visited and command(s)
+#      -q   quiet mode - don't list directories visited and command(s)
+#      -s   visit only directories with SCCS directories
+#
+#
+#   This script will "visit" each of the directories located with the "find"
+#   command using the first non-option argument to this command as the
+#   starting point.  In each visited directory, the rest of the arguments
+#   will be executed using the "eval" command.
+#
+#   The way in which the base directory is specified will affect the way
+#   that the find command works.  If you want the base directory itself to
+#   be visited, then simply supply its name as the first argument, such as:
+#
+#      visit srcdir 'make all'
+#
+#   If you want the visiting to start with the sub-directories in the base
+#   directory and not the base itself, use a command such as:
+#
+#      visit 'srcdir/*' 'make all'
+#
+#   Notice that the first argument has been single-quoted to prevent its
+#   being escaped by the shell.
+#
+#   You may also visit only selected directories by specifying them in the
+#   first argument to this command, as in:
+#
+#      visit 'dir1 dir2 dir3' 'sccs clean'
+#
+#   Since "visit" uses the command "find -type d" to locate the directories
+#   to be visited, non-directory pathnames supplied as part of the first
+#   non-option argument will be silently skipped.
+#
+#
+#   SCCS ID:  @(#) visit 1.13 11/19/01 09:32:26
+#             @(#) (c) Copyright 2001.  All rights reserved.
+#
+
+
+USAGE="usage:  visit [-mnqs] 'dirs' [command arg1 arg2 ... argN]"
+
+
+#
+#   Check number of arguments.
+#
+
+if [ $# -le 0 ]
+then
+    echo $USAGE
+    exit 1
+fi
+
+
+#
+#   Parse command line to collect options, base directory(ies) and command(s)
+#   without using getopt during this first pass.  This allows the user to
+#   specify multiple directories as a single argument without having to use
+#   several levels of enclosing quotes.
+#
+
+OPT_ARGS=''
+
+for ARG in $*
+do
+    case "$ARG" in
+
+        -* )  if [ $# -gt 1 ]
+              then
+                  OPT_ARGS="$OPT_ARGS $ARG"
+                  shift
+              else
+                  echo "$USAGE"
+                  exit 1
+              fi
+              ;;
+
+        *)    break ;;
+    esac
+done
+
+
+#
+#   Get base directory(ies)
+#
+
+BASE="$1"
+shift
+
+if [ -z "$BASE" ]
+then
+    echo $USAGE
+    exit 1
+fi
+
+
+#
+#   Take rest of arguments as command to execute
+#
+
+COMMAND="$*"
+
+
+#
+#   Now parse options using getopt
+#
+
+set -- `getopt mnqs $OPT_ARGS`
+
+for ARG in $*
+do
+    case "$ARG" in
+        -m )  MAKE_ONLY="Y" ; shift ;;
+        -n )  NO_ACTION="Y" ; shift ;;
+        -q )  QUIET="Y" ; shift ;;
+        -s )  SCCS_ONLY="Y" ; shift ;;
+        -- )  break ;;
+        * )   echo "$USAGE" ; exit 1 ;;
+    esac
+done
+
+
+#
+#   Visit specified base directories and their sub-directories
+#
+
+for DIR in `find $BASE -type d -print | sort`
+do
+  (
+    cd $DIR
+
+
+    #
+    #   Check for makefile if (-m)
+    #
+
+    if [ -n "$MAKE_ONLY" ]
+    then
+        MAKE_HERE=""
+
+        for NAME in Makefile makefile
+        do
+            if [ -f $NAME -o -f SCCS/s.$NAME ]
+            then
+                MAKE_HERE="Y"
+            fi
+        done
+
+        if [ -z "$MAKE_HERE" ]
+        then
+            exit
+        fi
+    fi
+
+
+    #
+    #   Check for SCCS directory if (-s)
+    #
+
+    if [ -n "$SCCS_ONLY" ]
+    then
+        if [ ! -d SCCS ]
+        then
+            exit
+        fi
+    fi
+
+
+    #
+    #   Display directory name and/or execute command
+    #
+
+    if [ -z "$QUIET" ]
+    then
+        echo cd `pwd`
+    fi
+
+    if [ -n "$COMMAND" ]
+    then
+        if [ -z "$QUIET" ]
+        then
+            echo "$COMMAND"
+        fi
+
+        if [ -z "$NO_ACTION" ]
+        then
+            eval $COMMAND
+        fi
+    fi
+  )
+
+done

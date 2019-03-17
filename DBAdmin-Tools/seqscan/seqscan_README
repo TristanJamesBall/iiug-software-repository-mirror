@@ -1,0 +1,23 @@
+Hi,
+
+I made shell script for monitor sequential scan, this use "onstat -g 
+ppf".  (TBLSPACE_STAT 1)
+
+Thanks
+
+Vagner Pontes
+
+SeqScan   Table               TblSpace       nrows     npused
+13642     mimo_opcao          0x0030000b     93        2
+5678      premio_mimo         0x003000f4     30        1
+2814      sysusers            0x003000c6     4542      96
+1001      movtoarq            0x00302ab3     10        18
+621       promocoes_brindes   0x00300d46     77        4
+
+Yoshitec Informática
+Rua Luis Coelho, 308 6º andar conj. 63/64
+Cep 01309-000 &#8226;Cerqueira César &#8226;São Paulo - S.P.
+Fone: 255-7601 
+E-mail vagner@yoshitec.com.br
+http:www.yoshitec.com.br 
+

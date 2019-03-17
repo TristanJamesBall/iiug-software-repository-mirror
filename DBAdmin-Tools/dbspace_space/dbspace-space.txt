@@ -1,0 +1,85 @@
+Title:					dbspace-space.sh
+Author: 				Jacob Salomon
+						JakeSalomon@netscape.net
+Date:  					1999-07-27
+Prerequisite Program:	beautify-unl.sh
+
+Short Description:
+	A relatively quick & painless utility to display the space available
+	in all dbspaces in the current system.
+
+Long Description:
+
+One of the tasks that fall to the typical DBA or Informix system
+administrator is to insure that the dbspaces in the running system do
+not fill to capacity. When this event does occur the users begin to get
+error messages to the effect that "Device is full" and the DBA quickly
+gets irate calls from users or help-desk operators. The shell-script
+dbspace-space.sh runs an SMI query to get this information and then
+uses the utility "beautify-unl.sh" to display the information in neat
+columns suitable for a spreadsheet import.
+
+Note that you can obtain the beautify-unl.sh utility from the IIUG
+software archives at URL:
+http://www.iiug.org/members/memb_software/archive/beautify_unl
+
+There are no parameters; you simply run the script (assuming its
+location is in your PATH) and it runs.  Since it runs an SMI query
+(i.e. against the "sysmaster" pseudo-database) you will see messages
+like "Database selected" and "13 rows selected into temp" etc. If these
+are a distraction you can redirect standard error to /dev/null.
+
+Example 1: Generic run.
+----------------------------------------------------------------------
+
+$ dbspace-space.sh <return>
+
+Database selected.
+
+
+17 row(s) retrieved into temp table.
+
+
+12 row(s) unloaded.
+
+
+Table dropped.
+
+
+
+Database closed.
+
+DB-Space  |DBS-Num|NumChunks|TotPages|FreePages|%-Full|
+rootdbs   |      1|        1|  100000|    97739|  2.26|
+phys_dbs  |      2|        1|  250000|     1947| 99.22|
+log_dbs   |      3|        2| 1512000|   521944| 65.48|
+tmp_dbs1  |      4|        1|  256000|   231311|  9.64|
+tmp_dbs2  |      5|        1|  256000|   231231|  9.68|
+imm_dbs   |      6|        3| 2500000|   631074| 74.76|
+imm_frag1 |      7|        1| 1000000|   584546| 41.55|
+imm_frag2 |      8|        1| 1000000|   584546| 41.55|
+book_dbs  |      9|        1|  500000|   392599| 21.48|
+indexdbs  |     10|        1|  524288|   524235|  0.01|
+scratchdbs|     11|        3| 3145725|  3145666|     0|
+alpha_dbs |     12|        1| 1048575|    90128|  91.4|
+----------------------------------------------------------------------
+
+Example 2: Run with stderr redirected:
+----------------------------------------------------------------------
+$ dbspace-space.sh 2>/dev/null<return>
+
+DB-Space  |DBS-Num|NumChunks|TotPages|FreePages|%-Full|
+rootdbs   |      1|        1|  100000|    97747|  2.25|
+phys_dbs  |      2|        1|  250000|     1947| 99.22|
+log_dbs   |      3|        2| 1512000|   521944| 65.48|
+tmp_dbs1  |      4|        1|  256000|   231349|  9.63|
+tmp_dbs2  |      5|        1|  256000|   231269|  9.66|
+imm_dbs   |      6|        3| 2500000|   631074| 74.76|
+imm_frag1 |      7|        1| 1000000|   584546| 41.55|
+imm_frag2 |      8|        1| 1000000|   584546| 41.55|
+book_dbs  |      9|        1|  500000|   392599| 21.48|
+indexdbs  |     10|        1|  524288|   524235|  0.01|
+scratchdbs|     11|        3| 3145725|  3145666|     0|
+alpha_dbs |     12|        1| 1048575|    90128|  91.4|
+----------------------------------------------------------------------
+EOF

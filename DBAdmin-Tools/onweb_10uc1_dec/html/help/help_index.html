@@ -1,0 +1,93 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="0000CC">About the Index by Utility Pages </h3></font>
+<p> 
+The <font color="0000CC"> Index by Utility </font> pages list
+the utilities that <font color="0000CC"> ONWeb</font> uses
+to display information. Information about each utility is displayed
+on a separate page.
+ 
+ </p>
+<p>
+A grid on each utility-specific page displays the following information:
+</p> 
+<ul>
+<li style="margin-bottom:4"> The option parameter code</li>
+<li style="margin-bottom:4"> The database servers on which the option is available.</li>
+<li style="margin-bottom:4"> A description of the option functionality.</li>
+</ul>
+<p>
+To jump to the <font color="0000CC"> ONWeb</font> page that displays the utility output
+or lets you execute the option, click either the option parameter code or the funtion discription
+in the grid.
+</p>
+<p><font color="0000CC"> ONWeb</font> uses the following utility programs:
+</p>
+<DL>
+<DT><b>dbaccess</b> </DT>
+<DD> Provides a user interface for typing, executing, and debugging
+Structured Query Language (SQL) statements and Stored Procedure
+Language (SPL) routines. </DD>
+<DT><b>dbschema</b>  </DT>
+<DD> Prints SQL statements necessary to replicate a specified
+table, view, or database and shows the distributions created by UPDATE
+STATISTICS. </DD>
+<DT><b>onbar</b>  </DT>
+<DD>Backs up and restores storage spaces and logical logs,
+validates a backup, and  starts or stops ON-Bar sessions.  </DD>
+<DT><b>oncheck </b> </DT>
+<DD> Checks specified disk structures for inconsistencies,
+repairs inconsistent indexes, and
+displays information about the disk structures. Not available for
+IDS with AD and XP Options and EDS database servers. See <b>onutil</b>.</DD>
+<DT><b>ondblog </b></DT>
+<DD>Turns logging off and on and changes the logging mode for one or more
+databases. You cannot turn off logging for IDS with AD and XP Options
+and IEDS databases, however. </DD>
+<DT><b> oninit</b></DT>
+<DD>Initializes database server
+shared memory and brings the database server on-line. You can also
+use <b>oninit</b> commands to initialize disk space. </DD>
+<DT><b>onmode</b>  </DT>
+<DD> Changes the database server operating mode,
+forces a checkpoint, 
+changes residency of the resident and virtual portions of shared
+memory,
+switches the logical-log file,
+kills a database server session,
+adds a shared-memory segment to the virtual shared-memory
+portion,
+adds or removes virtual processors,
+sets decision-support parameters,
+frees unused memory segments, and can
+override the WAIT mode of the ONDBSPDOWN configuration
+parameter. Some of these functions are not available on all
+database servers. </DD>
+<DT><b>onparams</b> </DT>
+<DD>Changes the size or location of the physical log,
+and adds or drops a logical-log file.
+The database server must be in quiescent mode.  Not available for
+IDS with AD and XP Options and EDS database servers. See <b>onutil</b>. </DD>
+<DT><b>onspaces </b> </DT>
+<DD> Creates or drops a dbspace, temporary dbspace, blobspace, 
+sbspace, or extspace,
+adds to or drops chunks in a dbspace, sbspace, or blobspace,
+starts or stops mirroring, and specifies the DATASKIP parameter
+setting. Not available for IDS with AD and XP Options and EDS database
+servers. See <b>onutil</b>.
+</DD>
+<DT><b>onstat</b>  </DT>
+<DD> Reads shared-memory structures and provides snapshot statistics
+about the database server.  </DD>
+<DT><b>onstat -g</b>  </DT>
+<DD> Provides extended information about the database server. This
+set of <b>onstat</b> commands is always under development and is
+intended for for support and debugging only. </DD>
+<DT><b>onutil</b>  </DT>
+<DD> Modifies storage objects and checks the
+integrity of certain objects in parallel.
+Available only for IDS with AD and XP Options and EDS database servers. </DD>
+</DL>
+</TD</TR></TABLE>

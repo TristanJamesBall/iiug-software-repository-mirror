@@ -1,0 +1,87 @@
+#!/bin/sh
+################################################################################
+#
+#     Program: boxes
+#
+#      Author: Tim Schaefer, Data Design Technologies, Inc.
+#
+#       Login: informix
+#
+#     Created: 1999-07-23 21:34:13
+#
+# Description: Displays "graphics" characters to the screen.  If your termcap
+#              is working according to a VT-100 or xterm, the characters that
+#              are displayed are consistent with characters used in 4GL 
+#              programs.  You can use these characters to create shell scripts
+#              with character-based graphics.
+#
+#              This program was last tested on Linux with an xterm display.
+#              If it is working properly you should see graphical box characters
+#              displayed.
+#
+#       Usage: boxes
+#
+#-------------------------------------------------------------------------------
+#                              PVCS/RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: informix $
+#      $State: Exp $
+#       $Date: 1999/07/24 01:43:58 $
+#     $Locker:  $
+#        $Log: boxes,v $
+#        Revision 1.1  1999/07/24 01:43:58  informix
+#        Initial revision
+#
+#-------------------------------------------------------------------------------
+#
+################################################################################
+
+#!/bin/sh
+a="(0a(B[7;1m[0m"
+b="(0b(B[7;1m[0m"
+c="(0c(B[7;1m[0m"
+d="(0d(B[7;1m[0m"
+e="(0e(B[7;1m[0m"
+f="(0f(B[7;1m[0m"
+g="(0g(B[7;1m[0m"
+h="(0h(B[7;1m[0m"
+i="(0i(B[7;1m[0m"
+j="(0j(B[7;1m[0m"
+k="(0k(B[7;1m[0m"
+l="(0l(B[7;1m[0m"
+m="(0m(B[7;1m[0m"
+n="(0n(B[7;1m[0m"
+o="(0o(B[7;1m[0m"
+p="(0p(B[7;1m[0m"
+q="(0q(B[7;1m[0m"
+r="(0r(B[7;1m[0m"
+s="(0s(B[7;1m[0m"
+t="(0t(B[7;1m[0m"
+u="(0u(B[7;1m[0m"
+v="(0v(B[7;1m[0m"
+w="(0w(B[7;1m[0m"
+x="(0x(B[7;1m[0m"
+y="(0y(B[7;1m[0m"
+z="(0z(B[7;1m[0m"
+/usr/bin/tput clear
+# echo "a -  $a   n - $n "
+# echo "b -  $b   o - $o "
+# echo "c -  $c   p - $p "
+# echo "d -  $d   q - $q "
+# echo "e -  $e   r - $r "
+# echo "f -  $f   s - $s "
+# echo "g -  $g   t - $t "
+# echo "h -  $h   u - $u "
+# echo "i -  $i   v - $v "
+# echo "j -  $j   w - $w "
+# echo "k -  $k   x - $x "
+# echo "l -  $l   y - $y "
+# echo "m -  $m   z - $z "
+echo "a  b  c  d  e  f  g  h  i  j  k  l  m  n  o  p  q  r  s  t  u  v  w  x  y  z"
+echo "$a  $b  $c  $d  $e  $f  $g  $h  $i  $j  $k  $l  $m  $n  $o  $p  $q  $r  $s  $t  $u  $v  $w  $x  $y  $z"
+
+echo "$l$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$k"
+echo "$x    HELLO WORLD TODAY   $x"
+echo "$m$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$q$j"
+echo "TERM: $TERM    TERMCAP: $TERMCAP"

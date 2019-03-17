@@ -1,0 +1,64 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSonstat_log
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:58 $
+#     $Locker:  $
+#        $Log: IDSonstat_log,v $
+#        Revision 1.1  2000/06/24 16:42:58  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+echo "--------------------------------------------------------------------------------" > $ONCONFIG.onstat 
+echo "`hostname` *** `uname -a` ***  `date` " >> $ONCONFIG.onstat 
+echo "--------------------------------------------------------------------------------" >> $ONCONFIG.onstat 
+################################################################################
+for option in -b -c -d -f -h -k -l -m -p -s -t -u -x -C -D -F -R -G -X
+do
+echo "-------------------------------------------------------------- onstat $option" 
+onstat $option
+echo "--------------------------------------------------------------------------------"
+done  1>>$ONCONFIG.onstat 2>&1
+################################################################################
+for option in ath wai act rea sle sch lmx wmx con stk glo mem seg iov iof iog iob ppf tpf ntu ntt ntm ntd nss nsc nsd sts dic opn qst wst ses sql stq dri pos mgm lap ddr dmp src spi
+do
+echo "----------------------------------------------------------- onstat -g $option"
+onstat -g $option
+echo "--------------------------------------------------------------------------------"
+done  1>>$ONCONFIG.onstat 2>&1
+################################################################################
+

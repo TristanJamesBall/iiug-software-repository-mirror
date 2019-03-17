@@ -1,0 +1,67 @@
+### Use: patch -p0 < patch.file to apply this patch
+
+--- src/cgisetenv.c.old	Thu Aug 31 10:33:46 1995
++++ src/cgisetenv.c	Wed Aug 26 10:51:54 1998
+@@ -457,8 +457,7 @@
+ 
+ /* Primary interface function -- memory safe version of putenv(3) */
+ int
+-setenv(newval)
+-     char       *newval;
++setenv(const char *newval)
+ {
+     char       *dup;
+     char       *old;
+@@ -505,16 +504,14 @@
+ 
+ /* Simulate putenv(3) if setenv(3) has complete control over the environment */
+ int
+-putenv(newval)
+-     char       *newval;
++putenv(const char *newval)
+ {
+     return (setenv(newval));
+ }
+ 
+ /* Simulate getenv(3) if setenv(3) has complete control over the environment */
+ char       *
+-getenv(env)
+-     char       *env;
++getenv(const char *env)
+ {
+     char      **envp;
+     char       *val;
+--- src/cgiusr.h.old	Tue Jul 11 08:50:10 1995
++++ src/cgiusr.h	Wed Aug 26 10:57:26 1998
+@@ -161,15 +161,17 @@
+ void        cgi_print_blob();   /* prints a text or byte blob to the standard
+                                  * out */
+ 
++extern char *trim(char *str);
++
+ /**************************************************************************
+  * John Leffler's redefined setenv and getenv functions
+  **************************************************************************
+  */
+ 
+-int         setenv();
++int         setenv(const char *newval);
+ #ifdef RADICAL_SETENV
+-int         putenv();
+-char       *getenv();
++int         putenv(const char *newval);
++char       *getenv(const char *varname);
+ #endif /* RADICAL_SETENV */
+ 
+ #endif
+--- src/i4glsetuid.c.old	Thu Jun 22 11:29:39 1995
++++ src/i4glsetuid.c	Wed Aug 26 10:59:06 1998
+@@ -38,7 +38,7 @@
+ i4gl_setuid(nargs)
+      int         nargs;
+ {
+-    char       *username[21];
++    char       username[21];
+ 
+     if (nargs != 1)
+         {

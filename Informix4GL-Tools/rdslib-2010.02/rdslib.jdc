@@ -1,0 +1,7 @@
+# @(#)$Id: rdslib.jdc,v 2010.2 2010/08/29 18:09:44 jleffler Exp $
+#
+# JLSS Distribution Configuration File for RDSLIB Version 2010.02 (2010-09-04)
+
+NAME    = RDSLIB
+CODE    = rdslib
+VERSION = 2010.02

@@ -1,0 +1,31 @@
+#!/bin/sh
+#
+#   qmake4gl   Quiet make4gl
+#
+#
+#   SCCS ID: @(#) qmake4gl 1.2 11/13/01 10:51:23
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+if [ $# -le 0 ]
+then
+    echo "usage:  qmake4gl [-i] source_files"
+    exit 1
+fi
+
+
+PROC=$$
+OUT_FILE="Qmake4gl.$PROC"
+
+
+echo "make4gl $* > $OUT_FILE"
+
+echo make4gl $* > $OUT_FILE
+date >>  $OUT_FILE
+echo >>  $OUT_FILE
+
+nohup /usr/bin/time make4gl $* >> $OUT_FILE 2>&1 &
+
+echo $!

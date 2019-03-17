@@ -1,0 +1,8 @@
+#! /usr/bin/ksh
+
+. /usr/bin/informix.7.0  # Script to set up Informix environment.
+                         # Really just need INFORMIXDIR and ONCONFIG here.
+
+cd `awk '/LTAPEDEV/{nf=split($2,a,"/");for (i=1;i<nf;i++) printf "/%s", a[i];}' $INFORMIXDIR/etc/$ONCONFIG`
+touch -t `date +'%Y|%m|%d|%H|%M|%S'|awk 'BEGIN{FS="|";}{y=$1;m=$2;d=$3;d-=7;if (d<=0) {m-=1;d+=30;}if (m<=0) {y-=1;m=12;} printf "%4.4d%02.2d%02.2d%02.2d%02.2d.%02.2d", y, m, d,$4,$5,$6;}'` tagfile
+find . -name 'logfile.*' ! -newer tagfile -exec rm -f {} \;

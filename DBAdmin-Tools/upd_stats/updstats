@@ -1,0 +1,306 @@
+#!/usr/bin/perl -w
+#
+# Generate update statistics according to Informix 7.2 Performance Guide
+#
+# Author: Douglas Wilson
+# Date: 13 Jan 2000
+# Version: 1.31
+#
+
+use strict;
+use Getopt::Long;
+use DBI;
+
+# I'd like to see my errors where they happen relative to the output
+$|=1;
+
+# Perhaps you'd like to set different default database(s)
+# Just add them to the list between the parens; space (not comma) delimited
+my @databases=qw( standard );
+
+my %opts;
+Getopt::Long::Configure('no_ignore_case');
+my @conf_opts=qw(h=s d=s@ t=s@ p R=f r=f rn=i C=f s pt=s@ F H=i c x=i);
+my $ret = GetOptions(\%opts, @conf_opts);
+
+my $usage_str=<<"EOT";
+Usage: $0 [-h hostname] [-d dbname(s)] [-t tabname(s)] [-p]
+          [-R #] [-r #] [-rn #] [-C #] [-s] [-pt tablename(s)]
+          [-F] [-H #] [-c] [-x #]
+  -h  To select the host. (default: current host)
+  -d  To select database(s) (default='@{[join ",",@databases]}')
+      You may have multiple -d arguments. If the database name is 'all' then
+      all databases found on the host (except sysmaster) will be processed.
+      Wildcards may be used as in a 'matches' clause.
+  -t  To generate statements only for specific tables.
+      You may have multiple -t arguments.  If 'all' is the tablename
+      then all tables will be processed.
+      Wildcards may be used as in a 'matches' clause.
+  -p  Update statistics for stored procedures. This is the default
+      if -t is not used. Otherwise it is not the default.
+  -R  Specify resolution on HIGH updates.
+  -r  Specify resolution on MEDIUM updates.
+  -rn Only use -r and -R option if number of rows >= n.
+  -C  Specify confidence on MEDIUM updates.
+  -s  Assume standard engine's limitation of 8 index columns.
+  -pt All statements generated for the table will be executed in parallel.
+      You may have multiple '-pt' arguments. Only relevant if -x is used.
+  -F  Disable single column update statistics optimization. Single column
+      indexes will generate an UPDATE HIGH and an UPDATE LOW statement.
+  -H  Update high for all tables with <= n rows, based on 'systables.nrows'.
+  -c  Get actual count on tables and don't depend on 'systables.nrows' for '-H'
+      option or for ordering the statements.
+  -x  Execute immediate with n subprocesses spawned.
+  Note: There must be space between all options and their arguments.
+EOT
+
+die $usage_str unless $ret;
+@ARGV==0 or die "No non-switch args expected\n", $usage_str;
+# We don't want floats like '5e6'
+for (grep {/=f$/} @conf_opts) {
+ my $opt = substr($_,0,-2);
+ die $usage_str if defined $opts{$opt} and $opts{$opt} !~ /^\d+(\.\d*)?$/;
+}
+
+# Do we update stored procedures?
+my $upd_procs = $opts{p} || ! $opts{t};
+
+# Set output to stdout or immediate execution
+my $output=">-";
+if (defined($opts{x})) {
+ my $subs = $opts{x}? " -n ".$opts{x} : "";
+ my $tables = $opts{pt}? join(" -t ", '', map {"'".$_."'"} @{$opts{pt}}) : "";
+ $output = "|xupdstats".$subs.$tables;
+}
+open(OUTPUT, $output) or die "Can't open output: $!";
+
+my $high_res=$opts{R}? " RESOLUTION ".$opts{R} : "";
+my $med_res=$opts{r}? " RESOLUTION ".$opts{r}.($opts{C}?" ".$opts{C}:"") : "";
+
+# Get host name
+my $host = $opts{h}? "@".$opts{h} : "";
+
+# Get database names which may be in multiple '-d' arguments
+if ($opts{d}) {
+ @databases=();
+ for my $db (@{$opts{d}}) {
+  push(@databases, split( /[\s,]+/, $db));
+ }
+}
+
+# Get the database names from sysmaster if required
+my $query_databases=@databases ? 0 : 1;
+for (@databases) {
+ /^all$/ && do {
+  # We will lose some args here if we have some explicit
+  # 'db@host' args for database names, oh well...
+  $query_databases=1;
+  @databases=("*");
+  last;
+ };
+ # Are there any wild cards?
+ tr/?*[// && do {
+  $query_databases=1;
+ };
+}
+
+if ($query_databases) {
+ if ($opts{s}) {
+  # Get database names from the local host
+  my @available_dbs=DBI->data_sources('Informix')
+   or die "Cannot get available databases or none available\n".$DBI::errstr;
+  my @tmp_dblist=();
+  for my $av_db (@available_dbs) {
+   $av_db =~ s/\*/.*/;
+   for my $db (@databases) {
+    my $db_pttrn;
+    die "Bad dbname pattern\n" unless defined eval '$db_pttrn=qr/^${av_db}$/';
+    push(@tmp_dblist, $db) if $db =~ $db_pttrn;
+   }
+  }
+  @databases = @tmp_dblist;
+ } else {
+  my $sysdbh=DBI->connect("dbi:Informix:sysmaster$host")
+   or die "Connect to sysmaster$host:".$DBI::errstr;
+  $sysdbh->{ChopBlanks}=1;
+ 
+  my $sql_stmt=<<"  EOT";
+  SELECT name
+  FROM sysdatabases
+  WHERE (@{[join " OR ", map { 'name MATCHES "'.$_.'"' } @databases]})
+  AND name != "sysmaster"
+  EOT
+
+  @databases=@{ $sysdbh->selectcol_arrayref($sql_stmt) };
+  $sysdbh->disconnect;
+ }
+}
+
+# Get table names which may be in multiple '-t' arguments
+my @tables=();
+for my $tabs (@{$opts{t}}) {
+ @tables=(), last if $tabs=~/^all$/;
+ push(@tables, split(/[\s,]+/, $tabs));
+}
+
+my $tbl_stmt=<<'EOT';
+SELECT tabid, tabname, nrows
+FROM systables
+WHERE tabtype = 'T'
+  AND tabid >= 100
+EOT
+
+# If we have any specific tables
+$tbl_stmt .= " AND (".
+ join(" OR ", map { 'tabname MATCHES "'.$_.'"' } @tables).
+ ")\n"
+ if @tables;
+
+# Select absolute value because decending keys have negative values
+my $num_idxs=$opts{s}?8:16;
+my $idx_stmt=<<"EOT";
+SELECT @{[join ",", map { "abs(part".$_.")" } 1..$num_idxs]}
+FROM sysindexes
+WHERE tabid = ?
+ORDER BY @{[join ",", 1..$num_idxs]}
+EOT
+
+# For getting column names
+my $col_stmt=<<'EOT';
+SELECT colno, colname
+from syscolumns
+where tabid = ?
+EOT
+
+my $proc_stmt="select procname from sysprocedures";
+
+@databases or die "No databases found\n";
+for my $dbname (@databases) {
+
+ my $dbh=DBI->connect("dbi:Informix:$dbname$host",'','',
+  {RaiseError=>0,PrintError=>0,ChopBlanks=>1})
+  or die "Connect to $dbname$host:".$DBI::errstr;
+
+ print OUTPUT "DATABASE $dbname;\n";
+
+ my $table_h=$dbh->prepare($tbl_stmt) or die "Table prepare:".$dbh->errstr;
+ my $idx_h=$dbh->prepare($idx_stmt) or die "Index prepare:".$dbh->errstr;
+ my $col_h=$dbh->prepare($col_stmt) or die "Column prepare:".$dbh->errstr;
+
+ # Get table id, name, and number of rows
+ $table_h->execute or die "Table fetch:".$table_h->errstr;
+ my @tbl_info;
+ while (my ($tabid, $tabname, $nrows) = $table_h->fetchrow_array) {
+  my %tbl_data;
+  $tbl_data{tabid}=$tabid;
+  $tbl_data{tabname}=$tabname;
+  # Get real row count or just use systables.nrows?
+  if ($opts{c}) {
+   if (my $nrows_h = $dbh->prepare('select count(*) from '.$tabname)) {
+    $nrows_h->execute
+     or die "Error selecting from $tabname\n".$dbh->errstr;
+    my ($actual_nrows) = $nrows_h->fetchrow_array;
+    $nrows_h->finish;
+    $nrows = $actual_nrows if defined $actual_nrows;
+   } else {
+    warn ("Can't select from $tabname\n".$dbh->errstr);
+   }
+  }
+  $tbl_data{nrows}= $nrows;
+  push(@tbl_info, \%tbl_data);
+ }
+ 
+ # Sort tables large to small
+ for my $tbl_data (sort { $b->{nrows} <=> $a->{nrows} } @tbl_info) {
+  my $tabid=$tbl_data->{tabid};
+  my $tabname=$tbl_data->{tabname};
+  my $nrows=$tbl_data->{nrows};
+  if (defined($opts{H}) and $nrows <= $opts{H}) {
+   print "UPDATE STATISTICS HIGH FOR TABLE $tabname;\n";
+   next;
+  }
+  my ($colno, $colname);
+  my (@colnames,%upd_high,@upd_low,%idx_cols);
+
+  # Get column names
+  $col_h->execute($tabid) or die $col_h->errstr;
+  $colnames[$colno]=$colname while ($colno, $colname)=$col_h->fetchrow_array;
+
+  # Get indexes
+  $idx_h->execute($tabid) or die $idx_h->errstr;
+  while (my $num_cols = my @colids = grep { $_ } $idx_h->fetchrow_array) {
+
+   # Update high on first column in each index
+   if ($num_cols>1 or $opts{F}) {
+    # Just distributions if part of multi-column index
+    $upd_high{$colids[0]} = " DISTRIBUTIONS ONLY"
+     unless defined($upd_high{$colids[0]});
+   } else {
+    $upd_high{$colids[0]} = "";
+   }
+
+   # Get previous index
+   my @old_cols = @{$upd_low[$#upd_low]} if @upd_low;
+
+   # Skip if this is a duplicate index
+   next if @old_cols
+    and @colids == @old_cols
+    and not grep { $colids[$_] ne $old_cols[$_] } 0..$#colids;
+
+   # Save the columns for update low
+   push(@upd_low, \@colids);
+
+   next unless @colids > 1 and @old_cols;
+
+   # Process indexes where at least the first part matches
+   if ( $old_cols[0] eq $colids[0] ) {
+    # Find first column where index differs
+    my ($i) = grep {
+     !defined($old_cols[$_]) or $old_cols[$_] ne $colids[$_]
+    } 0..$#colids;
+    # Update high for previous index
+    $upd_high{$old_cols[$i]}=" DISTRIBUTIONS ONLY"
+     if defined($old_cols[$i]) and not defined $upd_high{$old_cols[$i]};
+    # Update high for current index
+    $upd_high{$colids[$i]}=" DISTRIBUTIONS ONLY"
+     unless defined $upd_high{$colids[$i]};
+   }
+  }
+
+  my $tmp_med_res=(defined($opts{rn}) and $opts{rn}>$nrows)? "" : $med_res;
+  if (my @upd_med = grep { !defined($upd_high{$_}) } 1..$#colnames) {
+   # If there are any high distributions, then we'll update
+   # distributions only on a specific column list
+   # Otherwise, we'll update medium on the whole table.
+   my $med_dist= %upd_high
+    ? " (".join(",", @colnames[@upd_med]).")$tmp_med_res DISTRIBUTIONS ONLY"
+    : $tmp_med_res;
+   print OUTPUT "UPDATE STATISTICS MEDIUM FOR TABLE ",
+    "$tabname$med_dist;\n"
+  }
+
+  my $tmp_high_res=(defined($opts{rn}) and $opts{rn}>$nrows)? "" : $high_res;
+  for (keys %upd_high) {
+   print OUTPUT "UPDATE STATISTICS HIGH FOR TABLE $tabname ",
+          "($colnames[$_])$tmp_high_res$upd_high{$_};\n";
+  }
+
+  # Is this neccessary on SE?
+  # One can always grep it out of the output
+  for my $cols (@upd_low) {
+   next unless @$cols > 1 or $opts{F};
+   print OUTPUT "UPDATE STATISTICS LOW FOR TABLE $tabname ",
+         "(", join(",", @colnames[@$cols]), ");\n";
+  }
+ }
+
+ if ($upd_procs) {
+  my $proc_h=$dbh->prepare($proc_stmt) or die "Procedure prepare:".$dbh->errstr;
+  $proc_h->execute;
+  while (my ($procname) = $proc_h->fetchrow_array) {
+   print OUTPUT "UPDATE STATISTICS FOR PROCEDURE $procname;\n";
+  }
+ }
+ $dbh->disconnect;
+}
+close OUTPUT or die "Error closing output:", $! ? $! : "non-zero exit $?";

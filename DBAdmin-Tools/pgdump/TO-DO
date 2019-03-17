@@ -1,0 +1,21 @@
+Features I'd like to add to pgdump:
+
+-  Dump log records for -s option, instead of the whole-page hex dump.
+
+-  Intelligent Blob Dump
+   When the device/offset combination point into a blob page on a
+   blobspace, dump the entire page, not merely 2 or 4K. Also dump the
+   36-byte blob-page header, with flags interpreted.
+
+-  Null line skipping doring the slot dump. Currently, pgdump skips
+   multiple null lines only the whole-page dump.
+
+-  Mimic some functionality of some oncheck options, chasing up from
+   the partition table-space and/or the database tablespace to dump
+   pages of a named table, with the system off-line.  This requires
+   inteligent access via the partition tblspace.
+
+-  Ability to recognize the key part of an index row and separate it
+   from the rowid list.  This requires info on the index taken from the 
+   partition header for the table.
+

@@ -1,0 +1,331 @@
+Program:
+    dup-auth.sh
+
+Short Description:
+    Generate SQL to replicate or negate permissions on tables and
+    columns in a database.
+
+Author:
+    Jacob Salomon
+    JakeSalomon@netscape.net
+
+Program:
+    dup-auth.sh
+
+Short Description:
+    Generate SQL to replicate or negate permissions on tables and
+    columns in a database.
+
+Author:
+    Jacob Salomon
+    JakeSalomon@netscape.net
+
+Initial Release Date:
+    2000-04-04
+
+Latest Release Date:
+    2002-07-16
+
+Requirements:
+    The most recent update (1.10) of beautify-unl.sh, available as a
+    free download from iiug, with URLs:
+        http://www.iiug.org/members/memb_software/archive/beautify_unl
+        ftp://ftp.iiug.org/pub/informix/pub/beautify_unl.gz
+    Any previous version of beautify-unl.sh will result in blank
+    output. (Since you have the shell script, you can comment out the
+    pipe to beautify-unl.sh. The result will still be valid, only a bit
+    less readable.)
+
+Motivation:
+----------
+
+Some operations people at my employer computer center realized that
+database permissions had "run amuck"; there were were people with table
+and columns permissions they had no business having.  The request to
+correct the situation looked something like:
+
+    For the following tables:
+        {inventory,bulls,sheep,creep,rock,roll,shake,bake,roast,toast}
+    only these users:
+        {moe,larry,shemp,curley,joe,stanley,ollie}
+    may have insert, update, delete permissions.  All others may have
+    select.
+
+The actual number of tables was over 20 but about this number of users.
+When looking at existing permissions on these tables (no trivial query
+either, if you want something readable) I knew I had to write a script
+to do this. It was simply not possible to revoke each inappropriate
+authorization by hand - there were simply too many to manage.  And
+this was only one request. There were several similar requests for
+different sets of tables and users.  (In retrospect, after writing the
+new script and running it, there were well over 200 revocations for that
+first request alone.)
+
+The Solution: dup-auth.sh
+-------------------------
+
+I initially had written a query to generate GRANT commands to replicate
+all table and column authorizations from the current database in order
+to FTP the result to another system with an identical database.  Pack-
+rat that I am with any SQL or shell script, I was often asked to narrow
+the query to a specific table or user.  The query itself was a long
+union that captures some literal values and table names into a temp
+table, followed by a query from the temp table to generate the GRANT
+commands in SQL to fed into the engine at the target site.
+
+
+The Program:
+-----------
+
+When I began to apply the above query to the current problem, I realized
+the shell script must have more options than user and table. For a list
+of options, here is the output of the -h option:
+----------------------------------------------------------------------
+
+$ dup-auth.sh -h
+dup-auth.sh    [-h] [-r] -d database 
+            [-t table[,table..]] [-u user[,user..]] [-a perm[,perm..]]
+            [-T table[,table..]] [-U user[,user..]] [-A perm[,perm..]]
+-h : This help text
+-r : Generate "revoke" commands instead of "grant" commands.
+-d : REQUIRED Specify the database for which you are replicating
+     permissions.
+-t : Replicate permissions for only the table[s] nameed in the list
+-u : Replicate permissions for only the user[s] named in the list
+-a : Replicate only the named permissions ("a" is for authorization):
+        select, update, insert, delete, index, alter, references,
+        connect, resource, dba
+-T : Generate commands for all tables except those listed (Not in list)
+-U : Generate commands for all users except those listed (Not in list)
+-A : Generate commands for all permissions except those listed
+     (Not in list)
+
+Note that the format of the list for the -t and -u options are in the
+form of item,item,item - A comma-separated list with no embedded spaces.
+EOF
+----------------------------------------------------------------------
+
+Explanation of parameters:
+-------------------------
+
+The options t, u, and a, plus their upper-case negations, T, U and A,
+can all be specified multiple times and their parameters will be
+concatenated. For all of these options, the parameter list consists of
+comma-separated names with no embedded white spaces. No other item-
+separator is recognized. An example of these is given with the -t option
+but applies to all of these options.
+
+-h : The help text, which was easier to program than setting up a MAN
+    page.
+
+-d database : This is the only required parameter.  You must name a
+    database because permissions are a database-specific attribute.
+
+-r : By default, dup-auth.sh generates GRANT commands in order to
+    replicate permissions on the specified (or all) tables. If your
+    intent is to revoke permissions, use the -r option and it will
+    generate REVOKE commands.
+
+-t : Specify a list of tables.  dup-auth.sh will replicate grant (or
+    revoke) commands for only the specified tables, ignoring all other
+    tables in the database.  Default: Generate the command for all
+    tables.
+    
+    The table list must be in the form:
+        table1,table2,table3..
+    with no embedded spaces.  However, if your list of tables is very
+    long (like 20 or so) and would make for an unreadable command line,
+    you can use as many -t options as you like. The lists will be
+    concatenated internally. For example:
+        dup-auth.sh -d stores -t customer,orders -t items,stock
+    is functionally equivalent to:
+        dup-auth.sh -d stores -t customer,orders,items,stock
+
+-T : Specify a negated list of tables. dup-auth.sh will replicate grant
+    (or revoke) commands only for tables NOT in the list.  This is most
+    useful if I wish to revoke permissions on most tables from a user
+    (or the public) but 30 or so need to remain generally accessible.
+
+-u : Specify a list of users. dup-auth.sh will replicate grant (or
+    revoke) commands only for those tables where the listed users have
+    some permissions.  By default, all users are listed.
+
+-U : Specify a negated list of users. dup-auth.sh will generate grant
+    (or revoke) commands for users not on the list.  This is most useful
+    with the -r option when I wish to revoke permissions from all but
+    a group of users.
+
+-a : Specify a list of authorizations. dup-auth.sh will replicate grant
+    (or revoke) commands only the permissions listed in the
+    parameter.  Default is to list all existing permissions.  Note
+    that the permissions must be spelled out in full, as in the help
+    text.  This program does not [yet] recognize abbreviated permission
+    names.
+
+    Why did I use the letter "a" for authorizations, rather than the
+    arguably more intuitive "p" for permissions?  Because somewhere
+    down the road I intend to add a -p option for procedures.
+
+-A : Specify a negated list of authorizations. Replicate commands to
+    grant (or revoke) all existing permissions except those listed
+    in the parameter.
+
+Examples:
+
+(1) Replicate all table/column permissions for user dajls
+    $ dup-auth.sh -d bndb -u dajls
+    
+    Database selected.
+    
+    
+    14959 row(s) retrieved into temp table.
+    
+    
+    6 row(s) unloaded.
+    
+    
+    37 row(s) retrieved into temp table.
+    
+    
+    0 row(s) unloaded.
+    
+    
+    
+    Database closed.
+    
+    grant select on audit_detail1 to dajls as informix;
+    grant select on audit_detail2 to dajls as informix;
+    grant select on audit_detail3 to dajls as informix;
+    grant select on audit_header1 to dajls as informix;
+    grant select on audit_header2 to dajls as informix;
+    grant select on audit_header3 to dajls as informix;
+
+The dbaccess informative messages can be avoided by redirecting
+standard error to /dev/null.  This will be done in the remainder of the
+examples.
+
+(2) Revoke whatever permissions dajls has in the database:
+    $ dup-auth.sh -r -d bndb -u dajls 2>/dev/null
+
+    revoke select on audit_detail1 from dajls;
+    revoke select on audit_detail2 from dajls;
+    revoke select on audit_detail3 from dajls;
+    revoke select on audit_header1 from dajls;
+    revoke select on audit_header2 from dajls;
+    revoke select on audit_header3 from dajls;
+
+(3) Revoke whatever permissions dajls has on tables audit_header1 and
+    audit_detail1:
+
+    $ dup-auth.sh -r -d bndb -u dajls -taudit_header1,audit_detail1 \
+      2>/dev/null
+
+    revoke select on audit_detail1 from dajls;
+    revoke select on audit_header1 from dajls;
+
+    Note that in this example, I happened to enter the list of tables
+    with no space between the the -t option and its parameter list.
+    This is standard shell convention for parsing command-line options
+    with the shell getopts command.
+
+(4) The same command as (3) but with multiple invocations of the -t
+    option:
+    $ dup-auth.sh -r -d bndb -u dajls -taudit_header1 -t audit_detail1 \
+      2>/dev/null
+
+    revoke select on audit_detail1 from dajls;
+    revoke select on audit_header1 from dajls;
+
+(5) Instead of the above revocation, I will try the opposite: revoke all
+    permissions possessed by dajls on all tables EXCEPT audit_header1
+    and audit_detail1:
+
+    $ dup-auth.sh -r -dbndb -udajls -Taudit_header1,audit_detail1 \
+      2>/dev/null
+
+    revoke select on audit_detail2 from dajls;
+    revoke select on audit_detail3 from dajls;
+    revoke select on audit_header2 from dajls;
+    revoke select on audit_header3 from dajls;
+
+(6) Let's see who has update permissions on the "store" table and who
+    granted said permissions.
+
+    $ dup-auth.sh -d bndb -t store -a update 2>/dev/null
+
+    grant update(frp_code)         on store to autofrp  as informix;
+    grant update(frp_invntry_date) on store to autofrp  as informix;
+    grant update(on_hand_upd_date) on store to autofrp  as informix;
+    grant update                   on store to autostor as informix;
+    grant update                   on store to bndb     as informix;
+    grant update                   on store to cpmfk    as informix;
+    grant update(frp_code)         on store to frp      as informix;
+    grant update(frp_invntry_date) on store to frp      as informix;
+    grant update(lta_day_qty)      on store to frp      as informix;
+    grant update(on_hand_upd_date) on store to frp      as informix;
+    grant update(upd_dtime)        on store to frp      as informix;
+    grant update(upd_user_id)      on store to frp      as informix;
+    grant update(frp_code)         on store to merch    as informix;
+    grant update(frp_invntry_date) on store to merch    as informix;
+    grant update(lta_day_qty)      on store to merch    as informix;
+    grant update(on_hand_upd_date) on store to merch    as informix;
+    grant update(sales_qty)        on store to spdxs    as informix;
+    grant update(upd_dtime)        on store to spdxs    as informix;
+    grant update(upd_user_id)      on store to spdxs    as informix;
+    ....
+
+(7) In example (6) I cut the list off. But I did see user names there
+    that did not belong.  Suppose I now wish to generate all permissions
+    but select from all improperly authorized users. The only users who
+    should be able to effect any change on store are ftp, autofrp and
+    autostor.
+
+    Let's break this down a bit:
+     - I wish to revoke all permissions except SELECT
+     - from users not members of this elite group: frp and autofrp.
+
+     - Revoke: -r
+     - On table: store
+     - Negated permissions list: -A select
+     - Negated user list: -U frp,autofrp,autostor
+
+    There is one little kink in this: SQL does not seem to have a
+    syntax for the revocation of column-level privileges.  I cannot
+    simply reverse the grant command. For example, if I try:
+        revoke update(frp_code) on store from merch;
+    I will get error    -379: Cannot revoke privilege on columns.
+    Instead, I must revoke the privilege on the table in full from the
+    user.
+
+    $ dup-auth.sh -r -d bndb -t store -U frp,autofrp,autostor \
+                  -A select 2>/dev/null
+
+    revoke update on store from merch; 
+    revoke update on store from spfjs; 
+    revoke update on store from spjxr; 
+    revoke delete on store from splbb; 
+    revoke insert on store from splbb; 
+    revoke update on store from splbb; 
+    revoke delete on store from store; 
+    revoke insert on store from store; 
+    revoke update on store from store; 
+    revoke update on store from txdxj; 
+
+(8) Just to illustrate that the "with grant option" is taken into
+    consideration, here is an example that illustrates it:
+
+    $ dup-auth.sh -d bndb -t source_control 2>/dev/null
+
+grant delete on source_control to dvtdd  as informix  with grant option;
+grant insert on source_control to dvtdd  as informix  with grant option;
+grant select on source_control to dvtdd  as informix  with grant option;
+grant update on source_control to dvtdd  as informix  with grant option;
+grant delete on source_control to mtsat  as informix;
+grant insert on source_control to mtsat  as informix;
+....
+
+I have tried to use examples that describe all possible features and
+uses.  I hope you find it useful.
+
+    -- Jacob Salomon  04/04/2000
+========================================================================

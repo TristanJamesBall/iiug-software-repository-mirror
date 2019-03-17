@@ -1,0 +1,82 @@
+#!/bin/sh
+#
+#   scleanbk   Perform an sccs clean and remove *.BK
+#
+#
+#   This shell script does an "sccs clean", then removes all *.BK files from
+#   the current directory if their corresponding production files are not
+#   present in the current directory but are present in the SCCS repository,
+#   and are not checked out for editing.
+#
+#
+#   SCCS ID: @(#) scleanbk 1.6 11/13/01 10:51:24
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'scleanbk:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+#
+#   Insure there is an SCCS directory or a symbolic link to one
+#
+
+if [ ! -d SCCS ]
+then
+    echo "scleanbk:  no SCCS directory" 1>&2
+    exit 1
+fi
+
+
+#
+#   Execute sccs clean
+#
+
+sccs clean "$@"
+
+
+#
+#   Remove *.BK files if appropriate
+#
+
+for BK_FILE in *.BK
+do
+    GOOD_FILE=`echo $BK_FILE | sed -e 's/\.BK$//'`
+
+    if [ -f "$GOOD_FILE" ]
+    then
+        echo "scleanbk:  $BK_FILE skipped - $GOOD_FILE exists" 1>&2
+        continue
+    fi
+
+    if [ ! -f "SCCS/s.$GOOD_FILE" ]
+    then
+        echo "scleanbk:  $BK_FILE skipped - $GOOD_FILE not in SCCS" 1>&2
+        continue
+    fi
+
+    if [ -f "SCCS/p.$GOOD_FILE" ]
+    then
+        echo "scleanbk:  $BK_FILE skipped - $GOOD_FILE being edited" 1>&2
+        continue
+    fi
+
+    echo rm $BK_FILE
+    rm $BK_FILE
+
+    STATUS=$?
+
+    if [ $STATUS -ne 0 ]
+    then
+        exit $STATUS
+    fi
+done

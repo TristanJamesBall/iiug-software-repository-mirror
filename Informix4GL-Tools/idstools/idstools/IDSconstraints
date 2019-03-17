@@ -1,0 +1,197 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSconstraints
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:41 $
+#     $Locker:  $
+#        $Log: IDSconstraints,v $
+#        Revision 1.1  2000/06/24 16:42:41  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+get_tabid()
+{
+TABID_RAW=`dbaccess $DATABASE 2>/dev/null <<+
+select tabid from systables where tabname = "$TABLE"
++
+`
+
+# echo $TABID_RAW
+
+TABID=`echo $TABID_RAW | awk ' {{ print $2 }} ' `
+
+}
+################################################################################
+disp_usage()
+{
+echo "
+
+Usage:  IDSconstraints data-base
+"
+
+}
+################################################################################
+get_all_data()
+{
+>$DATAFILE
+dbaccess $DATABASE 2>/dev/null <<+
+UNLOAD TO $DATAFILE 
+select constrname, 
+       checktext, 
+       informix.syschecks.constrid,
+       sysconstraints.tabid,
+       systables.tabname,
+       syschecks.seqno,
+       sysconstraints.constrtype
+  from 
+    informix.sysconstraints, informix.systables, outer informix.syschecks 
+ where informix.sysconstraints.constrid = informix.syschecks.constrid 
+   and informix.sysconstraints.constrtype in ( "P", "C", "R", "U" )
+   and informix.syschecks.type = 'T'
+   and systables.tabid = sysconstraints.tabid
+order by tabname, constrtype, constrid, seqno
++
+}
+#  and informix.sysconstraints.constrtype in ( "P", "N", "C", "R", "U" )
+################################################################################
+get_tab_data()
+{
+>$DATAFILE
+dbaccess $DATABASE 2>/dev/null <<+
+UNLOAD TO $DATAFILE 
+select constrname, 
+       checktext, 
+       informix.syschecks.constrid,
+       sysconstraints.tabid,
+       systables.tabname,
+       syschecks.seqno,
+       sysconstraints.constrtype
+ from
+    informix.sysconstraints, informix.systables, outer informix.syschecks 
+ where
+    informix.sysconstraints.constrid = informix.syschecks.constrid 
+   and informix.sysconstraints.constrtype in ( "P", "N", "C", "R", "U" )
+   and informix.syschecks.type = 'T'
+   and systables.tabid = sysconstraints.tabid
+   and tabid = $TABID 
+order by tabname, constrid, seqno
+
+-- and owner = "informix"
+
++
+}
+################################################################################
+prt_data()
+{
+awk -F"|" '
+BEGIN {
+       checktext="" 
+       constrname="" 
+       constrid=""
+       tabid=""
+       tabname=""
+       pconstrname="" 
+       pconstrid=""
+       ptabid=""
+       ptabname=""
+       ptype=""
+       { printf("%5s %-20s %10s %4s %-20s %-50s \n", "Tabid", "Tabname", "Constrid", "Type", "Constraint Name", "Constraint Text" ) }
+      }
+{
+       constrname=$1 
+        checktext=$2 
+         constrid=$3
+            tabid=$4
+          tabname=$5
+            seqno=$6
+            ctype=$7
+
+ { if ( tabid == last_tabid )
+     {
+     ptabid=""
+     }
+  else
+     {
+     ptabid=tabid
+     { printf("\n") }
+     }
+ }
+ { if ( tabname == last_tabname )
+     {
+     ptabname=""
+     }
+  else
+     {
+     ptabname=tabname
+     }
+ }
+ { if ( (length(constrid) > 0 ) && ( constrid == last_constrid ) )
+     {
+     pconstrid=""
+     pconstrname=""
+     ptype=""
+     }
+  else
+     {
+     pconstrid=constrid
+     pconstrname=constrname
+     ptype=ctype
+     }
+ }
+
+
+{ printf("%5s %-20s %10s %4s %-20s %-50s\n", ptabid, ptabname, pconstrid, ptype, pconstrname, checktext ) }
+
+last_constr=$1
+last_constrid=$3
+last_tabid=$4
+last_tabname=$5
+
+} ' $DATAFILE
+
+}
+################################################################################
+DATAFILE=/tmp/constraints.dat
+DATABASE=$1
+if [ $# -gt 0 ] ; then
+	get_all_data
+	prt_data
+	rm $DATAFILE
+else
+	disp_usage
+fi
+

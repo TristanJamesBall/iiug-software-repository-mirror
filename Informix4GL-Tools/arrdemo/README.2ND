@@ -1,0 +1,39 @@
+This tar file includes 3 4GL modules and a module written in 'c'.  In order
+to run the sample code for the screen array function, you must first install
+the 4GL demo code that comes with most version of Informix 4GL.  I designed
+this sample code to replace some of the demo code, so I would not have to
+include an entire application with modules, forms, a database, and data files.
+
+After installing the 4GL demo code, usually by typing 'i4gldemo', you will
+need to untar the replacement modules from the arrdemo.tar file.  These
+are 'd4_globals.4gl', 'd4_cust.4gl', 'disparr.4gl' and 'usr_funcs.c'.  Note:
+the 'usr_funcs.c' was written by Dave Snyder and included with his excellent
+public domain 4GL programs and functions.  If you are using release 4.1 of
+4GL, you will not need the functions in 'usr_funcs.c' since their equivalent
+is included in this release.
+
+After you have untared the replacement code, you will need to recompile the
+'demo4.4ge' program.  You need to included the following modules:
+
+                     *d4_globals.4gl
+                      d4_main.4gl
+                     *d4_cust.4gl
+                      d4_orders.4gl
+                      d4_stock.4gl
+                      d4_report.4gl
+                      d4_demo.4gl
+                     *disparr.4gl
+
+                     *usr_funcs.c
+
+* New or replacement modules.
+
+Once you have recompiled, give a try adding a new customer.  As soon as you get
+into the state field, type in an invalid 2 digit state code and the new display
+array function will pop-up.  You can also leave the field blank.  One you get
+the array up, press any letter, and the array will magically move to that 
+position.  The standard keys like, 'Page Up', 'Page Down', and 'UP' or 'DOWN'
+arrow are also implimented.  You will also note that the highlight bar moves
+along with your cursor movement.  Enjoy!  Please send any bugs or enahance-
+ments to bob@worms-emh2.army.mil.  My thanks to Dave Snyder and his fgl_getkey
+and fgl_keyval functions that allow this whole thing to work.

@@ -1,0 +1,37 @@
+
+analyse_idx is an interactive program to give you some information on 
+your indices.  It looks at your system catalogues and optionally your 
+source code and reports index usage as it deems them important.  As a
+utility it is a crowbar not a scalpel - by which I mean its purpose is
+to give you a starting point in looking for poor indices.  
+
+The following files are enclosed:
+
+	READ.ME	      - this file
+	analyse.4gl   - the program itself
+	dialg_lib.4gl - Alan Popiels window functions (once again)
+	idx_form.per  - the main form used by the program
+	selector.per  - a form used in selecting table names
+	makefile      - like it sounds
+	idxhelp.txt   - an honest to goodness help file.
+			This should be read either in its current form
+			or using the 'About' option off of the main menu.
+	idx_scansrc   - a shell/awk script to scan your source files for
+			index references.  This script generates a number
+			of temporary files WHICH IT DOES NOT CLEAN UP.  This 
+			was intentional (as you can tell by the CAPS).  These
+			files are:
+
+			/tmp/idx_files	- list of source files checked.
+			/tmp/idx_scan1  - references found.
+			/tmp/idx_scan2  - pass one at cleaning up.
+			/tmp/idx_scan3  - pass two at cleaning up.
+			/tmp/idx_scan.unl - unload file of indexes found.
+
+			I have found scan1 to be particularly useful for 
+			locating specific programs to see how the index 
+			was used.  The idx_scan.unl file is also useful -
+			once generated you can always reload the data.
+
+Notes:	Sun users - replace awk with nawk.  also replace grep with gnugrep so 
+	that the -e switch will work.

@@ -1,0 +1,93 @@
+\" Man page for vector.h
+\" $Id: vector.3,v 1.1 2002/10/31 18:43:11 rix Exp $
+.TH VECTOR 3 2002 "Oninit" "Oninit C Functions"
+.SH NAME
+new_vector, destroy_vector, get_size, get_count, insert_elem, get_elem, delete_elem, delete_all \- manage storage of an arbitary number of void* pointers.
+.SH SYNOPSIS
+.BI "gcc ... -l" "rix"
+.sp
+.B #include <vector.h>
+.sp
+.BI "int new_vector(int " incr ", void " (free_elem) " " (void*) " );"
+.br
+.BI "void destroy_vector(int " vector_id " );"
+.br
+.sp
+.BI "int get_size(int " vector_id " );"
+.br
+.BI "int get_count(int " vector_id " );"
+.br
+.sp
+.BI "int insert_elem(int " vector_id ", void " *elem " );"
+.br
+.BI "void *get_elem(int " vector_id ", int " pos " );"
+.br
+.sp
+.BI "void delete_elem(int " vector_id ", int " pos " );"
+.br
+.BI "void delete_all(int " vector_id " );"
+.br
+.SH DESCRIPTION
+.TP
+.B new_vector
+creates a new vector with an initial size of \fIincr\fR, returning a \fIvector_id\fR.  The function \fIfree_elem\fR is used by \fBdestroy_vector\fR, \fBdelete_elem\fR and \fBdelete_all\fR to free memory allocated to the vectors elements.
+.TP
+.B destroy_vector
+frees all the memory allocated for the vector \fIvector_id\fR.
+.TP
+.B get_size
+returns the current size of \fIvector_id\fR.  This is number of elements can be inserted before a \fBrealloc\fR(3) is required.
+.TP
+.B get_count
+returns the current number of elements stored in \fIvector_id\fR.
+.TP
+.B insert_elem
+inserts the element \fIelem\fR into the vector \fIvector_id\fR, returning the position of the newly inserted element.
+.TP
+.B get_elem
+returns the element at position \fIpos\fR in the vector \fIvector_id\fR.
+.TP
+.B delete_elem
+calls \fIfree_elem\fR to delete the elements at position \fIpos\fR in vector \fIvector_id\fR.  Any subsequent elements in the vector are shuffled down.
+.TP
+.B delete_all
+calls \fIfree_elem\fR to delete all the elements in vector \fIvector_id\fR.
+
+.SH RETURNS
+.TP
+.B new_vector
+returns a \fIvector_id\fR (+ve integer) on success or -1 on error and errno will be as set by \fBmalloc\fR(3).
+.TP
+.B destoy_vector
+returns no value.
+.TP
+.BR get_size " and " get_count
+return either the size or count of the vector.
+.TP
+.B insert_elem
+returns the position of the inserted element (+ve) or -1 on error.
+.TP
+.B get_elem
+returns the element or NULL if the vector_id or pos are invalid.
+.TP
+.BR delete_elem " and " delete_all
+return no value.
+
+.SH ACKNOLEDGEMENTS
+If these functions remind you of the \fBixVector\fR class from \fIIBM Informix's NewEra\fR, then that's because that's what they are based on.
+
+.SH BUGS
+Yes.  \fIincr\fR in \fBnew_vector\fR is currently ignored.  Small values, causing frequent \fBrealloc\fR(3)'s caused SIGSEGVs on \fBfree\fR(3).
+.sp
+There are probably more, please report them ...
+
+.SH AUTHOR
+Richard Harnden <rh@oninit.com>
+.br
+Oninit
+
+.SH "SEE ALSO"
+.BR malloc (3),
+.BR realloc (3),
+.BR free (3)
+

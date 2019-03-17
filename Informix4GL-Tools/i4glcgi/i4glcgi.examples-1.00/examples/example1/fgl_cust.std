@@ -1,0 +1,298 @@
+#
+#**************************************************************************
+#
+#			                INFORMIX SOFTWARE, INC.
+#			                   PROPRIETARY DATA
+#
+#	THIS DOCUMENT CONTAINS TRADE SECRET DATA WHICH IS THE PROPERTY OF 
+#	INFORMIX SOFTWARE, INC.  THIS DOCUMENT IS SUBMITTED TO RECIPIENT IN
+#	CONFIDENCE.  INFORMATION CONTAINED HEREIN MAY NOT BE USED, COPIED OR 
+#	DISCLOSED IN WHOLE OR IN PART EXCEPT AS PERMITTED BY WRITTEN AGREEMENT 
+#	SIGNED BY AN OFFICER OF INFORMIX SOFTWARE, INC.
+#
+#	THIS MATERIAL IS PROTECTED BY COPYRIGHT AS AN UNPUBLISHED WORK UNDER
+#	SECTIONS 104 AND 408 OF TITLE 17 OF THE UNITED STATES CODE. UNAUTHORIZED
+#	USE, COPYING OR OTHER REPRODUCTION IS PROHIBITED BY LAW, AND MAY GIVE
+#	RISE TO CIVIL AND CRIMINAL LIABLILTIES.
+# 
+#         Title: fgl_cust.mak
+#        SCCSid: @(#)fgl_cust.mak	1.1	06/16/95	16:39:26 (c) Informix MIS
+#   Description: Informix 4GL CGI Interface Example #2 Makefile
+#        Author: Matthew Eichler, Systems Technology Group, MIS
+#       Created: Thu Jun 15 15:11:27 PDT 1995 matthew
+# 
+#***************************************************************************
+#
+SHELL=/bin/sh
+
+# define new rules
+#
+.SUFFIXES:
+.SUFFIXES: .4gl .4go .o .4gl~ .per .per~ .frm .std .mak
+
+# Rule for making a machine specific makefile from this makefile
+.std.mak: 
+	@$(ECHO) Making makefile $@ from $< ; \
+	osName=`${MAKE} -f $< osname` ; \
+	case "$$osName" in \
+		$(ERROR)*) \
+			$(ECHO) "Making default makefile for $@" ; \
+			$(ECHO) "" ; \
+			osName=DFLT ;; \
+	esac ; \
+	sh_path=`which sh` ; \
+	$(SED) -e "s/^\( *$$osName *=\).*$$/\1/" \
+	       -e "s/^\( *OSNAME=\).*$$/\1$$osName/" $< > $@ 
+
+.4gl.4go:
+	@/bin/rm -f $*.4go 
+	@$(ECHO) "compiling $*.4gl"
+	@$(CINT) $*.4gl
+
+.4gl.o:
+	@/bin/rm -f $*.ec $*.c $*.o
+	@$(ECHO) "compiling $*.4gl"
+	@$(CCOMP) $(C4GLFLAGS) $*.4gl
+	@/bin/rm -f $*.ec $*.c
+
+.4gl~.4go:
+	@$(GET) -G$*.4gl $(GFLAGS) $<
+	@if ( test -r $(GLOBFILES) ) ;\
+	then : ;\
+	else $(GET) -G$(GLOBFILES) $(GFLAGS) $(SCCSDIR)/s.$(GLOBFILES) ; \
+	chmod 600 $(GLOBFILES); \
+	got_glob=1; \
+	fi
+	@/bin/rm -f $*.4go 
+	@$(ECHO) "compiling $*.4gl from $(SCCSDIR) "
+	@$(CINT) $*.4gl
+	@/bin/rm -f $*.4gl
+
+.4gl~.o:
+	@$(GET) -G$*.4gl $(GFLAGS) $<
+	@if ( test -r $(GLOBFILES) ) ; \
+	then : ;\
+	else $(GET) -G$(GLOBFILES) $(GFLAGS) $(SCCSDIR)/s.$(GLOBFILES) ; \
+	chmod 600 $(GLOBFILES); \
+	got_glob=1; \
+	fi
+	@/bin/rm -f $*.o 
+	@$(ECHO) "compiling $*.4gl from $(SCCSDIR) "
+	@$(CCOMP) $(C4GLFLAGS) -keep $*.4gl
+	@/bin/rm -f $*.4gl $*.c $*.ec
+
+
+.per.frm:
+	@/bin/rm -f $*.frm 
+	@$(ECHO) "Compiling:  $<"
+	@-$(INFORMIXBIN)/form4gl $* > /dev/null 2>&1
+	@ls -l $*.frm > /dev/null 2>&1
+	@rm -f $*.err
+
+
+.per~.frm:
+	@$(GET) -G$*.per $(GFLAGS) $<
+	@/bin/rm -f $*.frm 
+	@$(ECHO) "compiling $*.per from $(SCCSDIR) "
+	@$(ECHO) "Compiling:  $<"
+	@$(INFORMIXBIN)/form4gl $* > /dev/null
+
+# MACROS
+
+# Used in making machine dependent makefile 
+
+# The following  derivatives of UNIX names are tailored to match the algorithm
+# for make product osname.  When an O/S is selected during makefile  creation,
+# the  corresponding  macro is made null.  For unkown  systems, the default is
+# DFLT.
+DFLT   = DFLT
+HPUX   = HPUX
+AIX    = AIX
+SunOS  = SunOS
+IRIX   = IRIX
+# supported systems: 
+OSLIST= SunOS HP-UX IRIX AIX
+# OSNAME to be set when makefile is made.  For use in platform dependent rules.
+OSNAME=
+
+# Flag to avoid removing locally installed programs
+NO_REMOVE=.noRmInstalls
+
+#
+# shorthand definitions of compiliers, etc.
+#
+
+INFORMIXBIN = $$INFORMIXDIR/bin
+CINT = $(INFORMIXBIN)/fglpc
+CCOMP = $(INFORMIXBIN)/c4gl 
+COMP = $(INFORMIXBIN)/c4gl
+
+
+# Flags
+
+CFLAGS = -I/$$INFORMIXDIR/incl -O
+
+C4GLFLAGS = -c -g 
+$(HPUX)C4GLFLAGS = -c -g -y
+$(SunOS)C4GLFLAGS = -c -g 
+$(IRIX)C4GLFLAGS = -c -g 
+$(AIX)C4GLFLAGS = -c -g 
+
+LDFLAGS = 
+$(HPUX)LDFLAGS = -n
+$(SunOS)LDFLAGS = 
+$(IRIX)LDFLAGS = 
+$(AIX)LDFLAGS = 
+
+# Commands
+
+ECHO = echo
+GET = get
+LINK = ln
+UNAME = `uname`
+ERROR = ++++
+SED = sed
+CAN_INSTALL =  ( [ X$(HTTP_PATH) != X  ] && [ -d $(HTTP_PATH) ] )
+
+#
+# Define shorthand for forms used and for compiled objects and
+# p-code objects.
+#
+GLOBFILES = 
+SFILES = fgl_cust.4gl 
+SFORMS = 
+FILES = $(GLOBFILES) $(SFILES) $(SFORMS)
+
+PROG = fgl_cust.4gi
+CPROG =  fgl_cust.4ge
+FORMS = 
+DOBJECTS = fgl_cust.4go 
+COBJECTS = fgl_cust.o
+INSTALLS = $(PROG) $(CPROG) $(FORMS)
+
+LIBDIR = ../lib
+LIB = $(LIBDIR)/lib4glcgi.a
+PLIB = 
+
+# path to copy to http test server
+#HTTP_HOST = grimmy:
+#HTTP_PATH = $(HTTP_HOST)/usr/local/www/cgi-bin
+#
+# Dependencies for the p-code version of the program.
+#
+
+psystem: $(PROG) $(FORMS)
+
+$(PROG):  $(DOBJECTS)
+	@$(ECHO) "compiling $(PROG)...."
+	@cat $(DOBJECTS) $(PLIB) > $(PROG)
+
+#
+# Dependencies for the compiled version of the program.
+#
+
+csystem: $(CPROG) $(FORMS)
+
+$(CPROG): $(COBJECTS) 
+	@$(ECHO) "compiling $(CPROG)...."
+	@$(COMP) $(LDFLAGS) $(COBJECTS) $(LIB) -o $(CPROG)
+	@chmod 775 $(CPROG)
+
+both: $(PROG) $(CPROG) $(FORMS)
+
+all: both install cleanup
+
+#
+# gets all source file to qa SCCS system
+#
+
+install: noRemove removeLocalInstalls
+	@$(ECHO) Installing products...
+	@if $(CAN_INSTALL) ; then \
+		rcp $(INSTALLS) $(HTTP_PATH); \
+	else \
+		$(ECHO) \
+		"--> httpd installation path not supplied or doesn't exist...using" ;\
+		$(ECHO) \
+		"    local directory." ; \
+	fi
+
+noRemove:
+	@touch $(NO_REMOVE)
+
+		
+# In a make in which an installation is made ( $(NO_REMOVE)  exists),  prevent
+# cleanup from removing locally installed products ( $(CAN_INSTALL) is false).
+removeLocalInstalls:
+	@if [ ! -f  $(NO_REMOVE) ] ; then \
+		/bin/rm -f $(INSTALLS)  ; \
+	else \
+		/bin/rm -f $(NO_REMOVE) ; \
+	fi 
+
+grab:
+	@-for f in ${FILES} ; do \
+		$(ECHO) "getting without edit $$f..";\
+		${GET} ${SCCSDIR}/s.$$f ; \
+	done
+
+checkout:
+	@-for f in ${FILES} ; do \
+		$(ECHO) "getting for edit $$f..";\
+		${GET} -e ${SCCSDIR}/s.$$f ; \
+	done
+
+checkin:
+	@-for f in ${FILES} ; do \
+		$(ECHO) "checking in $$f..";\
+		/usr/sccs/delta ${SCCSDIR}/s.$$f ; \
+		/bin/chmod 440 ${SCCSDIR}/s.$$f ; \
+	done
+
+admit:
+	@-for f in ${FILES} ; do \
+		$(ECHO) "checking in $$f..";\
+		/usr/sccs/admin -i$$f ${SCCSDIR}/s.$$f ; \
+		/bin/chmod 440 ${SCCSDIR}/s.$$f ; \
+	done
+
+print: 
+	@-for f in ${FILES} ; do \
+		$(ECHO) "printing $$f at oak ..";\
+		/usr/5bin/pr -n $$f | expand -4 | lpr -Poak ;\
+	done
+
+
+cleanup: removeLocalInstalls
+	@-/bin/rm -f $(COBJECTS)
+	@-/bin/rm -f $(DOBJECTS)
+	@if $(CAN_INSTALL) ; then \
+		for file in $(INSTALLS) ; \
+		do \
+			if [ -f $$file ] ; then \
+				/bin/rm -f $$file ; \
+			fi ; \
+		done ; \
+	fi
+
+mktags:
+	@-/bin/rm -f tags
+	@-/usr/local/4gltags $(SFILES) 
+
+fb:
+	@-for f in ${FILES} ; do \
+		$(ECHO) "4gl beautifying $$f";\
+		cat $$f | fb > /tmp/fb.$$f;\
+		if ( [ $$? -eq 0 ] ); then mv /tmp/fb.$$f $$f; fi;\
+	done
+
+osname: 
+	@-osName=${UNAME} && $(ECHO) ${OSLIST} | grep $$osName 1> /dev/null 2>&1 ; \
+	if [ $$? -ne 0 ] ; then \
+	   $(ECHO) "" 1>&2; \
+	   $(ECHO) "$(ERROR) Don't know how to make for your O/S:  $$osName $(ERROR)" 1>&2; \
+	   $(ECHO) "" 1>&2; \
+	   $(ECHO) "$(ERROR)" "Filtered O/S name:" ; \
+	fi ; \
+	# Edit $osName to make it palatable as a macro to your make utility;\
+	$(ECHO) $$osName | $(SED) -e "s/[- 	]*//g"

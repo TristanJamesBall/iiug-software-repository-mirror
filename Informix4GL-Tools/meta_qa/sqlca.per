@@ -1,0 +1,29 @@
+{#	@(#) sqlca.per 1.1.1.2 97/03/11}
+database eps
+screen
+{
+SQLCA Record Values
+
+SQL return code[f000   ]
+as yet UNUSED  [f001   ]
+ISAM Code      [f001   ]
+ROWS Processed [f001   ]
+CPU Cost       [f001   ]
+ERROR Near Char[f001   ]
+ROWID last row [f001   ]
+
+Hit <CR> ...
+}
+end
+tables
+systables
+{dv_var}
+attributes
+f000 = formonly.sqlcode type integer,reverse;
+f001 = formonly.sqlerrd type integer,reverse;
+end
+instructions
+	delimiters "  ";
+	screen record s_sqlerrd[6](sqlerrd);
+end
+

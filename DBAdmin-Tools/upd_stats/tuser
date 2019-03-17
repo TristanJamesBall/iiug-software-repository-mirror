@@ -1,0 +1,100 @@
+#!/bin/ksh
+################################################################################
+# List user processes that have a table open (& possibly locked)
+# Works for Standard Engine only, not Online
+################################################################################
+#
+# Usage: tuser <dbname> <tablename>
+# Outputs table's actual filename
+# and the process locking the table (sqlexec), and its parent
+# (fglgo or dbaccess) process.
+#
+[[ -n $1 && -n $2 ]] || {
+  print "Usage: tuser <dbname> <tablename>" 1>&2
+  exit 2
+}
+_dbname=$1
+
+# Find path to database
+_dbdir=$(
+  IFS=:
+  for dir in .:$DBPATH
+  do
+    _tmpdir=$dir/$_dbname.dbs
+    if [[ -d $_tmpdir ]]
+    then
+      print $_tmpdir
+      break
+    fi
+  done
+)
+
+[[ -n $_dbdir ]] || { print Database $_dbname not found 1>&2; exit 2; }
+
+# Make sure we get a valid table name.
+# Strip everything up to and including
+# the first non-(alphanumeric or '_') character
+_table=${2##*[![:alnum:]_]}
+typeset -l _table
+
+# Set up background process to filter dbaccess stderr
+sed -e '/^$/d' -e '/row.*retrieved/d' \
+    -e "s/No rows found/Table '$_table' not found in database '$_dbname'/" \
+    -e 's/^/tuser: /' |&
+exec 3>&p
+exec 4<&p
+
+# Find db file name for the table name
+dbaccess $_dbname <<EOT 2>&3 |
+select dirpath from systables
+where tabname = '$_table'
+EOT
+
+# Extract just the file name
+sed -e '/^$/d' -e '/^dirpath/d' -e 's/  *$//' |
+
+# Display file name to user
+{ print -n "File: " >/dev/tty; tee /dev/tty; } |
+
+# Get list of PID's that have that file/table open.
+# fuser is weird. The output lines are of the form "filename: pid1 pid2 etc.",
+# but the "filename:" and the line feed are sent to stderr, while the
+# pids are sent to stdout w/o a line feed. The commands after fuser in
+# this pipeline need linefeeds, so we redirect stderr to stdout here.
+xargs -I {} fuser $_dbdir/{}.dat $_dbdir/{}.idx 2>&1 |
+
+# Strip the file name to get just the pids
+# and remove any other characters fuser may have added
+sed -e 's/^[^:]*://' -e 's/[^0-9 ]//g' |
+
+# Split the pids up and print each on a separate line
+while read line
+do
+  for pid in $line
+  do
+    print $pid
+  done
+done |
+
+# Remove duplicate pids
+sort -u |
+
+# Then put them all on one line again
+xargs echo |
+# Print process info
+xargs -I {} ps -fp {} |
+
+# Print each process and its parent process
+# Assumes third field of ps output is PPID
+# (first line is ps header so just print it)
+awk    '{ print }
+ NR > 1 {
+         "ps -fp " $3 " | tail -n +2" | getline ppid_line
+         print ppid_line
+        }'
+
+# Output any errors from dbaccess and
+# exit with error status if there was any output
+exec 3>&-
+awk '{ error=1; print }
+ END { if (error) { exit 2 }}' <&4 >&2

@@ -1,0 +1,324 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDStrg
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:15 $
+#     $Locker:  $
+#        $Log: IDStrg,v $
+#        Revision 1.1  2000/06/24 16:43:15  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+DATA_FILE=systriggers.dat
+DATA_BASE=$1
+TRIGNAME=$2
+DATA_FILE=systriggers.dat
+>$DATA_FILE 
+################################################################################
+disp_usage()
+{
+echo "$0
+
+Usage: $0   data-base  [trigger-name]
+
+where:
+
+	data-base	-	a valid data-base name
+
+				By itself will list all triggers for
+				a given data base.
+
+	trigger-name	-	optional trigger-name 
+
+				If given displays source code of trigger.
+
+"
+}
+
+################################################################################
+
+get_trig_text()
+{
+dbaccess $DATA_BASE 1>/dev/null 2>&1 <<+
+UNLOAD TO $DATA_FILE DELIMITER " "
+ SELECT 
+        systrigbody.datakey ,
+        systrigbody.data                
+   FROM systrigbody 
+  WHERE trigid IN ( SELECT trigid FROM systriggers WHERE trigname = "$TRIGNAME" )
+    AND ( datakey = 'A' OR datakey = 'D' )
+  ORDER BY systrigbody.datakey DESC 
+
++
+
+echo "content-type:  text/html
+
+<HTML>
+<PRE>
+`cat $DATA_FILE | sed -e 's/^[A-Z] //' -e 's/\\\//g' `
+</PRE>
+</HTML>
+"
+
+}
+
+################################################################################
+
+get_data()
+{
+
+dbaccess $DATA_BASE 1>/dev/null 2>&1 <<+
+UNLOAD TO $DATA_FILE
+SELECT  systriggers.trigid    ,
+	systriggers.trigname  ,
+	systriggers.owner     ,
+	systriggers.tabid     ,
+	  systables.tabname     ,
+	systriggers.event     ,
+	systriggers.old       ,
+	systriggers.new       ,
+	systriggers.mode                
+   FROM systriggers , systables
+  WHERE systables.tabid = systriggers.tabid
+  ORDER BY
+	systriggers.trigid  
++
+
+}
+
+################################################################################
+
+prt_data()
+{
+echo "content-type:  text/html
+
+<HTML>
+<HEAD>
+   <meta http-equiv="Pragma" content="no-cache">
+   <title>WebTop DBA Triggers </title>
+</HEAD>
+<BODY text="#000000" bgcolor="#FFFFFF" link="#0000EE" vlink="#551A8B" alink="#FF0000">
+<TABLE CELLSPACING=3 CELLPADDING=0 WIDTH="100%" >
+<TR BGCOLOR="#FFFFFF">
+<TD></TD>
+</TR>
+<TR>
+<TD COLSPAN=3 ALIGN=CENTER VALIGN=BOTTOM BGCOLOR="#004080">
+<b>
+<font face="Arial,Helvetica">
+<font color="#FFFFFF">
+<font size=+1>WebTop DBA
+</font></font></font>
+</b>
+<br>
+<b> 
+<FONT FACE="Arial,Helvetica"><FONT COLOR="#FFFFFF"> $DATA_BASE Triggers
+</font></font> 
+</b>
+</td>
+</TR>
+</TABLE>
+
+<TABLE>
+<TR>
+<TD COLSPAN=2>
+Informix Dynamic Server - Triggers - `date`
+</TD>
+</TR>
+<TR>
+<TD COLSPAN=2>
+          HOST:  $HOSTNAME
+</TD>
+</TR>
+<TR>
+<TD COLSPAN=2>
+   INFORMIXDIR: $INFORMIXDIR
+</TD>
+</TR>
+<TR>
+<TD COLSPAN=2>
+      ONCONFIG: $ONCONFIG
+</TD>
+</TR>
+<TR>
+<TD COLSPAN=2>
+INFORMIXSERVER: $INFORMIXSERVER
+</TD>
+</TR>
+</TABLE>
+
+"
+awk -F"|" '
+BEGIN {
+         data_base="'$DATA_BASE'" ;
+	  trigid="" ;
+	trigname="" ;
+	   owner="" ;
+	   tabid="" ;
+         tabname="" ;
+	   event="" ;
+	     old="" ;
+	     new="" ;
+	    mode="" ;
+
+{ printf("<TABLE>\n" ) }
+
+{ printf("<TR>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%6s \n", "Trigid" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%19s\n", "Trigname" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%9s \n", "Owner" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%6s \n", "Tabid" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%18s\n", "Tabname" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%6s \n", "Event" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%4s \n", "Old" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%4s \n", "New" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<B>\n" ) }
+{ printf("%4s \n", "Mode" ) }
+{ printf("</TD>\n" ) }
+
+{ printf("</TR>\n" ) }
+
+      }
+
+{
+	  trigid=$1
+	trigname=$2
+	   owner=$3
+	   tabid=$4
+         tabname=$5 ;
+	   event=$6
+	     old=$7
+	     new=$8
+	    mode=$9
+
+{ printf("<TR>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%6s \n", trigid  ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("<A HREF=/cgi/wdbs_triggers.cgi?val1=%-s+val2=%-s>%s</A>\n", data_base, trigname, trigname ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%9s \n", owner ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%6s \n", tabid ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%18s\n", tabname ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%6s\n", event ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%4s\n", old ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%4s\n", new ) }
+{ printf("</TD>\n" ) }
+
+{ printf("<TD>\n" ) }
+{ printf("%4s\n", mode ) }
+{ printf("</TD>\n" ) }
+
+{ printf("</TR>\n" ) }
+
+}
+END {
+    { printf("</TABLE>\n" ) }
+    }
+
+' $DATA_FILE
+}
+################################################################################
+HOSTNAME=`hostname`
+case $# in
+
+1)
+	get_data
+	prt_data
+	rm $DATA_FILE
+	;;
+2)	get_trig_text
+	rm $DATA_FILE
+	;;
+*)	disp_usage
+	;;
+esac
+

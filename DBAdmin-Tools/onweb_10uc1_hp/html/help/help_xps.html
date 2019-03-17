@@ -1,0 +1,116 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="0000CC">About AD/XP Information </h3></font>
+<p> 
+The <font color="0000CC"> AD/XP </font> page displays information
+about the features of the 
+current instance of an IDS with AD and XP Options and EDS database servers. 
+ </p>
+
+<p> <A name=#coservers> <b>Coserver Information </A></b><BR>
+
+The <font color="0000CC"> Coservers</font> page uses the output of the
+<font color="0000CC">xctl onstat -p</font> command
+to list the coservers on the database server and display
+summary information that includes the coserver node name, the coserver mode, 
+how long the database server has been on-line, and how much memory it has.</p>
+<ul>
+<li style="margin-bottom:4"> To see the Summary information for a coserver, click its
+name. The <font color="0000CC"> Summary</FONT> page appears.
+</li>
+<li style="margin-bottom:4"> To change the database server mode, 
+click the mode name that appears in the
+<font color="0000CC">Mode</font> column. The <font color="0000CC"> Mode</FONT> page appears.</li>
+</ul>
+
+<p> <A name=#cogroups> <b>Cogroup Information </A></b>
+<BR> 
+The <font color="0000CC"> Cogroup </font> page queries
+the <b>syscogroups</b> sysmaster table to list all defined
+cogroups. Cogroup_all,
+the default cogroup, always appears.</p>
+<ul>
+<li style="margin-bottom:4"> To see the list of coservers included in a cogroup, click the
+cogroup name.<br>
+You can also drop the selected cogroup from the cogroup details
+page. You cannot drop cogroup_all.</li>
+<li style="margin-bottom:4"> To define a new cogroup, click <font color="0000CC">Add
+Cogroup</font>.<br>In the page that appears, select the coservers to
+include in the new cogroup. </li>
+</ul>
+
+<p> <A name=#dbslices> <b>Dbslice Information </A></b>
+<BR> 
+The <font color="0000CC"> Dbslices</font> page queries the
+<b>sysdbslices</b> sysmaster table to list all defined dbslices for
+the current database server.
+ </p>
+<p>To add a new dbslice, click <font color="0000CC">Add
+Dbslice</font> and enter information in the Add Dbslice page.</p>
+<p>To see a list of dbspaces in a dbslice, click the dbslice
+name. The dbslice details page appears. In the dbslice details page
+you can perform the following tasks:</p>
+<ul>
+<li style="margin-bottom:4"> To see information about a dbspace, add a chunk to it, or perform
+other operations, click the dbspace name. The <font color="0000CC"> Spaces </FONT>page appears. </li>
+<li style="margin-bottom:4"> To alter the dbslice, click <font color="0000CC">Alter Dbslice
+<I>dbslice_name</I></font>.</li>
+<li style="margin-bottom:4"> To drop an empty dbslice, click <font color="0000CC">Drop Dbslice
+<I>dbslice_name</I></font>.</li>
+</ul>
+<p> <A name=#logslices> <b>Logslice Information </A></b>
+<BR>
+ The <font color="0000CC"> Logslice</font> page
+queries the <b>syslogslices</b> sysmaster table to display information about
+slices that you have created for logical logs.
+ The <font color="0000CC"> Logslice</font> buttons  work
+ like the buttons on the 
+<font color="0000CC"> Dbslice</font> page, 
+except that the slices you add, modify, examine, or drop
+store only logs.
+ </p>
+<p> <A name=#logstreams> <b>Logstream Information </A></b><BR>
+The <font color="0000CC"> Logstream</font> page uses the output of the
+<font color="0000CC"> onutil info cogroup cogroup_all</font> command to
+display information about the set of log files on
+each coserver. It shows how full each set of log files is, both as a bar
+graph and as a percent, and shows the size of the set of log files in
+kilobytes. </p>
+<ul>
+<li>To see detailed information about each log file on a coserver,
+click the coserver name.</li>
+</ul>
+
+<p> <A name=#queries> <b>Query Information </A></b><BR>
+The <font color="0000CC"> Resources</font> page uses the output of 
+<font color="0000CC"> onstat -g rgm</font> to display the following
+information: </p>
+<ul>
+<li style="margin-bottom:4"> The settings
+of the ONCONFIG file parameters that help determine how the RGM 
+manages DSS queries</li>
+<li style="margin-bottom:4"> Summary information about waiting and active
+queries</li>
+<li style="margin-bottom:4"> Memory information, including the total amount of 
+memory available on all coservers and on each coserver, and the amount
+of free memory.</li>
+<li style="margin-bottom:4"> Two list sections that display summary information
+about waiting and active queries.</li>
+</ul>
+<p>
+To see detailed information about a session that is running a query,
+click the underlined session
+number in the <font color="0000CC"> Waiting Queries</font> or the <font color="0000CC">
+Active Queries</font> list. To see the xplan information for a query
+in either category, click the underlined plan ID.
+</p>
+<p> <A name="#sessions"> <b>Sessions</A></b><BR>
+The <font color="0000CC">  Sessions</font> page uses the output of
+the <font color="0000CC">onutil info session cogroup_all </font> command to display
+information about all external connected
+sessions, including the session number, username, memory used, and
+connected time. 
+</p>
+</TD</TR></TABLE>

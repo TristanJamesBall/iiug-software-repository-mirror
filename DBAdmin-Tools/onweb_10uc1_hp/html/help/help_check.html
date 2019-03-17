@@ -1,0 +1,140 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Check Information </h3></font>
+<p> 
+The <font color="0000CC"> Check</font> pages use
+the output of two utility commands to display
+information about the validity of disk structures.
+For IDS with AD and XP Options  and EDS  database servers,
+the pages use the output of <font color="0000CC"> 
+onutil check</font> commands to display information.
+ For IDS and IDS with the UD Option
+database servers, they use the output of <font color="0000CC"> oncheck</font> 
+commands.
+ </p>
+<p>To execute one of the <font color="0000CC"> oncheck</font> or 
+<font color="0000CC"> onutil</font> commands, provide the
+required information and click one of the buttons. 
+The form of the utility command that the 
+<font color="0000CC">Check </font> pages use appears
+above the output listing in each output page.
+</p>
+
+<p> <A name=#catalogs> <b>Check Catalogs </b> </A><BR>
+Checks  system catalog tables for either
+a specified database or all databases.
+ </p>
+
+<p> <A name=#data> <b>Check Data </b></A>
+<BR> 
+Checks the consistency of all pages
+of a table fragment or a single page of data as well as 
+ large-object data.
+<ul>
+<li style="margin-bottom:4"> For all database servers you
+can repair structures without prompting and check blob data.
+<li style="margin-bottom:4"> For IDS with AD and XP Options
+and EDS database servers, you can
+specify the coserver on which you want to check data and
+specify a tblspace. You can
+also specify that
+a shared lock be placed on the checked table fragments, that
+inconsistencies be repaired without prompting.
+</li>
+</ul>
+
+<p> <A name=#Indexes> <b>Check Indexes </b> </A>
+<BR> 
+Checks the ordering
+of key values and the consistency of horizontal and vertical node links for
+ indexes that are associated with  tables in specified databases.</p>
+<ul>
+<li style="margin-bottom:4"> To place
+a shared intent lock on the objects you check, check <font color="0000CC"> Lock</font>.</li>
+<li style="margin-bottom:4"> To display key values when you check the indexes,
+ check <font color="0000CC"> With Data</font>.</li>
+<li style="margin-bottom:4">To 
+repair inconsistencies without prompting, 
+check <font color="0000CC"> Repair</font> .</li>
+</ul>
+<p>For IDS with the UD Option and IDS 2000 database servers, you cannot use
+the <font color="0000CC"> Check Indexes</font> functionality to repair
+fragmented indexes or external indexes that are
+accessed through a user-defined method.
+</p>
+
+<p> <A name=#info> <b>Check Info </b> </A>
+<BR> 
+Displays tblspace information for an entire database
+or for only a table or fragment. 
+</p>
+<ul>
+<li>
+To display index-specific  and page-allocation
+information by page type, check the <font color="0000CC"> Allocation</font> check box.</li>
+</ul>
+
+<p> <A name=#logs> <b>Check Logs </b> </A>
+<BR> 
+Displays logical and physical log information.
+ </p>
+<p>If you click <font color="0000CC"> Check</font> in the <font color="0000CC"> Check Logs</font> page without specifying
+any options, you see the <b>head</b> and <b>tail</b> information for the 
+physical log
+and all information for each logical log, including whether it is active,
+whether it has been backed up, and so on.
+</p>
+<ul>
+<li style="margin-bottom:4"> To check a single logical log,
+type the logical log file number in the text box.</li>
+<li style="margin-bottom:4"> To check logs on specific coservers
+for an IDS with AD and XP Options and EDS 
+database server, check the check boxes
+for the coservers you want to check.</li>
+</ul>
+
+<p> <A name=#Reserved> <b>Check Reserved </b></A>
+<BR> Checks each of the root dbspace
+reserved pages for several conditions. You can use this 
+page when the database is off-line.</p>
+<ul>
+<li style="margin-bottom:4"> For IDS and IDS with the UD Option and IDS 2000, 
+the <font color="0000CC"> Check
+Reserved</font> output page displays information about all reserved
+pages and both logical and physical logs.</li>
+<li style="margin-bottom:4"> For IDS with AD and XP Options and EDS, the
+<font color="0000CC"> Check Reserved</font> page lets you select the
+reserved page information that you want to see in the output page. You
+do not see logical and physical log information. For log information
+use the <font color="0000CC"> Check Logs</font> page.</li>
+</ul>
+
+<p> <A name=#space> <b>Check Spaces </b></A>
+<BR>
+Checks the
+following information about spaces:
+<ul>
+<li style="margin-bottom:4"> For all database servers, you can check 
+each chunk-free list and corresponding free space and each 
+tblspace extent and display  the chunk and tblspace extent information
+as it checks the chunk free list and corresponding free
+space and each tblspace extent.</li>
+
+<li style="margin-bottom:4"> For IDS with the UD Option and IDS 2000 database
+servers, you can check the following space information:</li>
+<ul>
+<li> Smart-large-object extents and sbspaces</li>
+<li> Metadata partitions, including LO Extents</li>
+</ul>
+<li style="margin-bottom:4"> For IDS with AD and XP Options and EDS, you can
+check spaces on one or more specified coservers. The default is to check
+all coservers.</li>
+
+</ul>
+ </p>
+</TD></TABLE>
+
+
+

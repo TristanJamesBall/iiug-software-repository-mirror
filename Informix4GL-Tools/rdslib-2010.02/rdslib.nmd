@@ -1,0 +1,154 @@
+#   @(#)$Id: rdslib.nmd,v 2010.4 2010/09/05 01:47:17 jleffler Exp $
+#
+#   @(#)RDSLIB/RDSLINK -- Library tool and Linker for I4GL-RDS
+#   @(#)RDSLIB Version 2010.02 (2010-09-04)
+#   @(#)Definitive list of files -- Non-Modifiable Source Distribution
+#
+#   -- The Source file column contains the name of the source file to be
+#      created.  The name is quoted relative to the target directory.
+#   -- The SCCS file column contains the name of the SCCS file from which
+#      the source is to be extracted.
+#   -- The version column contains the version number to be extracted.
+#
+#   -- It is assumed that all files are under SCCS control.
+#      Despite this, the `s.' prefix and the SCCS sub-directory name
+#      MUST be specified.
+#
+#   -- Note that it is possible to include variable definitions as in a
+#      shell script.  If necessary, these can include defaults such as
+#      ${JH:-/u/j/h} but not termination constructs such as: ${XYZ:?}
+#      Note that spaces are not allowed in definitions.
+#
+#   -- Comment lines start with a hash (#)
+#   -- Blank lines are ignored
+#   -- Tabs are non-preferred characters
+##################################################################
+
+##################################################################
+# Source file               SCCS file                   Version  #
+##################################################################
+
+# Library header files
+Missing/limits.h            RCS/limits.h,v              1.6
+Missing/unistd.h            RCS/unistd.h,v              1.1
+Missing/utime.h             RCS/utime.h,v               1.2
+bitmap.h                    RCS/bitmap.h,v              1.8
+config.h                    RCS/config.h,v              1.22
+debug.h                     RCS/debug.h,v               3.6
+decimal.h                   RCS/decimal.h,v             6.3
+emalloc.h                   RCS/emalloc.h,v             5.9
+filter.h                    RCS/filter.h,v              2008.1
+getopt.h                    RCS/getopt.h,v              2010.1
+imageprt.h                  RCS/imageprt.h,v            2008.3
+jlss.h                      RCS/jlss.h,v                2010.1
+stderr.h                    RCS/stderr.h,v              9.3
+stldint.h                   RCS/stldint.h,v             2.2
+sysstat.h                   RCS/sysstat.h,v             1.8
+
+# Library source files
+Missing/memmove.c           RCS/memmove.c,v             1.7
+bitmap.c                    RCS/bitmap.c,v              1.10
+debug.c                     RCS/debug.c,v               3.7
+dirname.c                   RCS/dirname.c,v             2.5
+efopen.c                    RCS/efopen.c,v              1.10
+emalloc.c                   RCS/emalloc.c,v             5.10
+errerr1.c                   RCS/errerr1.c,v             8.3
+errerr2.c                   RCS/errerr2.c,v             8.4
+errhelp.c                   RCS/errhelp.c,v             8.5
+estrdup.c                   RCS/estrdup.c,v             5.6
+filterio.c                  RCS/filterio.c,v            3.6
+getopt.c                    RCS/getopt.c,v              2010.1
+imageprt.c                  RCS/imageprt.c,v            2008.2
+ldint.c                     RCS/ldint.c,v               2.4
+ldlong.c                    RCS/ldlong.c,v              2.4
+mkpath.c                    RCS/mkpath.c,v              1.12
+stderr.c                    RCS/stderr.c,v              9.15
+stdfilter.c                 RCS/stdfilter.c,v           2008.1
+stint.c                     RCS/stint.c,v               2.4
+stlong.c                    RCS/stlong.c,v              2.4
+vstrcpy.c                   RCS/vstrcpy.c,v             1.13
+
+# Surrogates for possibly missing functions
+Missing/mkstemp.c           Missing/RCS/mkstemp.c,v     1.1
+Missing/openfile.c          Missing/RCS/openfile.c,v    1.11
+Missing/openfile.h          Missing/RCS/openfile.h,v    1.5
+
+# RDSLIB header files
+archive.h                   RCS/archive.h,v             3.8
+rdslib.h                    RCS/rdslib.h,v              3.15
+rdsscan.h                   RCS/rdsscan.h,v             3.5
+system.h                    RCS/system.h,v              1.5
+
+# RDSLIB source files
+archive.c                   RCS/archive.c,v             3.13
+p4gl.sh                     RCS/p4gl.sh,v               1.5
+pcode.c                     RCS/pcode.c,v               3.2
+rdsblock.c                  RCS/rdsblock.c,v            3.16
+rdslib.c                    RCS/rdslib.c,v              3.15
+rdslink.c                   RCS/rdslink.c,v             3.14
+rdsscan.c                   RCS/rdsscan.c,v             3.14
+rdssplit.c                  RCS/rdssplit.c,v            3.3
+signal.c                    RCS/signal.c,v              3.3
+symbol.c                    RCS/symbol.c,v              3.6
+xdefs.c                     RCS/xdefs.c,v               3.5
+
+# RDSLIB documentation
+LICENCE                     RCS/LICENCE,v               2003.1
+README                      RCS/README,v                3.5
+i4glrds.doc                 RCS/i4glrds.doc,v           3.3
+p4gl.1                      RCS/p4gl.1,v                1.1
+rdslib.1                    RCS/rdslib.1,v              3.3
+rdslink.1                   RCS/rdslink.1,v             3.3
+rdsscan.1                   RCS/rdsscan.1,v             3.4
+rdssplit.1                  RCS/rdssplit.1,v            3.1
+
+# RDSLIB test files
+multi1a.4gl                 RCS/multi1a.4gl,v           1.1
+multi1b.4gl                 RCS/multi1b.4gl,v           1.1
+multi1c.4gl                 RCS/multi1c.4gl,v           1.1
+multi1d.4gl                 RCS/multi1d.4gl,v           1.1
+multi2a.4gl                 RCS/multi2a.4gl,v           1.1
+multi2b.4gl                 RCS/multi2b.4gl,v           1.1
+multi2c.4gl                 RCS/multi2c.4gl,v           1.1
+multi2d.4gl                 RCS/multi2d.4gl,v           1.1
+multi3a.4gl                 RCS/multi3a.4gl,v           1.1
+multi3b.4gl                 RCS/multi3b.4gl,v           1.1
+multi3c.4gl                 RCS/multi3c.4gl,v           1.1
+multi3d.4gl                 RCS/multi3d.4gl,v           1.1
+multi4a.4gl                 RCS/multi4a.4gl,v           1.1
+multi4b.4gl                 RCS/multi4b.4gl,v           1.1
+multi4c.4gl                 RCS/multi4c.4gl,v           1.1
+multi4d.4gl                 RCS/multi4d.4gl,v           1.1
+test.mk                     RCS/test.mk,v               3.4
+test01.4gl                  RCS/test01.4gl,v            1.1
+test02.4gl                  RCS/test02.4gl,v            1.1
+test03.4gl                  RCS/test03.4gl,v            1.1
+test04.4gl                  RCS/test04.4gl,v            1.1
+test05.4gl                  RCS/test05.4gl,v            1.1
+test06.4gl                  RCS/test06.4gl,v            1.1
+test07.4gl                  RCS/test07.4gl,v            1.1
+test08.4gl                  RCS/test08.4gl,v            1.1
+test09.4gl                  RCS/test09.4gl,v            1.1
+test10.4gl                  RCS/test10.4gl,v            1.1
+test11.4gl                  RCS/test11.4gl,v            1.1
+test12.4gl                  RCS/test12.4gl,v            1.1
+test13.4gl                  RCS/test13.4gl,v            1.1
+
+# RDSLIB maintenance files
+Makefile                    RCS/Makefile,v              3.19
+
+##################################################################
+# RDSLIB Distribution Mechanism                                  #
+##################################################################
+jlss.sh                     RCS/jlss.sh,v               5.12
+mkbod.sh                    RCS/mkbod.sh,v              2.6
+mkmsd.sh                    RCS/mkmsd.sh,v              2.8
+mknmd.sh                    RCS/mknmd.sh,v              2007.2
+prodverstamp.sh             RCS/prodverstamp.sh,v       2010.9
+rdslib.bod                  RCS/rdslib.bod,v            3.4
+rdslib.ins                  RCS/rdslib.ins,v            3.2
+rdslib.jdc                  RCS/rdslib.jdc,v            2010.2
+rdslib.lst                  RCS/rdslib.lst,v            3.4
+rdslib.msd                  RCS/rdslib.msd,v            3.18
+rdslib.nmd                  RCS/rdslib.nmd,v            $Revision: 2010.4 $
+updnmd.sh                   RCS/updnmd.sh,v             2.5

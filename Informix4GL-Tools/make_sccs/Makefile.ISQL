@@ -1,0 +1,54 @@
+#   Makefile.ISQL
+#
+#
+#                       (c) Copyright 1987 - 2002
+#
+#                          All Rights Reserved.
+#
+#
+#   This Makefile contains suffix and general creation rules common to files
+#   related to Informix-SQL.  It is meant to be "included" by the Makefile
+#   used in your application.
+#
+#   Typical lines in your Makefile might look like:
+#
+#      #
+#      #   Include general Informix Makefile
+#      #
+#
+#      include $(INFORMIXDIR)/Makefile.ISQL
+#
+
+
+#
+#   Informix-SQL suffix rules
+#
+#      .ace   Ace report source file
+#      .arc   compiled Ace report control file
+#      .frm   compiled screen form file
+#      .per   screen from source file
+#
+
+.SUFFIXES : .ace .arc .frm .per
+
+
+#
+#   Use GNU C compiler
+#
+
+CC=gcc
+
+
+#
+#   Create reportname.arc from reportname.ace
+#
+
+%.arc : %.ace
+	saceprep $*
+
+#
+#   Create formname.frm from formname.per
+#
+
+%.frm : %.per
+	sformbld $*

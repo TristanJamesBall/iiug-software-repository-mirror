@@ -1,0 +1,20 @@
+database formonly
+screen
+{
+width of the page    [f00]
+to printer (0,1)       [p]
+to file    (0,1)       [f]
+to screen  (0,1)       [e] 
+}
+
+attributes
+  f00 = formonly.width type smallint, required, reverse;
+  p = formonly.prt type smallint, include = (0,1), required, reverse;
+  f = formonly.fl type smallint, include = (0,1), required, reverse;
+  e = formonly.ekr type smallint, include = (0,1), required, reverse;
+
+instructions
+ delimiters " "
+ screen record sa_opt (width thru ekr)
+
+

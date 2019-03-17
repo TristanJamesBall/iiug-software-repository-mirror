@@ -1,0 +1,259 @@
+#!/bin/sh
+###############################################################################
+#                                   mk_isql
+###############################################################################
+#      AUTHOR:  Tim Schaefer, 
+#               Copyright 1991, 1992, 1993, 1999  ALL RIGHTS RESERVED
+#       LATEST: Mon May 23 13:30:14 EDT 1994
+#        USAGE: mk_isql  data-base project table-list menu-output-file
+###############################################################################
+#----------------------------------------------------------------------------
+#                              RCS Information
+#----------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: informix $
+#      $State: Exp $
+#       $Date: 1999/07/24 00:53:18 $
+#     $Locker:  $
+#        $Log: mk_isql,v $
+#        Revision 1.1  1999/07/24 00:53:18  informix
+#        Initial revision
+#
+#-----------------------------------------------------------------------------
+################################################################################
+disp_usage()
+{
+echo "mk_isql	data-base project table-list menu-output-file 
+
+	data-base         - a valid data base name
+	project           - a one-word string usually a project name or db name
+	table-list        - a list of tables to include in the menu
+	menu-output-file  - this program will create a menu with this filename
+"
+}
+
+################################################################################
+
+bld_data()
+{
+TPUT=/usr/bin/tput
+>mscr.dat
+for table in `cat $TAB_LIST`
+do
+    PER_FILE=" "
+    LENGTH=0
+    SCR_REC=`echo $table | cut -c1-4`
+    SCR_REC=${SCR_REC}_scr
+    LENGTH=`length $table`
+    PREFIX=`prefix 3 $table`
+    SUFFIX=`suffix 6 $table`
+    if [ $LENGTH -gt 10 ] ; then
+         BASE_NAME=${PREFIX}_${SUFFIX}
+         PER_FILE="${BASE_NAME}.per"
+    else
+         BASE_NAME=$table
+         PER_FILE="${BASE_NAME}.per"
+    fi
+    echo "${DB}|${table}|${PER_FILE}|${BASE_NAME}|${PROJECT}|${SCR_REC}|" >> mscr.dat
+done
+}
+
+################################################################################
+
+build_screens()
+{
+TPUT=/usr/bin/tput
+$AWK -F"|" ' BEGIN {
+                     scr_num=1 ; stput="'$TPUT'" ; project="'${PROJECT}'" ;
+                     printf ("screen_%d%c%c\n%c", scr_num,40,41,123 ) ; 
+                     printf ("\n%s clear\n", stput ) 
+                     printf ("echo -n %c\n  %-20s %40s\n\n", 34, project, "Table Maintenance Screens" ) 
+                   }
+{
+  { printf ("%s %-30s %s\n", " ", $1, $2 ) }
+  { if ( ( NR % 16 ) == 0 )
+       {
+       { printf("\n\tYour Choice :%c\n%c\n\n", 34,125 ) }
+       { printf ("screen_%d%c%c\n%c", ++scr_num,40,41,123 )  }
+       { printf ("\n%s clear\n", stput ) }
+       { printf ("echo -n %c\n  %-20s %40s\n\n", 34, project, "Table Maintenance Screens" ) }
+       }
+  }
+} 
+END {
+    { printf("\n\tYour Choice :%c\n%c\n\n", 34,125 ) }
+    }
+
+'  screen.dat > screen.scr
+
+}
+
+################################################################################
+
+mod_1()
+{
+master=0
+j=0
+scr_num=1
+for table in ` $AWK -F"|" ' { print $2 } ' mscr.dat `
+do
+    j=`expr $j + 1`
+    master=`expr $master + 1`
+
+    if [ $j -le 16 ]; then 
+       echo "$master - ${table} | " >> screen.1a
+    fi
+
+    if [ $j -ge 17 ]; then
+       echo "$master - ${table} " >> screen.1b
+    fi
+
+    if [ $j -ge 32 ]; then
+        scr_num=`expr $scr_num + 1`
+       SCR_NUM="$SCR_NUM $scr_num"
+       j=0
+    fi
+done 
+
+paste screen.1a screen.1b > screen.dat
+
+}
+
+################################################################################
+
+mod_2()
+{
+echo "run_form()" >> screen.1c
+echo "{" >> screen.1c
+
+echo "\$ISQL -s \$DB -fr \$FRM_PATH\$run_string" >> screen.1c
+
+echo "  ans=\"a\" "  >> screen.1c
+
+echo "}" >> screen.1c
+echo "#######
+adv_scr()
+{
+  scr_num=\`expr \$scr_num + 1\`
+  case \$scr_num in
+     0) scr_num=1;; 
+     1) scr_num=1;; " >> screen.1c
+
+
+for scr_number in $SCR_NUM
+do
+   echo "    $scr_number) scr_num=${scr_number};;"  >> screen.1c
+done
+
+
+echo "    *) scr_num=1;;
+  esac
+  screen_\${scr_num}
+} " >> screen.1c
+
+}
+
+################################################################################
+
+mod_3()
+{
+echo "
+ISQL=isql
+DB=$DB
+FRM_PATH=
+scr_num=0
+adv_scr
+ans=\"a\"
+until [ \"\$ans\" =  \"b\" ]
+do
+read ans
+     case  \$ans  in 
+" >> screen.1c
+j=0
+
+$AWK -F"|" ' BEGIN { choice=0  ; table=""  ;  screen="" ; }
+{
+  ++choice;
+  table=$2;
+  screen=$4;
+  { printf( "%d|%s\) run_string=%s ; run_form ; ans=\"a\"; scr_num=0; adv_scr;;\n",  choice, table, screen )   >> "screen.1c" }
+}
+' mscr.dat 
+}
+
+################################################################################
+mod_4()
+{
+echo "
+I|i) \$ISQL -s \$DB ; ans=\"a\"; scr_num=0; adv_scr ;;
+Q|q|E|e) ans=\"b\" ; exit ;;" >> screen.1c
+echo "*) ans=\"a\" ; adv_scr ;;" >> screen.1c
+echo "esac" >> screen.1c
+echo "done" >> screen.1c
+# sed -e 's/	/        /g' screen.1c  > $MENU_SHELL
+cat screen.scr screen.1c > $MENU_SHELL
+}
+################################################################################
+mod_5()
+{
+$AWK -F"|" ' { printf("mk_scrg %s %-20s %-20s %-10s 1 %-10s\n", $1, $2, $3, $5, $6 ) } ' mscr.dat > mscr.sh
+echo "Menu completed...run mscr.sh to generate screens...
+Be sure to check for duplicate PERs in the mscr.sh program BEFORE you run it.  "
+echo "
+ls *.per > pl.lst
+make_mk ${MENU_SHELL}.mk
+" >> mscr.sh
+chmod 755 mscr.sh $MENU_SHELL
+}
+################################################################################
+disp_usage()
+{
+echo "
+Usage:	mk_isql database project tablist menuname
+
+	where
+
+	mk_isql		-	name of this program
+	database	-	name of a valid data base
+	project		-	will appear at the top of each screen
+	menuname	-	name of the output file which becomes the menu
+"
+}
+################################################################################
+clean_up()
+{
+   rm screen.* mscr.dat
+}
+################################################################################
+# BUFF_SIZE=`onstat -b | grep "buffer size" | awk ' { print $8 } ' `
+AWK=awk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+INX_SQL=dbaccess
+WORK=/tmp
+PER_FILE=""
+PREFIX=""
+SUFFIX=""
+LENGTH=0
+################################################################################
+
+DB=$1
+PROJECT=$2
+TAB_LIST=$3
+MENU_SHELL=$4
+
+################################################################################
+
+if [ $# -lt 4 ] ; then
+   disp_usage
+   exit
+else
+   bld_data
+   mod_1
+   build_screens
+   mod_2
+   mod_3
+   mod_4
+   mod_5
+fi

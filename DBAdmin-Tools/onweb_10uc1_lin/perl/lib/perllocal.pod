@@ -1,0 +1,88 @@
+=head2 Wed Aug 11 10:12:05 1999: C<Module> L<GD>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 1.18>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Wed Aug 11 10:14:10 1999: C<Module> L<Unicode::Map8>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 0.05>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Wed Aug 11 10:14:21 1999: C<Module> L<GIFgraph>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 1.10>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Wed Aug 11 10:14:39 1999: C<Module> L<Unicode::String>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 2.01>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+

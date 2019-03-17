@@ -1,0 +1,163 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSchklogs
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:37 $
+#     $Locker:  $
+#        $Log: IDSchklogs,v $
+#        Revision 1.1  2000/06/24 16:42:37  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+DATA_FILE=/tmp/IDSchklogs.dat
+>${DATA_FILE}
+################################################################################
+get_data_all()
+{
+dbaccess sysmaster 1>/dev/null 2>&1 <<+
+UNLOAD TO "${DATA_FILE}"
+SELECT  syslogfil.indx      ,
+	syslogfil.address   ,
+	syslogfil.number    ,
+	syslogfil.flags     ,
+	syslogfil.fillstamp ,
+	syslogfil.filltime  ,
+	syslogfil.uniqid    ,
+	syslogfil.physloc   ,
+	syslogfil.size      ,
+	syslogfil.used      ,       
+	syslogs.number      ,
+	syslogs.uniqid      ,
+	syslogs.size        ,
+	syslogs.used        ,
+	syslogs.is_used     ,
+	syslogs.is_current  ,
+	syslogs.is_backed_up,
+	syslogs.is_new      ,
+	syslogs.is_archived ,
+	syslogs.is_temp     ,
+	syslogs.flags       
+
+        --syschktab.address   ,
+        --syschktab.chknum    ,
+        --syschktab.fname   
+   FROM syslogs , syslogfil 
+  WHERE syslogfil.number    = syslogs.number 
+    AND syslogfil.uniqid    = syslogs.uniqid    
+
+    --AND physchunk(syschktab.address)   = physchunk( syslogfil.physloc )
+order by syslogfil.number ;
++
+}
+################################################################################
+print_rpt()
+{
+awk -F"|" ' BEGIN {
+
+	lcoserver_id= 0 ;
+	lnumber= 0 ;
+	luniqid= 0 ;
+	lsize= 0 ;
+	lused= 0 ;
+	
+	indx="" ;
+	address="" ;
+	number="" ;
+	flags="" ;
+	fillstamp="" ;
+	filltime="" ;
+	uniqid="" ;
+	physloc="" ;
+	size="" ;
+	used="" ;       
+	number="" ;
+	uniqid="" ;
+	size="" ;
+	used="" ;
+	is_used="" ;
+	is_current="" ;
+	is_backed_up="" ;
+	is_new="" ;
+	is_archived="" ;
+	is_temp="" ;
+     prt_hdr() ;
+
+                  }
+{
+	       indx=$1 ;
+	    address=$2 ;
+	     number=$3 ;
+	      flags=$4 ;
+	  fillstamp=$5 ;
+	   filltime=$6 ;
+	     uniqid=$7 ;
+	    physloc=$8 ;
+	       size=$9 ;
+	       used=$10 ;       
+	     number=$11 ;
+	     uniqid=$12 ;
+	      size=$13 ;
+	      used=$14 ;
+	   is_used=$15 ;
+	is_current=$16 ;
+	is_backed_up=$17 ;
+	      is_new=$18 ;
+	 is_archived=$19 ;
+	     is_temp=$20 ;
+
+{ if ( is_used      == 1 ) { is_used      = "U" } else { is_used      = "-" }  }
+{ if ( is_current   == 1 ) { is_current   = "C" } else { is_current   = "-" } }
+{ if ( is_backed_up == 1 ) { is_backed_up = "B" } else { is_backed_up = "-" }  }
+{ if ( is_new       == 1 ) { is_new       = "A" } else { is_new       = "-" }  }
+{ if ( is_temp      == 1 ) { is_temp      = "T" } else { is_temp      = "-" }  }
+{ if ( flags        == 3 ) { is_archived  = "L" } else { is_archived  = "-" }  }
+}
+{ printf ("%10s %7s %7s %7s %7s %7s %5s %s%s%s%s%s%s\n",  physloc,  offset, uniqid,   size,  used , number,  flags,  is_used , is_new , is_backed_up , is_current , is_temp , is_archived  ) }
+
+function prt_hdr()
+{
+
+     { printf( "\n-----------------------------------------------------------------\n" ) }
+     { printf ( "%10s %7s %7s %7s %7s %7s %5s %s\n", "Chunk", "Offset", "Uniqid", "Size", "Used", "No", "Flags", "Status" ) }
+     { printf( "-----------------------------------------------------------------\n" ) }
+}
+' ${DATA_FILE}
+} 
+################################################################################
+get_data_all
+print_rpt
+# cat ${DATA_FILE}
+

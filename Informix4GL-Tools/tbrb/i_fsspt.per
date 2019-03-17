@@ -1,0 +1,16 @@
+database formonly
+screen
+{
+[f0					]
+[f1					]
+name of file[f2				]
+}
+
+attributes
+ f0 = formonly.nadp type char, reverse;
+ f1 = formonly.ph type char;
+ f2 = formonly.fnm type char;
+
+instructions
+ delimiters " "
+ screen record sa_ph(ph)

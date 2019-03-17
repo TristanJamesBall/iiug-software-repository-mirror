@@ -1,0 +1,187 @@
+###############################################################################
+#
+# idx_scansrc: Find index references in source
+#
+# JParker 6/1/94
+#
+###############################################################################
+
+count_words()
+{
+
+
+echo "Counting words.....\c"
+
+awk ' 
+	BEGIN {
+		idx=0
+		max_idx=0
+		OFS="|"		# output field seperator
+		}
+	{
+	t_tab=""
+	t_col=""
+		#	look for "." if found then split off table and column
+	if ((index($0,".")) > 0) {
+		n=split($0,arr,".")
+		t_tab=arr[1]
+		t_col=arr[2]
+		}
+	else t_col=$0
+
+		# 	if tab exists then search array for table and column
+		#	else look for column
+	if ( t_tab != "" ) {
+		for (idx=1;idx<=max_idx;idx++) {
+			if ( t_tab == tab[idx] && t_col == col[idx] )  break 
+			}
+		}
+	else {
+		for (idx=1;idx<=max_idx;idx++) {
+			if ( t_col == col[idx] )  break 
+			}
+		}
+
+		#	broken out of loop idx is either found, or maxed out
+
+	if (idx<=max_idx)  cnt[idx]++ 
+	else { 
+		max_idx++
+		tab[idx]=t_tab
+		col[idx]=t_col
+		cnt[idx]=1
+		}
+	}
+
+	END {
+		for (idx=1;idx<=max_idx;idx++) {
+		print tab[idx], col[idx], cnt[idx], 0
+		}
+	}' < /tmp/idx_scan3 > /tmp/idx_scan.unl
+
+echo "done"
+}
+
+scan_src()
+{
+# get the source tree and scan it for WHERE | AND | OR  (indexes)
+
+src=""
+while [ -z "$src" ]
+do
+echo "	I am going to scan the source tree for index usage.
+	Where might I find its head?\c"
+read src
+
+if [ ! -d "$src" ]
+then
+   echo "I cannot see $src (not a directory)"
+   src=""
+else
+   if [ ! -r "$src" ] 
+   then
+      echo "I cannot read $src (permissions)"
+      src=""
+   fi
+fi
+
+done
+
+fls=""
+cat /dev/null > /tmp/idx_files
+echo "Scan for .4gl files? (Y/N)\c"
+read ans
+if [ $ans = "Y" -o $ans = "y" ] 
+then
+   echo "Scanning...\c"
+   find $src -name "*.4gl" -print > /tmp/idx_files
+   echo "done\n"
+fi
+
+echo "Scan for .c files? (Y/N)\c"
+read ans
+if [ $ans = "Y" -o $ans = "y" ] 
+then
+   echo "Scanning...\c"
+   find $src -name "*.c" -print >> /tmp/idx_files
+   echo "done\n"
+fi
+
+echo "Scan for .ec files? (Y/N)\c"
+read ans
+if [ $ans = "Y" -o $ans = "y" ] 
+then
+   echo "Scanning...\c"
+   find $src -name "*.ec" -print >> /tmp/idx_files
+   echo "done\n"
+fi
+
+echo "Scan for .ace files? (Y/N)\c"
+read ans
+if [ $ans = "Y" -o $ans = "y" ] 
+then
+   echo "Scanning...\c"
+   find $src -name "*.ace" -print >> /tmp/idx_files
+   echo "done\n"
+fi
+
+no_fls=`wc -l /tmp/idx_files | awk '{print $1}'`
+
+echo "I have now prepared a list of $no_fls source files.  You can weight the
+analysis for frequently used programs by duplicating their entry in this
+list.  Would you like to edit the list? (Y/N)\c"
+
+read ans
+if [ $ans = "Y" -o $ans = "y" ] 
+then
+   $editor /tmp/idx_files
+fi
+
+echo "Grepping...\c"
+
+cat /tmp/idx_files |
+   while read name
+   do
+				# get file name too.
+      grep -isl -e "WHERE " -e "OR " -e "AND " $name 
+      if [ $? -eq 0 ]
+           then 
+           echo $name
+	   grep -i -e "WHERE " -e "OR " -e "AND " $name
+           echo " "
+          fi
+   done > /tmp/idx_scan1
+
+echo "done\n"
+
+				# get only "=" lines, lose some basic stuff.
+grep "=" /tmp/idx_scan1 | grep -iv -e "let " -e "if " -e "for "> /tmp/idx_scan2
+grep -i "between" /tmp/idx_scan1 >> /tmp/idx_scan2
+
+no_lns=`wc -l /tmp/idx_scan2 | awk '{print $1}'`
+
+echo "I have now prepared a rough list of $no_lns lines on which I think 
+indexes are used."
+
+				# lose array style vars.
+				# turn into a list of words
+				# lose the three basic words WHERE AND OR
+grep -v "\[" < /tmp/idx_scan2 | 
+tr -cs "[A-Z][a-z][0-9]\.\_\"" "[\012*]" |
+grep -v "\"" |
+grep -vi -e "WHERE" -e "OR" -e "AND" > /tmp/idx_scan3
+
+no_wds=`sort -u /tmp/idx_scan3 | wc -l`
+
+				# not to worry about excess garbage, it is
+				# all matched against syscolumns anyway
+				# and garbage is thrown out.
+echo "I now have a list of $no_wds words"
+
+}
+
+editor=vi			# used for editing lists.
+
+scan_src
+count_words
+exit 0

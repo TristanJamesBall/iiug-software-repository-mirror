@@ -1,0 +1,62 @@
+     Speculations on ideas for additional feature of dup-auth.sh.
+
+
+1. Permissions on stored procedures.
+   This entails a new option and permission name:
+   -p <procedure name>
+   -a execute
+
+   Question: Is there a "WITH GRANT OPTION" clause for procedures?
+   Question: Is there an "AS user> clause for procedures?
+
+2. Generate code to give one user all permissions already possesed by
+   another user.  This would require the user to unter the -u option
+   while constraining the -u parameter list to one user name, plus new
+   command options:
+   -g Grant to all users in the parameter list.
+   -G Grant to all users in the parameter list, with GRANT option.
+   -s When granting, a single name for the AS <username> clause.
+      Default would be whoever granted it to the original user whose
+      permissions I am replicating.
+
+   Suppose user YUTZ has select and update on tables inventory and
+   stock.  I wish to grant yutz'z permissions to moe and curley. So I
+   would use the command:
+       dup-auth.sh -d stores          \
+                   -u yutz            \
+                   -t inventory,stock \
+                   -g moe,curley -s larry
+
+   which should generate something like:
+       grant select on inventory to moe    as larry;
+       grant update on inventory to moe    as larry;
+       grant select on inventory to curley as larry;
+       grant update on inventory to curley as larry;
+       grant select on stock     to moe    as larry;
+       grant update on stock     to moe    as larry;
+       grant select on stock     to curley as larry;
+       grant update on stock     to curley as larry;
+
+   The new -[gG] and -s options require me to code new validations:
+   - The the -u option has been used and that it has exactly one
+     parameter:  the user name whose permissions I am replicating.
+   - The -U parameter has NOT been used (or I can ignore it) because it
+     is the equivalent of spcifying all other users in the system.
+   - If -s is used, make sure the -g or -G option was used.
+   - The -r option - does it make sense to say:
+        Whatever privs userA has, revoke them from userB
+
+3. Duplicate/revoke database level permissions.  I guess I would use
+   -b as an option to specify dataBase level privileges. It would be
+      mutually exclusive with -[gGtTpP] or any other option related to
+      table and procedure level privileges.
+
+   Note that this was implemented in release 1.1 but not as a separate
+   option. It was easier to integrate it into the resto of the code.
+   However, this has produced a minor quirk regarding the sorting of
+   the output: All the database-level permissions are presented first,
+   sorted by the user name.  Since the user name is field 4 in the
+   database-level permissions output but field 6 in table and column-
+   level permissions there was no way to sort the combined outputs in a
+   single command.
+========================================================================

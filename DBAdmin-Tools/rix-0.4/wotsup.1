@@ -1,0 +1,38 @@
+\" Man page for wotsup(1)
+\" $Id: wotsup.1,v 1.2 2002/12/16 13:06:11 rix Exp $
+.TH wotsup 1 2002 "Oninit" "Oninit Informix Utilities"
+.SH NAME
+wotsup \- print status of all instances
+.SH SYNOPSIS
+.B wotsup
+.SH DESCRIPTION
+Executes an \fIonstat -\fR command against each instance defined for \fBrixd\fR(8).
+.br
+Prints a one-line summary, for each instance, of the form:
+.sp
+instance (host) is status -- message --
+.sp
+where instance is the name of the instance,
+host is the host on which instance resides,
+status is online, offline, queiscent, etc
+message is the 3rd line of the onstat - output
+.SH EXAMPLE
+#wotsup
+.br
+melkor_shm (melkor) is in Fast Recovery -- Blocked:CKPT --
+.br
+olorin_731 (olorin) is Online                              
+.br
+sauron_930 (sauron) is Online                              
+.br
+sauron_731 (sauron) is Offline                             
+.br
+.SH NOTES
+This program is mostly intended as an example for \fBrix\fR(3), see wotsup.c
+.SH SEE ALSO
+\fBrixd\fR(8), \fBronstat\fR(1), \fBrix\fR(3)
+.SH AUTHOR
+Richard Harnden
+<rh@oninit.com>
+.br
+Oninit

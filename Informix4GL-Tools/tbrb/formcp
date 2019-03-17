@@ -1,0 +1,4 @@
+for i in *.per
+do
+ form4gl $i
+done

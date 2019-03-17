@@ -1,0 +1,65 @@
+#   @(#)$Id: rdslib.lst,v 3.4 2010/09/05 01:47:10 jleffler Exp $
+#
+#   @(#)RDSLIB/RDSLINK  -- Library tool and Linker for I4GL-RDS
+#   @(#)RDSLIB Version 2010.02 (2010-09-04)
+#   @(#)Definitive list of files -- Installed Software
+#
+#   -- The installed file column contains the name of the file to be
+#      installed.  The name is quoted relative to the base directory.
+#      The name could also be prefixed with an environment variable
+#      which would be set by the installation script.
+#
+#   -- The type of file indicates what sort of file is to be installed.
+#   -- The type "file" indicates an ordinary file
+#   -- The type "directory" indicates that the file is the name of a
+#      directory which must exist when the software is installed.
+#      The installation program will create the directory
+#      if it does not already exist.  The directory entry must come before
+#      the first file entry which lives in the directory.
+#   -- The type "deleted" means that this file used to exist in a previous
+#      release of the software and is no longer relevant.  The file will
+#      be removed from the installed system.
+#   -- The type "link" means that the installed file is a link to a file
+#      already installed.  The name in the Link column is the name of the
+#      file which the file is to be linked to.
+#      This file must already exist.  If the line is not a link entry, a
+#      dummy value (conventionally '-') must be present in the column.
+#
+#   -- Permissions are the file permissions to be set on the file.
+#      The three subfields are owner, group, mode.
+#      The owner - is used to indicate the owner of PROG.
+#      The group - is used to indicate the group of PROG.
+#      Other owner/group values are treated as literal values.
+#
+#   -- Comment lines start with a hash (#)
+#   -- Blank lines are ignored
+#   -- Tabs are non-preferred characters
+#
+# Installed file        Type            Link            Permissions
+
+# Main distributed materials
+.                       directory       -               -       -       755
+./jlss                  file            -               -       -       544
+
+bin                     directory       -               -       -       755
+bin/p4gl                file            -               -       -       755
+bin/rdslib              file            -               -       -       755
+bin/rdslink             file            -               -       -       755
+bin/rdsscan             file            -               -       -       755
+bin/rdssplit            file            -               -       -       755
+
+man                     directory       -               -       -       755
+man/man1                directory       -               -       -       755
+man/man1/i4glrds.doc    file            -               -       -       444
+man/man1/p4gl.1         file            -               -       -       444
+man/man1/rdslib.1       file            -               -       -       444
+man/man1/rdslink.1      file            -               -       -       444
+man/man1/rdsscan.1      file            -               -       -       444
+man/man1/rdssplit.1     file            -               -       -       444
+
+# Installation Tools -- instfile to be listed last
+etc                     directory       -               -       -       755
+etc/jlss                link            ./jlss          -       -       544
+etc/rdslib.lst          file            -               -       -       444
+etc/rdslib.ins          file            -               -       -       444
+./jlss                  deleted         -               -       -       544

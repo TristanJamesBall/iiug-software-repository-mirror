@@ -1,0 +1,30 @@
+{#	@(#) get_bigstr.per 1.1.1.1 95/06/26}
+{
+	Form:		get_str.per
+	Date:		06-1991
+	Purpose:	get a string
+	Author:		JH
+}
+
+database formonly
+
+screen
+{
+[title                                                                   ]
+Line 1    >[value1                                            ]<
+Line 2    >[value2                                            ]<
+
+[m                                                                       ]
+}
+end
+
+attributes
+	title	=	formonly.title type char,reverse,noentry;
+	value1	=	formonly.value1 type char,autonext;
+	value2	=	formonly.value2 type char,autonext;
+	m		=	formonly.msgline type char,reverse,noentry;
+end
+
+instructions
+	delimiters  "  "
+end

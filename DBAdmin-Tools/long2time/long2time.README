@@ -1,0 +1,14 @@
+long2time.README
+
+
+long2time.c  Converts an ER timestamp into display format.
+
+
+N.B. --- this is 'as is' only
+
+--
+---------------------------------------
+Madison Pruet
+Enterprise Replication Product Development
+IBM Informix Dynamic Server
+Dallas, Texas

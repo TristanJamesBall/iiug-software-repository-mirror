@@ -1,0 +1,48 @@
+#!/usr/bin/ksh
+# monitor-space.cron - Cron-wrapper for monitor-space.sh
+# Author: Jacob Salomon
+# Date:   1999-12-23
+#
+# This script is a wrapper for another shell script. Here I do for the
+# cron job what a .profile does for a login session.  Except that THIS
+# one is merely a template - it's up the the DBA to fill the appropriate
+# blanks.
+#
+# First, set vital environment variables:
+#
+DBCENTURY=C
+INFORMIXDIR=[?????????????]
+INFORMIXSERVER=[?????????????]
+ONCONFIG=[?????????????]
+export DBCENTURY INFORMIXDIR INFORMIXSERVER ONCONFIG
+PATH=[Whatever is necessary to make all comands accessible]
+PATH=${PATH}:${INFORMIXDIR}/bin
+export PATH
+#----
+
+# Customize these lines to vary behavior
+#
+# Example: PERCENT=95 
+PERCENT=[??]
+
+# Example: IGNORE_LIST="phys_dbs log_dbs"
+IGNORE_LIST="????????????????"
+
+# Example: MAIL_LIST=dba
+MAIL_LIST="???????? ?????? ???????"
+# End Customize
+
+# Now do the main task:
+#
+OFILE=/tmp/monitor-space.$$.out
+monitor-space.sh -i $IGNORE_LIST -c $PERCENT 2>&1 >$OFILE
+
+# Issue e-mail only if monitor-space.sh generated some output.
+#
+if [ -s $OFILE ]
+then
+  cat $OFILE |
+  mailx -s "Host/Server: $(hostname)/$INFORMIXSERVER : Full dbspaces" \
+        $MAIL_LIST
+fi
+rm $OFILE

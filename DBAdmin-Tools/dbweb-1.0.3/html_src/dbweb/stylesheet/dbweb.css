@@ -1,0 +1,83 @@
+body {
+	font-size: 10pt;
+	font-family: Verdana,Arial;
+	color: black;
+	margin-left: 0pt;
+	margin-right: 0pt;
+	margin-top: 0pt;
+	margin-bottom; 0pt;
+	}
+
+a:link {
+	color:  #800080;
+	font-family: Verdana;
+	font-weight: bold;
+	text-decoration: none;
+	}
+a:visited {
+	color:  #800080;
+	font-family: Verdana;
+	font-weight: bold;
+	text-decoration: none;
+	}
+a:active {
+	color:  #800080;
+	font-family: Verdana;
+	font-weight: bold;
+	text-decoration: none;
+	}
+
+/* Main Heading Font */
+H1 {
+	font-family: Verdana,Arial;
+	font-size: 18pt;
+        font-weight: bold;
+        color: black;
+	text-align: center;
+}
+
+/* Sub-Heading Font */
+H2 {
+	font-family: Verdana,Arial;
+	font-size: 13pt;
+        font-weight: bold;
+        color: black;
+}
+
+/* Standard Text */
+H3 {
+	font-family: Verdana,Arial;
+	font-size: 13pt;
+        font-weight: normal;
+        color: black;
+}
+
+/* Hyperlink Bold Font Right*/
+H4 {
+	font-family: Verdana,Arial;
+	font-size: 13pt;
+        font-weight: bold;
+        color: black;
+}
+
+/* Hyperlink Bold Font Left*/
+H5 {
+	font-family: Verdana,Arial;
+	font-size: 10pt;
+        font-weight: normal;
+        color: black;
+        text-align: left;
+}
+
+TD {
+	font-size: 10pt;
+	font-family: Verdana,Arial;
+	color: black;
+	}
+
+TH {
+	font-size: 10pt;
+	font-family: Verdana,Arial;
+	font-weight: bold;
+	color: black;
+	}

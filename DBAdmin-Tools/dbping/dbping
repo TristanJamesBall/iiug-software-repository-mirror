@@ -1,0 +1,151 @@
+# dbping     : shell script that uses dbaccess to time database response
+# Written by : Obnoxio The Clown
+# Date       : 15 February 2000
+
+# set up interrupt handling
+
+trap "echo ; avg_ping /tmp/$$ ; exit" 1 2 3 9
+
+# set up defaults
+
+SERVERNAME=$INFORMIXSERVER
+DATABASENAME=sysmaster
+ITERATIONS=0
+SLEEPTIME=5
+VERBOSEMODE=no
+
+# check arguments
+#
+# which server and database
+# defaults are database sysmaster for default INFORMIXSERVER
+# -i <instance>
+# -d <database>
+#
+# how many iterations?
+# default is 1, just to see if server is alive
+# -r is infinite loop
+# -n <count>
+#
+# wait between iterations
+# default is 5 seconds
+# -s <seconds>
+#
+# other flags
+# -v for verbose mode (not default)
+# -h|-? for help message
+
+while [ $# -gt 0 ]
+do
+	if [ $# -eq 0 ]
+	then
+		break
+	fi
+
+	case $1 in
+		-d)
+			shift
+			DATABASENAME=$1
+			shift
+			;;
+		-i)
+			shift
+			SERVERNAME=$1
+			shift
+			;;
+		-r)
+			shift
+			ITERATIONS=-99
+			;;
+		-n)
+			shift
+			ITERATIONS=$1
+			shift
+			;;
+		-s)
+			shift
+			SLEEPTIME=$1
+			shift
+			;;
+		-v)
+			shift
+			VERBOSEMODE=yes
+			;;
+		*)
+			echo "
+Usage:
+$0 [-i <instance>] [-d <database>] [-r|-n <count>] [-s <seconds>] [-v] [-h|-?]
+
+Defaults are: database sysmaster, instance $INFORMIXSERVER, 1 iteration
+('instance is alive|not alive'), 5 seconds between iterations.
+
+-r    : infinite loop
+-v    : verbose more
+-h|-? : this message
+
+"
+			exit
+			;;
+	esac
+done
+
+# create the "averages" file
+
+> /tmp/$$
+
+# do the test
+
+while :
+do
+
+	# check if the server is up
+	onstat - | grep On-Line > /dev/null
+
+	if [ $? -eq 0 ]
+	then
+		if [ "x$VERBOSEMODE" = "xyes" ]
+		then
+			echo "$DATABASENAME@$SERVERNAME : \c"
+		fi
+
+		PINGTIME=`( (time dbaccess $DATABASENAME@$SERVERNAME -e ) 2>&1 ) | grep real | awk '{print $2}'`
+		if [ $ITERATIONS -eq 0 ]
+		then
+			echo "The server is alive"
+		else
+			echo "Response time is $PINGTIME seconds"
+			echo $PINGTIME >> /tmp/$$
+		fi
+	else
+		if [ "x$VERBOSEMODE" = "xyes" ]
+		then
+			echo "$DATABASENAME@$SERVERNAME : \c"
+		fi
+
+		echo "The server is down"
+	fi
+
+	ITERATIONS=`expr $ITERATIONS - 1`
+	if [ $ITERATIONS -le 0 ]
+	then
+		if [ $ITERATIONS -gt -99 ]
+		then
+			break
+		fi
+	fi
+
+	if [ $SLEEPTIME -gt 0 ]
+	then
+		sleep $SLEEPTIME
+	fi
+
+done
+
+# get average response time
+
+if [ $ITERATIONS -ne -1 ]
+then
+	avg_ping /tmp/$$
+fi
+
+# yibbada-yibbada : that's all folks!
+

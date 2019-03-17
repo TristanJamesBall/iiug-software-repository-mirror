@@ -1,0 +1,51 @@
+#   Sample Makefile
+#
+#
+
+
+#
+#   Set library for generic c4gl commands
+#
+
+MAKE4GLFLAGS = -L$$HOME/test/lib -ltest
+
+
+#
+#   Include general I4GL Makefile
+#
+
+include $(INFORMIXDIR)/Makefile.I4GL
+
+
+FORMS = testprog1.frm \
+        testprog2.frm
+
+HELP = testprog.hx
+
+PROGS = testprog1 \
+        testprog2.4ge \
+        testprog3.4ge
+
+ALL = $(FORMS) $(HELP) $(PROGS)
+
+BIN_DIR = /usr/local/bin
+
+
+all      : $(ALL)
+
+forms    : $(FORMS)
+
+programs : $(PROGS)
+
+
+testprog2.4ge : testprog2.o testsubs.o
+	c4gl testprog2.o testsubs.o $(MAKE4GLFLAGS) -o $@
+
+install : $(ALL)
+	for FILE in $(ALL) ; \
+	do \
+		install $$FILE $$BIN_DIR ; \
+	done
+
+clean :
+	rm -f $(ALL) *.o

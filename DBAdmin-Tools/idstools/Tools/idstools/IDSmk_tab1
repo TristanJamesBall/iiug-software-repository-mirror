@@ -1,0 +1,119 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSmk_tab1
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:56 $
+#     $Locker:  $
+#        $Log: IDSmk_tab1,v $
+#        Revision 1.1  2000/06/24 16:42:56  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+#   USAGE: IDSmk_tab1 data-file
+#  OUTPUT: Produces an HTML table suitable for viewing with an HTML Browser,
+#          such as Netscape.
+#
+# EXAMPLE: mk_tab1 myprog.dat output-file
+#
+#   NOTES: If you have a large amount of data, using "<TABLE BORDER>" may make
+#          Netscape or other browsers die from lack of memory needed to format
+#          the lines.   Simply take the word "BORDER" out of the statement,
+#          and a larger table will display--and faster for any table. 
+#
+################################################################################
+AWK=awk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+INX_SQL=dbaccess
+WORK=/tmp
+################################################################################
+DATA_FILE=$1
+OUTPUT_FILE=$2
+if [ $# -lt 2 ] ; then
+   echo "\n\nUsage: $0     data-file   output-file\n\n\tdata-file must be pipe-delimited\n\n"
+   exit
+fi
+rm -f ${OUTPUT_FILE}
+################################################################################
+awk -F"|" ' BEGIN { file_name="'${OUTPUT_FILE}'" ; fld_cnt=0 ; }
+{
+{ fld_cnt=split ( $0, dat_arr , "|" ) }
+{ printf( "<TR ALIGN=LEFT VALIGN=TOP>\n" ) >> file_name  }
+{ for ( i = 1 ; i < fld_cnt ; i++ )
+      {
+      { printf("<TD> %s </TD> ", dat_arr[i] ) >> file_name }
+      }
+}
+{ printf("\n</TR>\n\n" ) >> file_name  }
+}
+END {
+    --fld_cnt;
+    {printf("%d", fld_cnt ) > "count.dat" } 
+    }
+' ${DATA_FILE} >>  ${OUTPUT_FILE}
+echo "</TABLE>" >> ${OUTPUT_FILE}
+COL_COUNT=`cat count.dat`
+################################################################################
+echo "
+<TITLE>HTML Table</TITLE>
+<BODY TEXT=\"#000000\" BGCOLOR=\"#FFFFFF\" >
+<TABLE BORDER>
+<TR><TH ALIGN=CENTER VALIGN=TOP COLSPAN=${COL_COUNT} > Listing </TH></TR>
+<TR><TH ALIGN=LEFT COLSPAN=${COL_COUNT} > ${DATA_FILE} </TH></TR>
+<TR ALIGN=LEFT><TD></TD>
+" > ${OUTPUT_FILE}.hd
+################################################################################
+echo "<TR ALIGN=LEFT VALIGN=TOP>" >> ${OUTPUT_FILE}.hd
+cnt=0
+echo $COL_COUNT columns wide
+until [  $cnt -eq ${COL_COUNT} ] 
+do
+	if [ $cnt -gt 0 ] ; then
+		echo  " <TH ALIGN=LEFT> Col_${cnt} </TH>" >> ${OUTPUT_FILE}.hd
+	fi
+	cnt=`expr $cnt + 1`
+done
+echo  " <TH ALIGN=LEFT> Col_${cnt} </TH>" >> ${OUTPUT_FILE}.hd
+echo "</TR>" >> ${OUTPUT_FILE}.hd
+################################################################################
+cat ${OUTPUT_FILE}.hd ${OUTPUT_FILE} > FOO
+mv FOO ${OUTPUT_FILE}
+rm ${OUTPUT_FILE}.hd count.dat
+################################################################################
+

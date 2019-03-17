@@ -1,0 +1,194 @@
+#!/bin/sh
+###############################################################################
+#                                   mk_menus
+#      AUTHOR:  Tim Schaefer, 
+#               Copyright 1991, 1992, 1993, 1994  ALL RIGHTS RESERVED
+#       LATEST: Mon May 23 13:30:14 EDT 1994
+#        USAGE: mk_menu  item-list menu-output-file
+#               This is identical to mk_isql except it's for cheap SHELL
+#               menus.  Creates a shell script with as many screens and options
+#               as you need for a cheap menu.
+#----------------------------------------------------------------------------
+#                              RCS Information
+#----------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: informix $
+#      $State: Exp $
+#       $Date: 1999/07/24 00:53:31 $
+#     $Locker:  $
+#        $Log: mk_menus,v $
+#        Revision 1.1  1999/07/24 00:53:31  informix
+#        Initial revision
+#
+###############################################################################
+ITEM_FILE=$1
+MENU_SHELL=$2
+TITLE_STRING=$3
+AWK=awk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+INX_SQL=dbaccess
+WORK=/tmp
+TPUT=/usr/bin/tput
+FOOTER="Enter the number or the word   - E/Q to EXIT      - RETURN-KEY for more choices" 
+################################################################################
+if [ $# -lt 3 ] ; then
+echo "
+mk_menus	menu-item-list   menu-output-file   title-string
+
+                menu-item-list   - a list of items to include in the menu
+
+                menu-output-file - filename of the new menu program. This is 
+                                   the executable you will run as a menu 
+                                   program.
+
+                title_string     - \"Quoted String\" that will be placed on the 
+                                   first line of the screen display.
+"
+exit
+fi
+################################################################################
+i=6
+j=0
+k=5
+scr_num=1
+SCR_NUM=""
+echo "nothing" | awk ' BEGIN { scr_num=1 }
+{ { printf("screen_%d%c%c\n%c\ndisp_hdr\necho %c\n", scr_num, 40, 41, 123,34 ) }}'  >> screen.1a 
+echo "nothing" | awk ' { { printf("\n\n\n" ) }} ' > screen.1b
+################################################################################
+HEADER_STRING=`echo $TITLE_STRING | $AWK ' BEGIN { title_string="'"$TITLE_STRING"'" ; }
+	{
+	{ printf ( "%-78s\n", title_string  ) }
+	}
+'`
+################################################################################
+FOOTER_STRING=`echo $FOOTER | $AWK ' BEGIN { title_string="'"$FOOTER"'" ; }
+	{
+	{ printf ( "%-80s\n", title_string  ) }
+	}
+'`
+################################################################################
+$AWK -F"|" ' BEGIN { j=0; master=0 ; scr_num=1 ; scr_num_str="" ;  }
+{
+++j
+++master
+{ if ( j <= 16 )
+	{
+	{ printf("%8d %-20s %10s\n", master, $1, " " ) >> "screen.1a" }
+	}
+}
+{ if ( j >= 17 )
+	{
+	{ printf("%d %-s\n", master, $1 ) >> "screen.1b" }
+	}
+}
+
+{ if ( j >= 32 )
+	{
+       scr_num+=1
+       { printf("\"") >> "screen.1a" }
+       { printf("\ndisp_ftr\n" ) >> "screen.1a" }
+
+       { printf("\n%c\nscreen_%d%c%c\n%c\ndisp_hdr\necho %c\n",125, scr_num, 40, 41, 123,34 ) >> "screen.1a" }
+
+       { printf("\n\n\n\n\n\n\n" ) >> "screen.1b" }
+	scr_num_str=scr_num_str" "scr_num
+       j=0
+	}
+}
+
+
+}
+END	{
+        { printf("%s\n", scr_num_str ) > "scr_num.txt" }
+	}
+' $ITEM_FILE
+################################################################################
+SCR_NUM=`cat scr_num.txt`
+echo "\"\ndisp_ftr\n}" >> screen.1a
+paste screen.1a screen.1b > screen.1c
+# $AWK '  BEGIN { sp="" }
+# /^{/, /^}/ { sp = "          " }
+# { printf("%s%-20s %10s %-20s\n", sp, $1, " ", $2 ) }
+# sp=""
+# ' screen.1c > screen.1d 
+# mv screen.1d screen.1c 
+echo "nothing" | awk ' { { printf("run_prg%c%c\n%c\n", 40, 41, 123 ) }}'  >> screen.1c 
+echo "
+  \$RUN_SH \$run_item
+  ans=\"a\" 
+}" >> screen.1c
+echo "
+adv_scr()
+{
+  scr_num=\`expr \$scr_num + 1\`
+  case \$scr_num in
+    0) scr_num=1;; 
+    1) scr_num=1;; " >> screen.1c
+for scr_number in $SCR_NUM
+do
+   echo "$scr_number) scr_num=${scr_number};;"  >> screen.1c
+done
+echo "    *) scr_num=1;;
+  esac
+  screen_\${scr_num}
+} " >> screen.1c
+echo "
+CLEAR=\"/usr/bin/tput clear\"
+TBOLD=\"\033[1m\"
+TNORM=\"\033[0m\"
+TREV=\"\033[7m\"
+TPUT=/usr/bin/tput
+disp_hdr()
+{
+\$CLEAR
+echo \"\$TREV $HEADER_STRING \$scr_num \$TNORM\" 
+
+}
+disp_ftr()
+{
+\$TPUT cup 22 0
+echo \"\$TREV $FOOTER_STRING \$TNORM\"
+}
+RUN_SH=$PROGRAM
+scr_num=0
+adv_scr
+$TPUT cup 19 8
+echo \"\$TREV Please Wait...\$TNORM\"
+ans=\"a\"
+until [ \"\$ans\" =  \"b\" ]
+do
+\$TPUT cup 19 8
+echo \"                                       \"
+\$TPUT cup 19 8
+ echo \"Enter:\"
+\$TPUT cup 19 15
+read ans
+case  \$ans  in \n" >> screen.1c
+################################################################################
+$AWK -F"|" ' BEGIN 	{  
+	j=0; item="O"; run_item="O" ; run_prg="O";  ans="a" ; 
+	}
+{
+  ++j ;
+  { printf(" %d%c%c%s%c%c", j,124, 34,$1,34, 41 ) }
+  { printf(" run_item%c%d %c",     61,j,59 ) }
+  { printf("  run_prg%c%s %c", 61,$2,59 ) }
+  { printf(" ans%cc %c ",      61,59    ) }
+  { printf("  %crun_prg %c",   36,59 ) }
+  # { printf("  %s %c", $2,59 ) }
+  { printf(" ans%ca %c ",      61,59    ) }
+  { printf(" screen_%c%cscr_num%c  %c%c\n" , 36,123,125,59,59 ) } 
+}
+
+' $ITEM_FILE >> screen.1c
+################################################################################
+echo "Q|q|E|e) ans=\"\"; ans=\"b\" ; \$TPUT clear; exit ;; " >> screen.1c
+echo "*) ans=\"\"; ans=\"a\" ; adv_scr ;;" >> screen.1c
+echo "esac" >> screen.1c
+echo "done" >> screen.1c
+mv screen.1c $MENU_SHELL
+chmod 755 $MENU_SHELL
+rm screen.* scr_num.txt

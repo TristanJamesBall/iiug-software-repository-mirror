@@ -1,0 +1,73 @@
+-a:a
+-B:B
+-b:b
+-C:C
+-c:c
+-D:D
+-d:d
+-F:F
+-f:f
+-h:h
+-j:j
+-k:k
+-l:l
+-l:l
+-m:m
+-P:P
+-p:p
+-R:R
+-s:s
+-t:t
+-u:u
+-u:u
+-X:X
+-x:x
+-g act:g_act
+-g afr:g_afr
+-g all:g_all
+-g ath:g_ath
+-g con:g_con
+-g ddr:g_ddr
+-g dic:g_dic
+-g dll:g_dll
+-g dmp:g_dmp
+-g dri:g_dri
+-g ffr:g_ffr
+-g glo:g_glo
+-g iob:g_iob
+-g iof:g_iof
+-g iov:g_iov
+-g lap:g_lap
+-g lmx:g_lmx
+-g mem:g_mem
+-g mgm:g_mgm
+-g nbm:g_nbm
+-g nsc:g_nsc
+-g nsd:g_nsd
+-g nss:g_nss
+-g ntd:g_ntd
+-g ntm:g_ntm
+-g ntt:g_ntt
+-g ntu:g_ntu
+-g opn:g_opn
+-g pos:g_pos
+-g ppf:g_ppf
+-g qst:g_qst
+-g rbm:g_rbm
+-g rea:g_rea
+-g sch:g_sch 
+-g seg:g_seg 
+-g ses:g_ses
+-g sle:g_sle
+-g smb:g_smb
+-g spi:g_spi
+-g sql:g_sql
+-g src:g_src
+-g stk:g_stk
+-g stq:g_stq
+-g sts:g_sts
+-g tpf:g_tpf
+-g ufr:g_ufr
+-g wai:g_wai
+-g wmx:g_wmx
+-g wst:g_wst

@@ -1,0 +1,30 @@
+database formonly
+
+screen
+{
+[t                                    ]
+
+[p|ps                                 ]
+[p|ps                                 ]
+[p|ps                                 ]
+[p|ps                                 ]
+[p|ps                                 ]
+[p|ps                                 ]
+[p|ps                                 ]
+[p|ps                                 ]
+
+[m                                    ]
+
+}
+
+attributes
+t = formonly.title, noentry;
+p = formonly.pict,autonext;
+ps = formonly.picstring, noentry;
+m = formonly.msgline, reverse;
+end
+
+instructions
+delimiters "  ";
+screen record s_piclist[8] (pict,picstring);
+end

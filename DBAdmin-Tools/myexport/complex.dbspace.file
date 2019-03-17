@@ -1,0 +1,20 @@
+#
+# This is a legal comment
+#
+#  The order of entries will sometimes affect the results as the 
+# mappings are processed sequentially, so your map could have unexpected 
+# results.  For example, this sneaky sample file will switch tables in dbspace1 
+# to dbspace5 and dbspace5 to dbspace1. 
+#
+# Note the mappings of smart blob PUT clauses and of dumb blobspaces.  Take
+# special note of the mapping of a blobspace blob to an IN TABLE blob in 
+# the seventh entry line.
+#
+dbspace1 temp1
+dbspace5 temp2
+temp1 dbspace5
+temp2 dbspace1
+slobspace1 slobspace2 S
+blobspace1 blobspace2 B
+blobspace3 TABLE B
+oldindexspace newindexspace I

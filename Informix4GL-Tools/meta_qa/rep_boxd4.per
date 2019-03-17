@@ -1,0 +1,48 @@
+{#	%Z% %M% %I% %D%}
+{
+	Form:		rep_boxd4.per
+	Date:		05-1992
+	Purpose:	Wider screen reporting box
+				allows 2 heading lines
+	Author:		KC
+}
+
+database formonly
+
+screen
+{
+[title1                                                                    ]
+[title2                                                                    ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[f001                                                                      ]
+[m                                                                         ]
+
+}
+end
+
+attributes
+	title1= formonly.title1 type char,noentry,reverse;
+	title2= formonly.title2 type char,noentry,reverse;
+	f001 = formonly.selection type char,noentry;
+	m	 = formonly.msgline type char,noentry;
+end
+
+instructions
+	delimiters "  ";
+	screen record s_do_pulld[16] (selection);
+end
+

@@ -1,0 +1,37 @@
+\" Man page for ronstat(1)
+\" $Id: ronstat.1,v 1.2 2002/10/31 17:55:59 rix Exp $
+.TH ronstat 1 2002 "Oninit" "Oninit Informix Utilities"
+.SH NAME
+ronstat \- remote onstat
+.br
+ronmode \- remote onmode
+.SH SYNOPSIS
+\fBronstat\fI instance \fR[\fIoptions\fR...]
+.br
+\fBronmode\fI instance \fR[\fIoptions\fR...]
+.SH DESCRIPTION
+Executes an onstat command on a remote instance.
+.sp
+\fBronstat\fR communicates with the \fBrixd\fR(8) service(s), firstly on localhost (or the host name in the environment variable RIXHOST) and, if the \fIinstance\fR is a different host, then with that host.
+.sp
+stdout and stderr from the onstat command are printed on stdout, and onstat's exitcode is returned.
+.SH RETURNS
+\fBronstat\fR returns the same exit-status as the original onstat command.
+.SH NOTES
+\fBronmode\fR is not installed by default.  You must make a symbolic link to ronstat, if you want to run onmode commands.  Simillarly for onparams, onspaces etc...
+.SH SEE ALSO
+\fBrixd\fR(8), \fBwotsup\fR(1)
+.SH FILES
+/etc/services
+.br
+The \fBrixd\fR(8) configuration files, see \fBrixd\fR(5)
+.SH BUGS
+Hopefully none, but ...
+.br
+Please report any bugs to rh@oninit.com
+.SH VERSION
+The current version of this product is 1.0
+.SH AUTHOR
+Richard Harnden
+.br
+Oninit

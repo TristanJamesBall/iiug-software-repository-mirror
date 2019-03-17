@@ -1,0 +1,142 @@
+#!/usr/bin/perl -w
+# Give information about locks on a table
+# e.g. who has locks on the table, what rows are locked, etc.
+# By Douglas Wilson
+#
+# Side effect:
+# Creates a file named <database>_tbls.out in the current directory
+# Add 'unlink $db_name."_tbls.out";' to end of program if you don't like this.
+
+use strict;
+
+my $table=shift;
+die "Usage: wholock [table_name [dbname]]\n" unless $table;
+
+my $db_name=shift;
+$db_name="standard" unless $db_name;
+
+if ( not -f $db_name."_tbls.out") {
+ my $unl_cmd="set isolation to dirty read; ".
+             "unload to ${db_name}_tbls.out ".
+             "select tabname,hex(partnum) from systables";
+ system("echo '$unl_cmd' | dbaccess $db_name >/dev/null 2>/dev/null")
+  and die "Couldn't get table list:$!\n";
+}
+
+my @fldlist = `echo "info columns for $table"|dbaccess $db_name 2>/dev/null`;
+@fldlist = grep { /^./ && !/^Column name/ && s/\s+.*//s } @fldlist;
+@fldlist = @fldlist[0..(($#fldlist<3)?$#fldlist:3)];
+
+my @tbllst=<*_tbls.out>;
+die "Must have table files\n" unless @tbllst;
+
+format TOP_OF_FORM=
+@<<<<<<<<<< @<<<<<<<<<<<<<<<<<<<< @>>>>>>>>
+"USER",     "TABLE",              "COUNT"
+.
+
+my ($uname, $tblnam, $lcnt);
+format ON_EVERY_ROW=
+@<<<<<<<<<< @<<<<<<<<<<<<<<<<<<<< @>>>>>>>>
+$uname,     $tblnam,              $lcnt
+.
+
+$~="ON_EVERY_ROW";
+$^="TOP_OF_FORM";
+
+my %tbls;
+for (@tbllst) {
+ open(TABLE,"<$_") or die "Can't open $_:$!\n";
+ while (<TABLE>) {
+  my ($tblnam, $tblnum) = split (/\|/,$_);
+  $tblnum =~ s/^0x0*//;
+  $tbls{lc($tblnum)}=$tblnam;
+ }
+ close TABLE;
+}
+
+my %users;
+my %ses;
+my $lc = 0;
+for (`onstat -u`) {
+ next if ++$lc<6;
+ next unless /^\w/;
+ my ($addr, undef, $sesid, $uname, undef) = split(" ",$_,5);
+ $users{$addr}=$uname;
+ $ses{$addr}=$sesid;
+}
+
+my %locks;
+my %tbl_locks;
+$lc = 0;
+for (`onstat -k`) {
+ next if ++$lc<6;
+ next unless /^\w/;
+ my ($addr, undef, $owner, undef, $type, $tblnum, $rowid) = split(" ",$_,8);
+ next if $tblnum eq "100002";
+ next if $type eq "HDR+IX";
+ my $tblnam=($tbls{$tblnum})?$tbls{$tblnum}:$tblnum;
+ my $uname=($users{$owner})?$users{$owner}:$owner;
+ $locks{$uname}{$tblnam}++;
+ push(@{$tbl_locks{$uname}{$owner}}, $rowid)
+  if ($table eq $tblnam);
+}
+
+for my $name (sort keys %locks) {
+ my $cnts=$locks{$name};
+ for (keys %$cnts) {
+  ($uname, $tblnam, $lcnt)=($name, $_, $cnts->{$_});
+  write if $table eq $tblnam;
+ }
+}
+
+print "\n";
+
+for my $uname (sort keys %tbl_locks) {
+print "$uname\n";
+ my $addrs=$tbl_locks{$uname};
+ for my $addr (keys(%$addrs)) {
+  my $rows=$addrs->{$addr};
+  my $ses_id=$ses{$addr};
+  my $nxt_flg="0";
+  for (`onstat -g ses $ses_id`) {
+   if ($nxt_flg) {
+    my ($sesid, $user, $tty, $pid, $host)=split " ";
+    print "User:[$user] Sess id:[$sesid] Host:[$host]\n";
+    do { for (`ps -fp $pid`) { print } } if $pid;
+    last;
+   }
+   /^id\s+user\s+tty\s+pid/ and $nxt_flg="1";
+  }
+  print " owner:[$addr] sess_id:[$ses_id]\n";
+  my @row_ids=();
+  if (@$rows) {
+   print "#####################################\n";
+   ROW: for (@$rows) {
+    /00$/ && do {
+     print "Page lock\n";
+     next ROW;
+    };
+    /^0$/ && do {
+     print "Table lock\n";
+     next ROW;
+    };
+    /......./ && do {
+     print "Index key value lock\n";
+     next ROW;
+    };
+    push(@row_ids,$_);
+   }
+   if (@row_ids) {
+    my $row_str = join(",", map { hex($_) } @row_ids);
+    my $sql_str="set isolation to dirty read; ".
+                "select ".join(",",@fldlist)." from ".$table.
+                " where rowid in (".$row_str.");";
+    print join("",
+     grep { !/^$/ } `echo '$sql_str' | dbaccess $db_name 2>/dev/null`);
+    print "#####################################\n";
+   }
+  }
+ }
+ print "\n";
+}

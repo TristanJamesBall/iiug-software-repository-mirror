@@ -1,0 +1,126 @@
+#!/usr/bin/perl -w
+#
+# Get lock information from sysmaster database
+# By Douglas Wilson
+#
+# Sort of combines results of 'onstat -u' and 'onstat -k'
+# and tells you if the lock is row, page, or table level
+# or if its a temp table created without 'with no log'
+#
+
+use strict;
+use integer;
+use Getopt::Std;
+use DBI;
+
+# Set defaults
+my $dflt_host='';
+my $dflt_db='standard';
+my $dflt_table='all';
+my $dflt_user='all';
+my $dflt_sort='dtu';
+
+my $opt_str='dtuhs';
+my $is_opt=qr/^[$opt_str]$/;
+
+my %opts;
+getopt($opt_str, \%opts);
+
+my $usage_str=<<"EOF";
+Usage: locks [-h host(dflt='$dflt_host'] [-d database(dflt='$dflt_db')]
+             [-t table(dflt='$dflt_table')] [-u user(dflt='all')]
+             [-s sort_by(dflt='$dflt_sort')]
+EOF
+
+for (keys %opts) {
+ die "Bad option $_\n$usage_str" unless /$is_opt/;
+}
+
+my $host = $opts{h} || $dflt_host;
+$host = "@".$host if $host;
+my $dbname = $opts{d} || $dflt_db;
+$dbname = "" if $dbname eq 'all';
+my $table = $opts{t} || $dflt_table;
+$table = "" if $table eq 'all';
+my $user = $opts{u} || $dflt_user;
+$user = "" if $user eq 'all';
+my $sort_by = $opts{s} || $dflt_sort;
+
+die "Bad sort option\n$usage_str" if $sort_by =~ /[^$dflt_sort]/;
+
+my @sort_by=();
+$sort_by[0]=substr($sort_by,0,1);
+$sort_by[1]=substr($sort_by,1,1) || $sort_by[0];
+$sort_by[2]=substr($sort_by,2,1) || $sort_by[1];
+
+my %sort_opts=(d=>'dbsname',t=>'tabname',u=>'username');
+for (@sort_by) {
+ $_=$sort_opts{$_};
+}
+
+my $dbh = DBI->connect("dbi:Informix:sysmaster$host")
+ or die $DBI::errstr;
+$dbh->{ChopBlanks} = 1;
+
+my $sql_str="set isolation to dirty read";
+$dbh->do($sql_str) or die $dbh->errstr;
+
+my @fld_names=qw(username sid dbsname tabname type rowid keynum rpt);
+
+$sql_str=<<"EOF";
+ select r.username, r.sid, t.dbsname, t.tabname, f.txt type,
+        l.rowidn rowid, l.keynum, p.flags rpt
+ from sysrstcb r, syslcktab l, systabnames t, flags_text f,
+      sysptnhdr p
+ where r.txp = l.owner
+ and t.partnum = l.partnum
+ and f.tabname = "syslcktab"
+ and l.type = f.flags
+ and t.partnum = p.partnum
+EOF
+
+my $sth = $dbh->prepare($sql_str) or die $dbh->errstr;
+$sth->execute or die $sth->execute;
+my @locks=();
+while(my $row=$sth->fetchrow_hashref) {
+ next if $dbname and $row->{dbsname} ne $dbname;
+ next if $table and $row->{tabname} ne $table;
+ next if $user and $row->{username} ne $user;
+ push (@locks, $row);
+}
+
+@locks=map { $_->[1] }
+ sort { $a->[0] cmp $b->[0] }
+  map { [$_->{$sort_by[0]}.' '.
+         $_->{$sort_by[1]}.' '.
+         $_->{$sort_by[2]}, $_ ]
+      } @locks;
+
+printf("%10s%10s%11s%16s%5s%10s%8s%4s\n", @fld_names);
+for (@locks) {
+ my %info = %$_;
+ # Does this table use page or row level locking
+ for ($info{rpt}) {
+  # If temp tables show up here, they weren't created with 'with no log'
+  # which is bad bad bad
+  $_ & 96 and do {
+   $_ = "TMP";
+   last;
+  };
+  # Row level locking on this table
+  $_ & 2 and do {
+   $_ = "R";
+   last;
+  };
+  # Page level locking on this table
+  $_ & 1 and do {
+   $_ = "P";
+   last;
+  };
+ }
+ # I want to easily see 'real' (non-intent) table locks on non-temp tables
+ $info{rpt} = "T"
+  if $info{rpt} ne "TMP" and $info{rowid} eq "0" and $info{type} =~ /^[SX]$/;
+ printf("%10s%10d%11s%16s%5s%10x%8d%4s\n", @info{@fld_names});
+}
+$dbh->disconnect;

@@ -1,0 +1,15 @@
+        DEPLIBS = XawClientDepLibs
+LOCAL_LIBRARIES = XawClientLibs
+           SRCS = xtbload.c 
+           OBJS = xtbload.o 
+ OSMAJORVERSION = OSMajorVersion
+ OSMINORVERSION = OSMinorVersion
+      DEFINES = -DOSMAJORVERSION=$(OSMAJORVERSION) -DOSMINORVERSION=$(OSMINORVERSION) 
+
+AllTarget(xtbload)
+NormalProgramTarget(xtbload,$(OBJS),$(DEPLIBS),$(LOCAL_LIBRARIES), /**/)
+InstallProgramWithFlags(xtbload, $(BINDIR), $(INSTKMEMFLAGS))
+
+InstallAppDefaults(XTbLoad)
+
+DependTarget()

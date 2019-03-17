@@ -1,0 +1,56 @@
+#!/usr/bin/perl -w
+#Opposite of tail; print all but the last n lines of a file (or stdin)
+#There's also an option to skip the first n lines
+#Usage: notail -<#lastlines> [+<#firstlines>] [--] [file(s)]
+# By Douglas Wilson
+
+$ahead="";
+$skip="";
+
+# Process args
+# I could probably rewrite this using a Getopt module
+@args=@ARGV;
+for (@args) {
+ last unless /^[-+]/;
+ shift,last if /^--$/;
+ die "Too many args" if /^-$/ && length($ahead);
+ die "Too many args" if /^\+/ && length($skip);
+ ($ahead=shift) =~ s/^-//, next if /^-/;
+ ($skip=shift) =~ s/^\+//, next if /^\+/;
+ last;
+}
+die "Bad number: $ahead\n" unless $ahead =~ /^\d*$/;
+die "Bad number: $skip\n" unless $skip =~ /^\d*$/;
+
+$ahead = 10 if $ahead eq "";
+
+if ($skip) {
+ my $done=1;
+ my $i=0;
+ while (<>) {
+  $done = 0;
+  last if ++$i>=$skip;
+  $done = 1;
+ }
+ exit if $done;
+}
+
+# If we're printing all the lines
+do {print while <>}, exit unless $ahead;
+
+# Fill up the read ahead buffer
+$i=1;
+while (<>) {
+ push(@buffer, $_);
+ last if ++$i > $ahead;
+}
+
+# Print from and then copy input to the buffer
+if ($i > $ahead) {
+ $i=0;
+ while (<>) {
+  print $buffer[$i];
+  $buffer[$i] = $_;
+  $i = ($i+1) % $ahead;
+ }
+}

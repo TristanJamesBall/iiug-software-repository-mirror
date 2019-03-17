@@ -1,0 +1,121 @@
+=head2 Tue Aug 10 16:44:53 1999: C<Perl binary> L<perl>
+
+=over 4
+
+=item *
+
+C<MAP_STATIC: blib/arch/auto/GD/GD.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/re/re.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/attrs/attrs.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/Socket/Socket.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/SDBM_File/SDBM_File.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/POSIX/POSIX.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/Opcode/Opcode.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/ODBM_File/ODBM_File.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/NDBM_File/NDBM_File.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/IPC/SysV/SysV.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/IO/IO.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/Fcntl/Fcntl.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/DynaLoader/DynaLoader.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/Data/Dumper/Dumper.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/DB_File/DB_File.a  /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/auto/B/B.a>
+
+=item *
+
+C<MAP_EXTRA: 
+-ldb
+
+
+
+
+
+
+-ldbm
+
+-lm
+
+
+
+
+-lm>
+
+=item *
+
+C<MAP_LIBPERL: /vobs/admin_tools/onweb/svr/perl/lib/5.00502/alpha-dec_osf/CORE/libperl.a>
+
+=back
+
+=head2 Tue Aug 10 16:45:04 1999: C<Module> L<GD>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: static>
+
+=item *
+
+C<VERSION: 1.18>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Tue Aug 10 16:45:34 1999: C<Module> L<GIFgraph>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: static>
+
+=item *
+
+C<VERSION: 1.10>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Tue Aug 10 16:46:48 1999: C<Module> L<Unicode::Map8>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: static>
+
+=item *
+
+C<VERSION: 0.05>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Tue Aug 10 16:47:19 1999: C<Module> L<Unicode::String>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: static>
+
+=item *
+
+C<VERSION: 2.01>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+

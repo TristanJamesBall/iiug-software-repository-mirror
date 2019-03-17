@@ -1,0 +1,195 @@
+'\" @(#)$Id: informix.1,v 1.2 1993/06/13 13:06:47 jl Exp $
+'\" @(#)Manual Page for: Informix Cron Scripts
+.ds fC "Version: $Revision: 1.2 $ ($Date: 1993/06/13 13:06:47 $)
+.TH INFORMIX 1J "JLSS Informix Tools"
+.SH NAME
+informix \(em cron scripts for informix
+.SH DESCRIPTION
+The file \*ccrontab\*d is the suggested \fIcrontab(1)\fP entry
+for user \*cinformix\*d.
+As supplied, it assumes \*c/usr/informix\*d is the correct value
+for \s-2INFORMIXDIR\s0.
+If your system supports symbolic links, \*c/usr/informix\*d
+should be a symbolic link to where the software is really
+installed, whether that is also in the \*c/usr\*d file system
+(such as \*c/usr/informix4.10\*d) or somewhere on another file
+system altogether, such as \*c/home/informix5.01\*d.
+.P
+The scripts \*cixhourly\*d, \*cixdaily\*d, \*cixweekly\*d are
+scheduled to be run by \fIcron(1M)\fP each hour, each day, each
+week, and are assumed to be in \*c/usr/informix/bin\*d.
+By default, the hourly script is run at one minute past the hour,
+the daily script is run at 00:37, and the weekly script is run on
+Sunday at 12:03.
+These scripts must set \s-2INFORMIXDIR\s0 if it is not
+\*c/usr/informix\*d; the other scripts assume that it is set or
+can be defaulted.
+.P
+The \*cixhourly\*d script runs a series of other operations:
+\*cixstats\*d, \*cixwarn\*d, \*cunixwarn\*d, \*cixmsgpath\*d
+and \*ctbstat\ -z\*d.
+.P
+The \*cixdaily\*d script runs a couple of operations:
+\*cixcomp\*d and \*cixcheck\*d.
+.P
+The \*cixweekly\*d script runs a couple of operations:
+\*cixrestart\*d and \*cixclean\*d.
+.SH "ASSUMPTIONS"
+It is assumed that there is a directory \*c$INFORMIXDIR/log\*d
+which is used to store the various log files, as indicated by the
+\s-2MSGPATH\s0 and \s-2CONSOLE\s0 parameters in \s-2TBCONFIG\s0.
+It will also contain a series of sub-directories with names such
+as \*c1993.06.13\*d for holding various records for the relevant
+date.
+The \*c$INFORMIXDIR/log\*d directory is referred to as
+\s-2LOGDIR\s0, and \*c$INFORMIXDIR/log/1993.06.13\*d is referred
+to as \s-2LOGSUBDIR\s0 in this manual page.
+.P
+It is assumed that the commands described here are installed in
+\*c$INFORMIXDIR/bin\*d, so only that directory has to be added to
+the path supplied by \fIcron\fP.
+An alternative is to keep these tools in \*c$INFORMIXDIR/adm\*d.
+.P
+It is assumed that the data files (sed scripts) used by \*cixcheck\*d
+(see below) are either in \*c$INFORMIXDIR/etc\*d or \*c$INFORMIXDIR/adm\*d.
+(For ease of testing, \*cixcheck\*d looks in the current
+directory before looking in the standard directories).
+.P
+It is assumed that mail sent to user \*cinformix\*d is actually
+forwarded to one or more people who will (and can) respond when necessary.
+'\"
+'\" -----------------------------------------------------
+'\"
+.SH "DETAILED COMMANDS"
+The \*cixstats\*d script saves the output from \*ctbstat\ -plu\*d
+and \*cps\ -ef\*d in a file in \s-2LOGSUBDIR\s0.
+The name of the file will be of the form \*cts.12:15:37\*d,
+indicating the time when the stats were recorded.
+.P
+The \*cixwarn\*d script analyses a few key indicators from
+\*ctbstat\*d and sends mail to user \*cinformix\*d if they are
+not satisfactory.
+The statistics are non-zero foreground writes, read cache
+efficiency below 90%, write cache efficiency below 70% and write
+activity greater than 5% of read activity, overflows on tables,
+locks, users or buffers.
+.P
+The \*cunixwarn\*d script sends \*cinformix\*d a list of the
+processes which have used more than 10:00 minutes of CPU time.
+These are candidate runaway processes which may need to be
+cleaned up manually.
+.P
+The \*cixmsgpath\*d script monitors the new messages in the
+\s-2MSGPATH\s0 file and reports on any unexpected messages by
+sending them to user \*cinformix\*d.
+The expected messages are `Checkpoint Completed', `Logical Log
+Complete', and `Logical Log Backed Up' messages.
+Messages that the `Logical Log Files are Full' are handled
+separately from the other unexpected messages.
+The date stamps will not trigger the sending of mail.
+It uses the file \*cmsgpath\*d in \s-2LOGDIR\s0 to record how far
+it has got through the \s-2MSGPATH\s0 file, so that each problem
+is reported only once.
+Note, \*cixmsgpath\*d will always report on the startup messages
+and changes in mode, and on archive events.
+You would need to extend the filter conditions to suppress these.
+.P
+The \*cixcomp\*d script compresses all non-compressed files in
+any sub-directory of \s-2LOGDIR\s0.
+This minimises the volume of data held.
+.P
+The \*cixcheck\*d script is a simple interface to \fItbcheck\fP
+which reports (by mail to user \*cinformix\*d) any untoward
+problems in the OnLine system.
+It can be run with or without arguments.
+Without arguments, it invokes itself (many times) with
+appropriate sets of arguments to check the entire OnLine system
+for sanity.
+This means it runs \fItbcheck\fP with the options `\*c-cr\*d' and
+`\*c-ce\*d' to check the reserved pages and the extents, and then
+uses the command \*cdbnames\*d to run \fItbcheck\fP with the
+options `\*c-cc\*d', `\*c-cD\*d', and `\*c-cI\*d' for each database.
+There is a set of \fIsed(1)\fP scripts which are used to filter
+out the expected message lines from the output of \fItbcheck\fP.
+.P
+The \*cixrestart\*d script shuts down OnLine if it is not already
+shutdown, runs \*cixrstmsg\*d to create an empty message file,
+and then brings OnLine back up in multi-user mode.
+.P
+The \*cixclean\*d script removes all files more than 30 days old
+from under \s-2LOGDIR\s0, and cleans up any empty directories.
+It also runs \*cixcomp\*d to compress any files which aren't yet
+compressed.
+NB: any files which should be preserved must not be kept under
+\s-2LOGDIR\s0 as all the sub-directories under there are
+regularly cleaned out and empty directories are removed.
+.P
+The \*cixrstmsg\*d script moves the existing \s-2MSGPATH\s0 file
+under \s-2LOGSUBDIR\s0, renaming it to something like
+\*clog.12:35:23\*d to indicate when it was saved.
+It also resets the line number in the \*cmsgpath\*d in \s-2LOGDIR\s0
+so that \*cixmsgpath\*d will continue to report correctly.
+.P
+The \*cixperms\*d script checks the permissions of the files and
+directories under \*c$INFORMIXDIR\*d.
+It does so by combining the installed file lists from
+\*c$INFORMIXDIR/etc/*files\*d, stripping out duplicate entries
+(and comments and other unwanted lines), and then checking that
+each of the listed files which exists has the correct permissions.
+It is possible to add custom files to the list by creating an
+extra file (or extra files) in \*c$INFORMIXDIR/etc\*d whose name
+ends in \*cfiles\*d; these should be in the same general format
+as files such as \*conlinefiles\*d, and will be used in the same
+way as the standard distribution files.
+Missing files are not flagged, which means, for example, that the
+install scripts can be moved from \*c$INFORMIXDIR\*d into
+\*c$INFORMIXDIR/etc\*d without causing errors to be reported.
+It uses the command \*cfl\*d to establish the actual owner, group
+and permissions of each file for comparison with the official
+values from the permissions files.
+.P
+The \*cixcrontab\*d script is a simple device to ensure that only
+user \*cinformix\*d sets the \fIcrontab\fP entry for \*cinformix\*d,
+thus preventing other users from accidentally clobbering their
+own \fIcrontab\fP entries.
+.P
+The \*cixmail\*d script conditionally sends mail to user
+\*cinformix\*d.
+It cleans up the mail, removing trailing blanks and duplicate
+lines, and only actually sends mail if there is a non-empty
+message to send.
+It is crucial to the operability of the automatic system, because
+the watch-dog must not bark so often that the warnings are
+ignored when they are important.
+This requires that the users receiving mail are only notified
+when something has gone wrong.
+The other scripts are careful only to send mail when there is
+trouble, and \*cixmail\*d backs this up by making it simple to
+feed the output to the mailer knowing that no message will be
+sent unless there is some information to send.
+.P
+The \*cixconfig\*d script is used to extract a parameter from the
+\s-2TBCONFIG\s0 file.
+It is called with the name of the parameter to be returned,
+optionally followed by the name of the configuration file which
+may be absolute or relative.
+It echoes the value of the parameter on standard output.
+'\"
+'\" -----------------------------------------------------
+'\"
+.SH "VARIATIONS"
+The default system assumes that there is a single OnLine system
+on the machine and that \s-2TBCONFIG\s0 should be set to
+\*ctbconfig\*d.
+The scripts run by \fIcron\fP should be upgraded if either
+assumption is false, setting \s-2TBCONFIG\s0 to the correct value
+or values and running the commands inside a loop.
+.SH "BUGS"
+Surely not.
+Probably \(em let me know, please.
+.SH AUTHOR
+Jonathan Leffler
+.br
+Informix Software
+.br
+13th June 1993

@@ -1,0 +1,5 @@
+#	@(#)$Id: ixcheck-cI,v 1.2 1995/03/31 11:30:06 johnl Exp $ -- sed script for post-processing oncheck or tbcheck -cI output
+s/[ 	][ 	]*$//
+/^$/d
+/Validating indexes for/d
+/Index/d

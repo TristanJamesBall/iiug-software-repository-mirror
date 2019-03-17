@@ -1,0 +1,211 @@
+<HTML>
+<HEAD>
+<TITLE>tx_split - Splitting B<big> transactions into B<smaller> TX-groups</TITLE>
+<LINK REV="made" HREF="mailto:feedback@suse.de">
+</HEAD>
+
+<BODY>
+
+<A NAME="__index__"></A>
+<!-- INDEX BEGIN -->
+
+<UL>
+
+	<LI><A HREF="#name">NAME</A></LI>
+	<LI><A HREF="#synopsis">SYNOPSIS</A></LI>
+	<LI><A HREF="#description">DESCRIPTION</A></LI>
+	<LI><A HREF="#options">OPTIONS</A></LI>
+	<LI><A HREF="#allowed statementtypes">ALLOWED STATEMENT-TYPES</A></LI>
+	<LI><A HREF="#environmentvariables">ENVIRONMENT-VARIABLES</A></LI>
+	<UL>
+
+		<LI><A HREF="#debug_tx_split">DEBUG_TX_SPLIT</A></LI>
+	</UL>
+
+	<LI><A HREF="#example">EXAMPLE</A></LI>
+	<UL>
+
+		<LI><A HREF="#sqlfile (upd_stores.tx_split)">SQL-File (upd_stores.tx_split)</A></LI>
+		<LI><A HREF="#tx_splitcall">tx_split-Call</A></LI>
+		<LI><A HREF="#sample output">Sample Output</A></LI>
+	</UL>
+
+	<LI><A HREF="#diagnostics">DIAGNOSTICS</A></LI>
+	<UL>
+
+		<LI><A HREF="#example">Example</A></LI>
+	</UL>
+
+	<LI><A HREF="#returncodes">RETURNCODES</A></LI>
+	<LI><A HREF="#requires">REQUIRES</A></LI>
+	<LI><A HREF="#author">AUTHOR</A></LI>
+</UL>
+<!-- INDEX END -->
+
+<HR>
+<P>
+<HR>
+<H1><A NAME="name">NAME</A></H1>
+<P>tx_split - Splitting <STRONG>big</STRONG> transactions into <STRONG>smaller</STRONG> TX-groups</P>
+<P>
+<HR>
+<H1><A NAME="synopsis">SYNOPSIS</A></H1>
+<P><STRONG>tx_split</STRONG> <STRONG>-f</STRONG> <EM>filename</EM> [<STRONG>-c</STRONG> <EM>commitrate</EM>] [<STRONG>-s</STRONG> <EM>waitsec</EM>] [<STRONG>-k</STRONG>] [<STRONG>-w</STRONG>] [<STRONG>-Y</STRONG>]</P>
+<P>
+<HR>
+<H1><A NAME="description">DESCRIPTION</A></H1>
+<P><STRONG>tx_split</STRONG> is an <STRONG>Esql/C</STRONG>-program that can be used to split SQL 
+<STRONG>update/delete</STRONG> statements into several smaller transaction groups.
+This avoids the danger of <STRONG>locktable overflow</STRONG> or a <STRONG>long transaction</STRONG>.</P>
+<P>The SQL-statements which should be splitted will be read from the file 
+specified with the <STRONG>-f</STRONG> option.</P>
+<P>
+<HR>
+<H1><A NAME="options">OPTIONS</A></H1>
+<DL>
+<DT><STRONG><A NAME="item_%2Df_filename"><STRONG>-f</STRONG> <EM>filename</EM></A></STRONG><BR>
+<DD>
+This parameter tells tx_split the filename with the SQL statements.
+All <STRONG>SQL update-/delete</STRONG>-statements (<A HREF="#allowed statementtypes">ALLOWED STATEMENT-TYPES</A>)
+in this file will be splitted into smaller transaction groups.
+<P></P>
+<DT><STRONG><A NAME="item_%2Dc_commitrate"><STRONG>-c</STRONG> <EM>commitrate</EM></A></STRONG><BR>
+<DD>
+Determines the sizes of the transaction groups. 
+A transaction commit happens after the specified number of rows has been processed.
+<P>The default is <STRONG>1000</STRONG> rows.</P>
+<P></P>
+<DT><STRONG><A NAME="item_%2Ds_waitsec"><STRONG>-s</STRONG> <EM>waitsec</EM></A></STRONG><BR>
+<DD>
+Maximum number of seconds to wait for a lock to release.
+<P></P>
+<DT><STRONG><A NAME="item_%2Dk"><STRONG>-k</STRONG></A></STRONG><BR>
+<DD>
+Lock table in exclusive mode if this flag is given.
+<P></P>
+<DT><STRONG><A NAME="item_%2Dw"><STRONG>-w</STRONG></A></STRONG><BR>
+<DD>
+Open the transaction with the keywords <STRONG>without replication</STRONG>.
+This means that in an <STRONG>ER</STRONG>-environment these transactions will 
+<STRONG>not</STRONG> be replicated.
+<P></P>
+<DT><STRONG><A NAME="item_%2DY"><STRONG>-Y</STRONG></A></STRONG><BR>
+<DD>
+Yes, perform the operations on the database (default: <STRONG>readonly</STRONG>)
+<P></P></DL>
+<P>
+<HR>
+<H1><A NAME="allowed statementtypes">ALLOWED STATEMENT-TYPES</A></H1>
+<P>tx_split can <STRONG>only</STRONG> execute the following types of SQL-statements:</P>
+<PRE>
+ - database
+ - update
+ - delete
+ - some other SQL-statements (i.e. &quot;set isolation to...&quot;, 
+   &quot;set constraints...&quot;, -&gt; you have to check the sourcecode)</PRE>
+<P>SQL-statements (like <STRONG>insert</STRONG> or <STRONG>select</STRONG>) will be <STRONG>skipped</STRONG> by
+tx_split.</P>
+<P>
+<HR>
+<H1><A NAME="environmentvariables">ENVIRONMENT-VARIABLES</A></H1>
+<P>
+<H2><A NAME="debug_tx_split">DEBUG_TX_SPLIT</A></H2>
+<P>This environment variable could be set for debugging purposes (<A HREF="#diagnostics">DIAGNOSTICS</A>).</P>
+<P>
+<HR>
+<H1><A NAME="example">EXAMPLE</A></H1>
+<P>
+<H2><A NAME="sqlfile (upd_stores.tx_split)">SQL-File (upd_stores.tx_split)</A></H2>
+<PRE>
+ # --------------------------------------------------------------
+ # choose database (only database-, no connect-statement allowed)
+ # --------------------------------------------------------------
+ database stores7;</PRE>
+<PRE>
+ # ----------------------------------
+ # delete all rows from table &quot;state&quot;
+ # ----------------------------------
+ delete from state;</PRE>
+<PRE>
+ # ---------------------------------------
+ # update certain rows in table &quot;customer&quot;
+ # ---------------------------------------
+ update customer set fname = &quot;Eric&quot; 
+         where customer_num between 100 and 110;</PRE>
+<PRE>
+ # -------------------
+ # choose new database
+ # -------------------
+ database stores_demo;</PRE>
+<PRE>
+ # ----------------------------------------
+ # update on table &quot;orders&quot; with sub-select
+ # ----------------------------------------
+ update orders set order_date = today
+        where customer_num in
+        (
+                select customer_num
+                        from  customer
+                        where lname matches &quot;H*&quot;;
+        )</PRE>
+<P>
+<H2><A NAME="tx_splitcall">tx_split-Call</A></H2>
+<PRE>
+ tx_split -f upd_stores.tx_split -c 20 -Y</PRE>
+<P>
+<H2><A NAME="sample output">Sample Output</A></H2>
+<PRE>
+ ------------------------------------------------------------------------------
+ Time.....: 11.07.2000 - 14:32
+ Action...: [&quot;./tx_split&quot; started on host &quot;tbva03&quot;]
+ ------------------------------------------------------------------------------</PRE>
+<PRE>
+ [2000-07-11 14:37:55]  &lt; UPDATE mode , data will be modified... &gt;
+ [2000-07-11 14:37:55]  &lt; DATABASE STORES7 &gt;
+ [2000-07-11 14:37:55]  &lt; Current SQL(1): [DELETE FROM STATE] &gt;
+ [2000-07-11 14:37:55]  &lt; 20 rows processed so far... &gt;
+ [2000-07-11 14:37:55]  &lt; 40 rows processed so far... &gt;
+ [2000-07-11 14:37:55]  &lt; 52 rows processed, READY  &gt;
+ [2000-07-11 14:37:55]  &lt; Current SQL(2): [UPDATE CUSTOMER SET FNAME = &quot;Eric&quot;   WHERE CUSTOMER_NUM BETWEEN 100 AND 110] &gt;
+ [2000-07-11 14:37:55]  &lt; 10 rows processed, READY  &gt;
+ [2000-07-11 14:37:55]  &lt; DATABASE STORES_DEMO &gt;
+ [2000-07-11 14:37:55]  &lt; Current SQL(4): [UPDATE ORDERS SET ORDER_DATE = TODAY WHERE CUSTOMER_NUM IN ( SELECT CUSTOMER_NUM FROM  CUSTOMER WHERE LNAME MATCHES &quot;H*&quot; )] &gt;
+ [2000-07-11 14:37:55]  &lt; 5 rows processed, READY  &gt;</PRE>
+<PRE>
+ ------------------------------------------------------------------------------
+ Time.....: 11.07.2000 - 14:32
+ Action...: [&quot;./tx_split&quot; finished]
+ ------------------------------------------------------------------------------</PRE>
+<P>
+<HR>
+<H1><A NAME="diagnostics">DIAGNOSTICS</A></H1>
+<P>Debugging can be turned on by setting the environment variable <STRONG>DEBUG_TX_SPLIT</STRONG>
+before starting <STRONG>tx_split</STRONG>.</P>
+<P>The debug-information could be saved with the use of I/O-redirection.</P>
+<P>
+<H2><A NAME="example">Example</A></H2>
+<PRE>
+ export DEBUG_TX_SPLIT=1
+ tx_split -f upd_stores.tx_split -c 20 -Y &gt; tx_split.out 2&gt;&amp;1</PRE>
+<P>
+<HR>
+<H1><A NAME="returncodes">RETURNCODES</A></H1>
+<P>tx_split will deliver the following returncodes:</P>
+<P><STRONG>0=RET_OK</STRONG>     Program finished successfully</P>
+<P><STRONG>1=RET_ERR</STRONG>    Program encountered erros</P>
+<P>
+<HR>
+<H1><A NAME="requires">REQUIRES</A></H1>
+<UL>
+<LI><STRONG><A NAME="item_Informix%2DClientSDK_to_compile_tx_split">Informix-ClientSDK to compile tx_split</A></STRONG><BR>
+
+<LI><STRONG><A NAME="item_Informix%2DConnect_to_execute_tx_split">Informix-Connect to execute tx_split</A></STRONG><BR>
+
+</UL>
+<P>
+<HR>
+<H1><A NAME="author">AUTHOR</A></H1>
+<A TARGET="" HREF="mailto:eric@herber-consulting.de">eric@herber-consulting.de</A>
+</BODY>
+
+</HTML>

@@ -1,0 +1,861 @@
+.\" @(#)file_io.1 1.0 94/05/06 MWR;
+.TH FILE_IO 1 "24 March 1995" "UCAR MIS Toolkit" "UCAR MIS Toolkit"
+.SH NAME
+file_io \- File I/O Routines for Informix 4GL
+.SH SYNOPSIS
+.B file_io
+is a set of routines used to provide file I/O functionality to both
+compiled and interpreted 4GL programs.  The routines are outlined
+below.
+.SH SUMMARY OF ROUTINES
+.LP
+openfile(charstr filename, int file_flags) RETUNING int file_descriptor
+.LP
+closefile(int file_descriptor) RETURNING error_num
+.LP
+readchar(int file_descriptor) RETURNING int error_num, char character_read
+.LP
+readline(int file_descriptor) RETURNING int error_num, charstr line_read
+.LP
+writechar(int file_descriptor, char char_to_write) RETURNING int error_num
+.LP
+writeline(int file_descriptor, charstr line_to_write, int str_length, int add_newline) RETURNING int error_num
+.LP
+tmpfilename(charstr temp_dir_name, charstr tempfile_name_prefix) RETURNING int error_num, charstr temporary_filename
+.LP
+deletefile(charstr filename_to_delete) RETURNING int error_num
+.LP
+statfile(charstr filename_to_stat) RETURNING int error_num, charstr owner_name, charstr group_name, charstr mode_string, long file_size, int file_type, charstr last_access_time, charstr last_modification_time, charstr last_status_change_time
+.LP
+createfile(charstr filename_to_create) RETURNING int error_num
+.LP
+purgefile(charstr filename_to_purge) RETURNING int error_num
+.LP
+fileseek(int file_descriptor, long offset, int origin) RETURNING int error_num
+.LP
+renamefile(charstr orig_file_name, charstr new_file_name) RETURNING int error_num
+.LP
+filetell(int file_descriptor) RETURNING long offset
+.LP
+copyfile(charstr source_file, charstr destination_file) RETURNING int error_num
+.LP
+getprocid() RETURNING int pid
+.LP
+getpprocid() RETURNING int ppid
+.LP
+.SH ROUTINES INCLUDED
+.LP
+.SH openfile(charstr filename, int file_flags) RETUNING int file_descriptor
+.LP
+.BR openfile
+is used to open a file for reading, writing, or both.  The
+.I filename
+is a character string that represents a valid file name.  This name can be
+a either a relative or absolute path.  The maximum
+.I filename
+length is 1024 characters.  The
+.I file_flags
+parameter is an integer that indicates what mode to open the file
+.I filename.
+.nf
+The available modes are:
+	OPENNOMATTERWHAT     50
+	OPENIFEXISTS         51
+	OPENIFNOTEXISTS      52
+	OPENTRUNCATE         53
+	OPENAPPEND           54
+	OPENREADONLY         55
+.fi
+You can either use the "text" version of these numbers (if you
+use the 
+.BR file_io_initialize
+routine outlined below or the numeric version.  
+.LP
+The value returned is an integer.  If the integer is positive (ie >0)
+then the 
+.BR openfile
+call was successful and the returned value is the file descriptor to be
+used to reference this file.  If the returned value is negative (ie <0)
+then an error occured.  The possible errors returned from 
+.BR openfile
+are:
+.nf
+	OPENERROR          -1
+	OPENARGERROR       -2
+.fi
+.I OPENERROR
+indicates that the call to
+.BR openfile
+failed for some reason.  This usually indicates that the 
+.I filename
+was improperly formed or that if you are using the 
+.I OPENIFEXISTS
+or
+.I OPENIFNOTEXISTS
+flags then the file you wish to open either does not exist or
+it does exist respectively.
+.I OPENARGERROR
+is returned if the wrong number of paramters is passed to 
+.BR openfile.
+.LP
+The
+.I OPENNOMATTERWHAT
+flag tries to open the file
+.I filename.
+The file is truncated to zero length (if it existed) and the file
+position pointer is placed at the beginning of the file.  If the file
+did not exist then it is created and the file position pointer is
+placed at the beginning of the file.  The
+.I OPENIFEXISTS
+flag indicates that the file is only to be opened if it already exists.
+If it exists then the file is opened, the file position pointer is placed
+at the beginning of the file and a file descriptor to that file is 
+returned.  The
+.I OPENIFNOTEXISTS
+flag performs the same as the
+.I OPENIFEXISTS
+flag except that it only works for files that do not already exist.  For
+each of these flags an
+.I OPENERROR
+error is returned if the file does not exist or does already exist respectively.
+The 
+.I OPENTRUNCATE
+flag indicates the
+.BR openfile
+should try to open the indicated file and truncate it to zero length if it
+exists.  If it does not exist, then 
+.I OPENERROR
+is returned.
+.I OPENAPPEND
+indicates that 
+.BR openfile
+should try to open the indicated file and place the file position pointer
+at the end of the file.  This will only work for files that already exist.
+.I OPENREADONLY
+indicates that
+.BR openfile
+should try to open the indicated file in Read Only mode.
+.I OPENERROR
+is returned if the file does not already exist.
+.LP
+.SH closefile(int file_descriptor) RETURNING error_num
+.LP
+.BR closefile
+is used to close a file, flush any buffers associated with that file, and
+return the file descriptor to the list of free file descriptors.  This command
+effectively flushes any read/write buffers associated with the file indicated
+by
+.I file_descriptor
+and frees the file desciptor.  After a call to
+.BR closefile
+no other subsequent read/write/seek operations can take place using that
+.I file_descriptor
+until a call to 
+.BR openfile
+is performed.
+.LP
+.BR closefile
+returns one of two values:
+.nf
+	CLOSEERROR    -1
+	CLOSEOK        0
+.fi
+.I CLOSEERROR
+is returned if there was an error during the closing of the file.  This
+could indicate that the 
+.I file_descriptor
+is invalid or some system error has occured.  
+.I CLOSEOK
+is returned if the call was successful.
+.LP
+.SH readchar(int file_descriptor) RETURNING int error_num, char character_read
+.SH readline(int file_descriptor) RETURNING int error_num, charstr line_read
+.LP
+.BR readchar
+allows you to read a single character from the file indicated by
+.I file_descriptor.
+.BR readline
+allows you read an entire line (delimited by a NEWLINE, ASCII 10 character) from
+the file indicated by
+.I file_descriptor.
+.BR readchar
+or
+.BR readline
+return one of three possible values in addition to the character/line that was read.
+This value is returned in
+.I error_num
+and are as follows:
+.nf
+	READERROR   -1
+	READEOF      0
+	READOK       1
+.fi
+.I READERROR
+indicates that some type of error occured during the 
+.BR readchar
+or
+.BR readline
+call.  If
+.I READERROR
+is returned then
+.I character_read
+or
+.I line_read
+is considered unreliable.  If
+.I READEOF
+is returned in the
+.I error_num
+return value then this indicates that the end of the file has been reached.  If this
+occurs then
+.I character_read
+or
+.I line_read
+is likewise considered unreliable.  If
+.I READOK
+is returned then the read was successful and 
+.I character_read
+is the next character in the file or
+.I line_read
+is the next line in the file.  This function also moves the file position
+pointer forward by one character or moves the file position pointer to the
+beginning of the next line.
+.LP
+The
+.I line_read
+returned from
+.BR readline
+does not include the NEWLINE character.
+.LP
+The maximum line length that
+.BR readline
+is able to handle is now set to 1024 characters.  If the line read exceeds this, then
+the first 1024 characters are returned and the
+.I error_num
+is set to:
+.nf
+	MAXLINELENREACHED   -50
+.fi
+.LP
+.SH writechar(int file_descriptor, char char_to_write) RETURNING int error_num
+.LP
+.BR writechar
+allows you to write a single character to the file indicated by
+.I file_descriptor.
+.BR writechar
+can return one of two values in 
+.I error_num:
+.nf
+	WRITEERROR    -1
+	WRITEOK        1
+.fi
+If 
+.I WRITEERROR
+is returned then some error occured during the
+.BR writechar
+call and it is unknown if the
+.I char_to_write
+was written to the file indicated by
+.I file_descriptor.
+If
+.I WRITEOK
+is returned in
+.I error_num
+then it is guaranteed that the 
+.I char_to_write
+is written to file
+.I file_descriptor
+if the file is properly closed with
+.BR closefile
+(see above).
+.LP
+.SH writeline(int file_descriptor, charstr line_to_write, 
+.SH    int str_length, int add_newline) RETURNING int error_num
+.LP
+.BR writeline
+allows you to write an entire string of characters to a file.  As input this function needs a
+.I file_descriptor
+so it knows what file to write to, a string of characters to write indicated in
+.I line_to_write,
+the number of characters to write to the file as indicated in
+.I str_length,
+and lastly, an indicator as to whether to add a NEWLINE to the end of the
+.I line_to_write
+or not.  This is done via a TRUE (to add a NEWLINE) or FALSE (do not add a NEWLINE) in
+4GL.
+.LP
+The returned value is the same as that of
+.BR writechar
+(see above).
+.LP
+The maximum number of characters that can be written in a single call to
+.BR writeline
+is 1024.  Like
+.BR writechar,
+if this is exceeded then the
+.I MAXLINELENREACHED
+error is returned and none of the characters are written to the file.
+.LP
+NOTE:  This does not mean that the maximum line length that can be written using this
+routine is 1024.  Multiple calls to 
+.BR writeline
+can be put together (with only the last one indicating that a NEWLINE should be
+appended to the line) and a line of >1024 characters could be written.  But, this
+line would be impossible to be read by
+.BR readline
+(see above).
+.LP
+The reason that the length of the string must be passed is that strings are passed
+in unCLIPPED form (ie they are padded with SPACES up to the size of the Informix
+character string).  The 
+.BR writeline
+routine must know how many characters to write.  It can not arbitrarily decide
+to not write the trailing whitespace or to truncate the string.
+.LP
+.SH tmpfilename(charstr temp_dir_name, charstr tempfile_name_prefix) 
+.SH	RETURNING int error_num, charstr temporary_filename
+.LP
+The
+.BR tmpfilename
+routine returns in
+.I temporary_filename
+a filename that is unique and unused in directory indicated by
+.I temp_dir_name
+and with a prefix of
+.I tempfile_name_prefix.
+.LP
+.BR tempfilename
+can return the following 
+.I error_num
+values:
+.nf
+	TMPFILENAMEERROR   -1
+	TMPFILENAMEOK       0
+.fi
+If 
+.I TMPFILENAMEERROR
+is returned then some error occured during the call to
+.BR tmpfilename
+and the value returned in
+.I temporary_filename
+is considered unreliable.  If 
+.I TMPFILENAMEOK
+is returned then the value returned in
+.I temporary_filename
+is a filename that is unused and unique.
+.LP
+To illustrate the use of the parameters an example is best.  Here is a sample call
+in Informix 4GL and what would be returned barring an error:
+.nf
+	CALL tmpfilename("/var/tmp", "test_file") RETURNING err_num, tmpfilename
+	IF err_num = 0 THEN
+		DISPLAY "Temp File Name is ", tmpfilename CLIPPED
+	END IF
+.fi
+.LP
+This code snippet might produce something like:
+.nf
+	Temp File Name is /var/tmp/test_fileFa8A2e
+.fi
+.LP
+Notice that the full directory name as given in
+.I temp_dir_name
+is included and that likewise the 
+.I tempfile_name_prefix
+is included.  To produce a 
+.I temporary_filename
+for the current directory use a
+.I temp_dir_name
+of "./".
+.LP
+.SH deletefile(charstr filename_to_delete) RETURNING int error_num
+.LP
+.BR deletefile
+allows you to delete a file from the file system by name.  This name is
+indicated via
+.I filename_to_delete.
+.LP
+.BR deletefile
+can return one of two values in
+.I error_num:
+.nf
+	DELETEFILEERROR   -1
+	DELETEFILEOK       0
+.fi
+.LP
+If
+.I DELETEFILEERROR
+is returned then the delete did no occur for some reason.  If 
+.I error_num
+is 
+.I DELETEFILEOK
+then the file deletion was successful.
+.LP
+The maximum length of the
+.I filename_to_delete
+is 1024.  
+.LP
+.SH statfile(charstr filename_to_stat) RETURNING int error_num, 
+.SH 	charstr owner_name, charstr group_name, charstr mode_string, 
+.SH 	long file_size, int file_type, charstr last_access_time, 
+.SH 	charstr last_modification_time, charstr last_status_change_time
+.LP
+.BR statfile
+is used to obtain information about a file.  
+.I filename_to_stat
+is the name of the file you wish information about (Maximum filename length is
+1024).
+.LP
+The information returned from a call to 
+.BR statfile
+is the owner of the file, the group of the file, the mode of the file, 
+the size of the file (in bytes), the file type, the last access time, the 
+last modification time, and the last status change of the file.  The 
+format of the returned values are as follows:
+.nf
+	owner_name              CHAR[8]                  Ex. "root"
+	group_name              CHAR[8]                  Ex. "staff"
+	mode_string             CHAR[3]                  Ex. "644"
+	file_size               INTEGER                  Ex. 10240
+	file_type               INTEGER                  Ex. see below
+	last_access_time        DATETIME Year to second  Ex. 1994-12-31 23:59:59
+	last_modification_time  DATETIME Year to second  Ex. 1994-12-31 23:59:59
+	last_status_change_time DATETIME Year to second  Ex. 1994-12-31 23:59:59
+.fi
+See stat(2) for more detailed about these returned values.
+.LP
+.I error_num
+can return one of two values:
+.nf
+	STATFILEERROR    -1
+	STATFILEOK        0
+.fi
+.LP
+If 
+.I STATFILEERROR
+is returned then all other returned values are considered unreliable.  If
+.I STATFILEOK
+is returned then the returned values can be trusted.
+.LP
+The values that can be returned in the
+.I file_type
+value are defined as follows:
+.nf
+	FT_PLAINFILE     110
+	FT_DIRECTORY     111
+	FT_BLOCKSPECIAL  112
+	FT_CHARSPECIAL   113
+	FT_FIFO          114
+	FT_SYMLINK       115
+	FT_UNKNOWN       150
+.fi
+.LP
+.I FT_PLAINFILE
+is defined as any file that is an executable or data.  These files are denoted 
+in a
+.I ls -l
+command if the initial character of the mode portion of the output is a dash (-).
+.I FT_DIRECTORY
+is returned if the 
+.I filename_to_stat
+is a directory.  These files are denotes in a
+.I ls -l
+command if the initial character of the mode portion of the output is a "d".
+.I FT_BLOCKSPECIAL
+is returned if the
+.I filename_to_stat
+is a Block Special device.  These files are denoted in the output of a
+.I ls -l
+command if the initial character of the mode portion of the output is a "b".
+.I FT_CHARSPECIAL
+is returned if the 
+.I filename_to_stat
+is a Character Special Device.  These file are denoted in the output of a 
+.I ls -l
+command if the initial character of the mode portion of the output is "c".
+.I FT_FIFO
+is returned is the
+.I filename_to_stat
+is a FIFO.  These files are  denoted in the output of a
+.I ls -l
+command if the initial character of the mode portion of the output is "p".
+.I FT_SYMLINK
+is returned is the
+.I filename_to_stat
+is a Symbolic Link.  These files are  denoted in the output of a
+.I ls -l
+command if the initial character of the mode portion of the output is "l".
+.I FT_UNKNOWN
+is returned for all other types of files.
+.LP
+.SH createfile(charstr filename_to_create) RETURNING int error_num
+.LP
+.BR createfile
+is used to create a file with the name indicated in
+.I filename_to_create.
+.BR createfile
+can return one of two possible values in
+.I error_num:
+.nf
+	CREATEFILEOK       0
+	CREATEFILEERROR   -1
+.fi
+.I CREATEFILEOK
+is returned if the file indicated in
+.I filename_to_create
+was successfully created.
+.I CREATEFILEERROR
+is returned if an error occured.  In this case, the file was not created due
+to possible permission problems, disk out of space, etc.
+.LP
+.SH purgefile(charstr filename_to_purge) RETURNING int error_num
+.LP
+.BR purgefile
+is used to make an existing file have a zero length, but not delete the file.
+.I filename_to_purge
+is the name of the file you wish to purge.
+.BR purgefile
+can return one of four known error codes in 
+.I error_num:
+.nf
+	FILENOTEXIST       -70
+	FILEACCESSDENIED   -71
+	PURGEFILERROR      -1
+	PURGEFILEOK         0
+.fi
+In addition to these known return codes others could be returned.  If the code is
+something other than those listed above then the code represents the return code
+of a stat(2) call on
+.I filename_to_purge.
+.I FILENOTEXIST
+is returned if the file indicated in
+.I filename_to_purge
+does not exist.
+.I FILEACCESSDENIED
+is returned if the path and file indicated in
+.I filename_to_purge
+is inaccessable to the user due to permissions.
+.I PURGEFILEERROR
+is returned if the truncation procedure failed for some reason.
+.I PURGEFILEOK
+is returned if the file was properly truncated.
+.LP
+.SH fileseek(int file_descriptor, long offset, int origin) RETURNING int error_num
+.LP
+.BR fileseek
+is used to move the file position pointer within a file.
+.I file_descriptor
+is the pointer to the file (as returned by
+.I openfile).
+.I offset
+is the number of bytes to move the file position pointer within the file.  This number
+can be positive or negative.  A positive
+.I offset
+moves the file position pointer toward the end of the file while a negative
+.I offset
+moves the file position pointer toward the beginning of the file.
+.I origin
+is a value that indicates where to seek 
+.I offset
+bytes from.  Possible values are:
+.nf
+	FILE_BEGINNING      0    (SEEK_SET from stdio.h)
+	FILE_CURRENT        1    (SEEK_CUR from stdio.h)
+	FILE_END            2    (SEEK_END from stdio.h)
+.fi
+.LP
+.BR fileseek
+can return one of two possible return values:
+.nf
+	FILESEEKERROR       -1
+	FILESEEKOK           0
+.fi
+.I FILESEEKERROR
+is returned if there was some error during the
+.BR fileseek
+call.
+.I FILESEEKOK
+is returned if the seek was successful.
+.LP
+.BR NOTE:
+.I FILESEEKOK
+is returned if end of file, or beginning of file is encountered before 
+.I offset
+number of bytes is moved.  If this case, the file position pointer is
+at either the end of file, of beginning of file.
+.LP
+Using 
+.BR fileseek
+you cannot move the file position pointer past the end of file or before the
+beginning of file.
+.LP
+To move the file position pointer to the beginning of the file use:
+.nf
+.RS
+CALL fileseek(file_descriptor, 0, FILE_BEGINNING) RETURNING ret_code
+.RE
+.fi
+To move the file position pointer to the end of the file use:
+.nf
+.RS
+CALL fileseek(file_descriptor, 0, FILE_END) RETURNING ret_code
+.RE
+.fi
+.LP
+.SH renamefile(charstr orig_file_name, charstr new_file_name) RETURNING int error_num
+.LP
+.BR renamefile
+is used to change the name of the file indicated by
+.I orig_file_name
+to that indicated in
+.I new_file_name.
+.LP
+.BR renamefile
+can only rename files within the same UNIX file system.
+.LP
+.BR renamefile
+can return one of the two following values in
+.I error_num:
+.nf
+	RENAMEFILEERROR    -1
+	RENAMEFILEOK        0
+.fi
+.I RENAMEFILEERROR
+indicated that an error occured within the 
+.BR renamefile
+call.
+.I RENAMEFILEOK
+indicates that the file has been renamed successfully.
+.LP
+.SH filetell(int file_descriptor) RETURNING long offset
+.LP
+.BR filetell
+is used to return the byte 
+.I offset 
+of the file position pointer for the file indicated by
+.I file_descriptor.
+If an error occurs then
+.I FILETELLERROR ( -1 )
+is returned.  If successful then 
+.I offset
+of the file position pointer is returned.
+.LP
+.SH copyfile(charstr source_file, charstr destination_file) RETURNING int error_num
+.LP
+.BR copyfile
+is not yet implemented.
+.BR copyfile
+will copy the contents of the file indicated by
+.I source_file
+to the file indicated by
+.I desination_file.
+.LP
+.SH getprocid() RETURNING int pid
+.LP
+.BR getprocid
+is used to obtain the process ID of the current process.  This value is
+returned in
+.I pid.
+No known error codes can be encountered.
+.LP
+.SH getpprocid() RETURNING int ppid
+.LP
+.BR geptprocid
+is used to obtain the process ID of the parent process of the current process.  This value is
+returned in
+.I ppid.
+No known error codes can be encountered.
+.LP
+.SH NOTES
+.LP
+To make use of the "text" version (as opposed to the numeric equivalents) of the options
+and error codes in your 4GL program you must do the following:
+.LP
+Copy the files
+.I global_defs.4gl
+and
+.I file_io_setup.4gl
+to your source area.  In any .4gl file you use one of these "text" equivalents you
+must do one of two things:
+.RS
+Copy the contents of global_defs.4gl into the top portion of the file.
+.RS
+OR
+.RE
+Include the following lines at the top of the file:
+.nf
+include(global_defs.4gl)
+.fi
+and pre-process the file with the 
+.B m4(1)
+macro processor.
+.nf
+
+.fi
+.RE
+You must include the contents of the file_io_setup.4gl file
+in ONE of your .4gl file(s).
+.RS
+OR
+.RE
+Use the
+.B m4
+macro processor like above.
+.RS
+OR
+.RE
+.BR fglpc 
+.I file_io_setup.4gl 
+(producing file_io_setup.4go) and "link" it in to your .4gi via 
+.BR cat
+.LP 
+Also, you must call the function
+.I file_io_initialize
+with a line like:
+.RS
+CALL file_io_initialize()
+.RE
+before you use any of these "text" equivalents.
+.LP
+.SH EXAMPLES
+Here is some sample code that illustrates the use of some of the file I/O
+routines:
+.RS
+.nf
+DATABASE miker
+
+# m4 include
+include(global_defs.4gl)
+
+MAIN
+	DEFINE ret_code INTEGER
+	DEFINE char_read CHAR
+	DEFINE fd INTEGER
+
+	CALL file_io_initialize()
+
+	#
+	# Open a file
+	#
+	CALL openfile("a_test_file", OPENNOMATTERWHAT) RETURNING ret_code
+	IF ret_code != OPENERROR THEN
+		LET fd = ret_code
+		DISPLAY "openfile OK"
+	ELSE
+		DISPLAY "ERROR: openfile failed."
+		EXIT PROGRAM
+	END IF
+
+	#
+	#  Write some chars
+	#
+	CALL writechar(fd, "A") RETURNING ret_code
+	IF ret_code = WRITEOK THEN
+		DISPLAY "Wrote 'A' OK."
+	ELSE
+		DISPLAY "ERROR: Error writing 'A'."
+		EXIT PROGRAM
+	END IF
+
+	CALL writechar(fd, "B") RETURNING ret_code
+	IF ret_code = WRITEOK THEN
+		DISPLAY "Wrote 'B' OK."
+	ELSE
+		DISPLAY "ERROR: Error writing 'B'."
+		EXIT PROGRAM
+	END IF
+
+	CALL writechar(fd, "C") RETURNING ret_code
+	IF ret_code = WRITEOK THEN
+		DISPLAY "Wrote 'C' OK."
+	ELSE
+		DISPLAY "ERROR: Error writing 'C'."
+		EXIT PROGRAM
+	END IF
+
+	#
+	#  Close file
+	#
+	CALL closefile(fd) RETURNING ret_code
+	IF ret_code != CLOSEOK THEN
+		DISPLAY "ERROR: Error in fileclose."
+		EXIT PROGRAM
+	END IF
+
+	#
+	#  Re-open file to test append ability
+	#
+	CALL openfile("a_test_file", OPENAPPEND) RETURNING ret_code
+	IF ret_code != OPENERROR THEN
+		LET fd = ret_code
+		DISPLAY "Open for append OK."
+	ELSE
+		DISPLAY "ERROR: Cannot open for append."
+		EXIT PROGRAM
+	END IF
+
+	#
+	#  Write some more
+	#
+	CALL writechar(fd, "D") RETURNING ret_code
+	IF ret_code = WRITEOK THEN
+		DISPLAY "Wrote 'D' OK."
+	ELSE
+		DISPLAY "ERROR: Error writing 'D'."
+		EXIT PROGRAM
+	END IF
+
+	#
+	#  File seek to Beginning
+	#
+	CALL fileseek(fd, 0, FILE_BEGINNING) RETURNING ret_code
+	IF ret_code != FILESEEKOK THEN
+		DISPLAY "ERROR: Cannot seek to BOF."
+		EXIT PROGRAM
+	END IF
+
+	#
+	#  Read and display until error or enf of file
+	#
+	CALL readchar(fd) RETURNING ret_code, char_read
+	IF ret_code != READOK THEN
+		DISPLAY "ERROR:  Cannot readchar."
+		EXIT PROGRAM
+	END IF
+
+	WHILE ret_code = READOK
+		DISPLAY "We read the following char: ", char_read
+		CALL readchar(fd) RETURNING ret_code, char_read
+	END WHILE
+
+	IF ret_code = READEOF THEN
+		DISPLAY "Reached EOF"
+	ELSE
+		DISPLAY "ERROR:  Error in readchar."
+		EXIT PROGRAM
+	END IF
+
+	CALL closefile(fd) RETURNING ret_code
+END MAIN
+
+# m4 include
+include(file_io_setup.4gl)
+.fi
+.RE
+.LP
+The above program was compiled via the following:
+.RS
+.nf
+m4 t.4gl > t.m4.4gl
+fglpc t.m4.4gl
+cat t.m4.4go > t.4gi
+.fi
+.RE
+.SH BUGS
+.LP
+.BR purgefile
+has some problems.  It's best not to use this routine.
+.LP
+.BR copyfile
+is not yet implemented.
+.SH SOURCE
+$SRC/custom_runner

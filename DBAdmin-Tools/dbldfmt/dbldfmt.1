@@ -1,0 +1,178 @@
+.\" @(#)$Id: dbldfmt.1,v 3.3 1997/09/03 20:43:28 johnl Exp $
+'\" @(#)Manual page: Application -- Part of application
+.ds fC "Version: $Revision: 3.3 $ ($Date: 1997/09/03 20:43:28 $)
+.TH DBLDFMT 1S "JLSS UNIX Tools"
+.SH NAME
+dbldfmt \(em convert fixed format LOAD file to delimited format
+.SH SYNOPSIS
+\fBdbldfmt\fP [-P p][-D d] -l len \e
+.br
+    [ -c literal | -d lo-hi.dp | -r lo-hi[,...] | \e
+.br
+    -f [c=const,r=lo-hi,d=lo-hi.dp,l=lo-hi,u=lo-hi,...] \e
+.br
+    -t [r=lo-hi,i='in format',o='out format',...]] \e
+.br
+      ... [file ...]
+.SH DESCRIPTION
+\fBdbldfmt\fP converts a file with fixed length records separated by
+newlines into the delimited format used by the Informix LOAD statement
+and the \fBdbload\fP and dbimport commands.
+.P
+The `\*c-l\*d' option is used to specify the line length (excluding the newline
+character) and is mandatory.
+If any of the input lines turns out to have a different length from this,
+the program stops immediately.
+.P
+The `\*c-f\*d', `\*c-r\*d', `\*c-c\*d', `\*c-d\*d' and `\*c-t\*d' can occur
+multiple times on the command line, and each occurrence generates a field
+in the output.
+.P
+The `\*c-c\*d' option specifies the text for a constant field, which can be
+useful to specify missing information.
+.P
+A range of columns is a value such as 13, or a column range such as 13-16,
+or a combination of values and column ranges separated by commas, or a
+combination of values separated by literals.
+Ranges such as -16 are interpreted as 1-16, and ranges such as 17- are
+interpreted as 16-len.
+.P
+The `\*c-d\*d' option allows you to specify a range of columns which form
+the number, and it implicitly inserts a decimal point at the position
+specified by `\*c.dp\*d'.
+There is no default value for `\*c.dp\*d'; if you do not specify
+`\*c.dp\*d' then no decimal point will be placed in the output.
+.P
+The `\*c-r\*d' option is used to specify one or more ranges of columns to
+be treated as a single field.
+It allows more or less arbitrary literal strings to be used as separators
+for the ranges, but you cannot embed literal digits or dashes between
+ranges, and you must have a valid range as the first part of the option
+argument.
+If you want something more complex, you have to use the more general
+`\*c-f\*d' option.
+Thus `\*c-r\ 10-11/8-9/12-15\*d' specifies that columns 10 and 11 are to be
+output, followed by a slash, columns 8 and 9, another slash, and finally
+column 12 to 15.
+This effectively converts a date written in American format with no
+punctuation into British format with slashes separating the day, month and
+year.
+.P
+The `\*c-f\*d' option is the most general and allows you to concatenate
+ranges, decimals and constants into a single, composite output field.
+Note that with the `\*c-f\*d' option, the suboptions are interpreted by
+getsubopt(3).
+Because \fBdbldfmt\fP uses sub-options, if you need a compound range
+equivalent to `\*c-r\ 10-15,18-20\*d', you have to use two range
+sub-options: `\*c-f\ r=10-15,r=18-20\*d'.
+Since a comma always marks the end of a suboption, you cannot embed them
+directly in the option string for a `\*c-f\*d' field; use octal escape
+sequences instead (the ASCII octal value for a comma is \e054).
+An octal escape consists of a backslash followed by an arbitrary length
+octal number (though values too large for an unsigned character generate an
+error).
+Octal escapes can be used for any character, though they are not strictly
+necessary except for comma.
+You must escape a singleton backslash too; any character which is not an
+octal digit that occurs immediately after a backslash is treated verbatim,
+(but note that the interpretation of commas occurs before examining the
+string for backslashes, so you still cannot escape a comma).
+Escape sequences are also interpreted by the `\*c-c\*d' option.
+.P
+The suboptions `\*cr=\*d', `\*cl=\*d' and `\*cu=\*d' are similar.
+The range on the right-hand side specifes the input range.
+The difference is that `\*cr=\*d' copies the data unchanged, but
+`\*cl=\*d' converts the data to lower case and `\*du=\*d' converts the
+data to upper case.
+If you need to put an initial capital on a field in columns 1-10,
+you can do so using the notation `\*c-f\ u=1,r=2-10\*d'.
+The `\*cd=\*d' suboption is treated like the value for a `\*c-d\*d' option.
+The `\*cc=\*d' suboption is treated like the value for a `\*c-c\*d' option.
+.P
+The `\*c-t\*d' option allows you to apply date conversions to the data.
+It takes 3 suboptions, of which only the `\*cr=\*d' option is mandatory.
+The `\*cr=\*d' suboption specifies the range of columns in which the input
+data appears, just as in the `\*c-f\*d' option.
+The `\*ci=\*d' suboption specifies the format of the input in terms which
+will be understood by the X/Open function, strptime(3).
+The `\*co=\*d' suboption specifies the format of the output in terms which
+will be understood by the ANSI C function, strftime(3).
+If the input format is not specified, the input is assumed to be in the
+format dictated by ISO 8601:1988, which is familiar to you as the format
+for a DATETIME YEAR TO SECOND value: `\*c%Y-%m-%d\ %H:%M:%S\*d'.
+Similarly, if the output format is not specified, the output is printed in
+the same format.
+Therefore, in practice, you will always specify at least one of the two
+formats as otherwise you are using an expensive way of copying the input
+data to the output, but \fBdbldfmt\fP does not stop you from doing that.
+If you try to print data which is not specified in the input format, the
+result is indeterminate.
+.P
+The `\*c-P\*d' option allows you to specify a single character which will
+be used as the decimal point in all `\*c-d\*d' fields.
+The `\*c-D\*d' option allows you to override the default delimiter which is
+specified by $DBDELIMITER and defaults to `\*c|\*d'.
+.P
+If no input file is specified, the standard input is processed.
+If a file name argument `\*c-\*d' is specified, that too is treated as
+standard input.
+.SH EXAMPLES
+.eS
+dbldfmt -P',' -D'*' -l 100 -d 1-10.3 -r11-24 \e
+    -r 22-24,26-37 -c widget -r 80-83/84-85/86-87 \e
+    -f r=40-50,c='\e'\e''",-',r=60-70 /some/file/or/other
+.eE
+The output data will have fields delimited by '*'; ',' will be used as the
+decimal point (presumably DBMONEY="DM," or something similar); the lines
+are 100 chars long excluding the newline; the first ten characters are a
+decimal number with implicit decimal point between characters 7 and 8;
+characters 11-24 form the next field; characters 22-24 followed by
+characters 26-37 (22-37 omitting 25) form the next field; the next field is
+a constant string 'widget'; the next field is columns 80-87 with slashes in
+the output between the designated columns; and the last field is columns
+40-50 followed by back-slash, single-quote, double-quote, comma, dash and
+columns 60-70 (tested with Korn Shell -- that sequence of quotes is
+contorted enough that it might make a difference).
+.P
+Note that the data in a decimal field is not validated for all digits.
+There is no built-in limit on the size of the lines or on the number of
+fields, nor on the number of components in a field.
+Fixed format files exclude blobs by definition!
+Fixed format files also exclude embedded newlines in (long) character
+fields.
+.SH "BUILDING DBLDFMT"
+If you have an ANSI C compiler, you should be able to run just:
+.eS
+make -f dbldfmt.mk
+.eE
+If you don't have an ANSI C compiler, it is time to get one.
+In case of doubt, get the GNU C Compiler, GCC, version 2.7 or later.
+Other configuration options will need to be dug out of the headers as
+necessary, but you are unlikely to run into any problems with a reasonably
+modern C compiler.
+The code uses ANSI C functions, plus getopt(3C) which is available in
+the public domain, and strptime(3) which is defined in the X/Open standard
+Single Unix Specification, Version 2 (aka UNIX 98), and earlier editions.
+.SH "SEE ALSO"
+/usr/pub/ascii for the octal values for ASCII characters.
+.SH DIAGNOSTICS
+Should be self-explanatory.
+.SH VERSION
+This manual page is for DBLDFMT version 3.x.
+.SH BUGS
+Note that the meaning of the `\*c-f' option has changed significantly between
+version 1.x (the previously released version) and version 3.x.
+The new `\*c-r' option is similar to the old `\*c-f' option, but it does much
+less complex processing on the non-range characters in between the ranges,
+and it is formally defined that you must have a range as the first
+component of the argument.
+The new `\*c-f' option with sub-options is much more controllable.
+Note that the old syntax will generate errors with the new version.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+Original: 10th July 1995
+.br
+Updated: 3rd September 1997

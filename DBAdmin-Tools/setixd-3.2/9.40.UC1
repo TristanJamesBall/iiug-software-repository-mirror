@@ -1,0 +1,12 @@
+:	"@(#)$Id: 9.40.UC1,v 1.1 2003/07/02 23:29:27 jleffler Exp $"
+#
+#   Set Informix environment for IDS 9.40.UC1
+
+# Preserve original argument list
+oldargs=`escape "$@"`
+
+. setixd -v 9 -S anubis_23 /usr/informix/9.40.UC1
+
+# Reset old argument list
+set -- $oldargs
+unset oldargs

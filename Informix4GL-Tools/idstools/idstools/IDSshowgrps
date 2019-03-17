@@ -1,0 +1,151 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSshowgrps
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:02 $
+#     $Locker:  $
+#        $Log: IDSshowgrps,v $
+#        Revision 1.1  2000/06/24 16:43:02  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+AWK=nawk
+# BUFF_SIZE=`onstat -b | grep "buffer size" | awk ' { print $8 } ' `
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+INX_SQL=dbaccess
+WORK=/tmp
+GROUP_FILE=/etc/group
+GRP_DATA=$WORK/${LOGNAME}.grp.dat
+USR_DATA=$WORK/${LOGNAME}.usr.dat
+NEW_DATA=$WORK/${LOGNAME}.new.dat
+>${GRP_DATA}
+>${USR_DATA}
+>${NEW_DATA}
+################################################################################
+bld_usr_data()
+{
+# "USR ID" "USR NO" "GROUP" "NAME" 
+cat /etc/passwd |sort| $AWK '  BEGIN  { FS = ":";  } { printf("%s|%s|%s|%s|\n",$1,$3,$4,$5) } ' > ${USR_DATA}
+}
+################################################################################
+mrg_usr_data()
+{
+usr_count=`awk ' END { print NR } ' ${USR_DATA}`
+nawk -F"|" ' BEGIN { usr_file="'${USR_DATA}'" ; new_data="'${NEW_DATA}'" ; usr_count='${usr_count}'
+                  usr="";
+                  grp="";
+                  grp_line="";
+                  usr_line="";
+                  i=0 ;
+                  grp_cnt=0 ;
+                  usr_cnt=0 ;
+                  }
+{
+   grp_line=$0
+   grp=$1
+   usr=$3
+   lset=0
+   grp_cnt = split ( grp_line, grp_arr, "|" )
+   while ( lset < usr_count )
+         {
+         usr_line=""
+         getline usr_line < "'${USR_DATA}'"
+         usr_cnt = split ( usr_line, usr_arr, "|" )
+         # for ( i = 0 ; i <= usr_cnt ; i++ )
+             # {
+             # { printf ( "%s\n", usr_arr[i] ) }
+             { if ( usr_arr[1] == grp_arr[3] )
+                  {
+                  { printf ( "%s%s|%s|%s|%s|%d|\n", grp_line, usr_arr[1], usr_arr[2], usr_arr[3], usr_arr[4] , i ) >> new_data }
+                  }
+             }
+             # }
+         lset++
+         }
+  { close ( "'${USR_DATA}'"  ) }
+}
+END	{
+        { close ( "'${USR_DATA}'"  ) }
+	}
+' ${GRP_DATA}  
+# ' ${GRP_DATA}  > ${NEW_DATA}
+# cp ${NEW_DATA} ${GRP_DATA}
+}
+################################################################################
+bld_grp_data()
+{
+$AWK -F":" '{ {  printf ("%s|%s|%s|\n", $1,$3, $4  ) } } ' $GROUP_FILE | sort | $AWK -F"|" ' BEGIN { i = 0; j = 0 ; k = 0 ; group = "" }
+{
+   group = $1
+   arr_cnt = split( $3, tok_arr , "," )
+
+   { for ( i = 0; i <= arr_cnt; ++i )
+        {
+        { printf("%s|%s|%s|\n",  group,$2, tok_arr[i] )  }
+        }
+   }
+}
+'  | sort  > $GRP_DATA
+}
+################################################################################
+
+rpt_grp_data()
+{
+$AWK -F"|" ' BEGIN { last_grp="O"; last_per="O";
+         system ( "echo \"GROUPS      `uname -n`          `date`  \" " )  
+		       } 
+{
+ {
+   if ( last_grp !~ $1 )
+      {
+	{ printf("\n%-20s %-20s %-8s %8s %8s %-20s\n", "Group", "Group id", "UNIX ID", "UNIX NO", "Home Grp", "Description" ) }
+	{ printf("%-20s %-20s \n", $1, $2 ) }
+      }
+ } 
+ { printf ("%-42s%-8s %8s %8s %-20s\n", " ", $4, $5, $6, $7 ) }
+ last_grp=$1
+}
+'   $NEW_DATA 
+}
+################################################################################
+bld_grp_data
+bld_usr_data
+mrg_usr_data
+rpt_grp_data
+

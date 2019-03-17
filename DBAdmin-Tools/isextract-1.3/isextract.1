@@ -1,0 +1,82 @@
+.\" @(#)$Id: isextract.1,v 1.2 2000/05/30 19:07:16 jleffler Exp $
+.\" @(#)Manual page: ISEXTRACT -- UNLOAD C-ISAM Data Files
+.ds fC "Version: $Revision: 1.2 $ ($Date: 2000/05/30 19:07:16 $)
+.TH ISEXTRACT 1S "JLSS UNIX Tools"
+.SH NAME
+isextract \(em unload C-ISAM data files
+.SH SYNOPSIS
+\fBisextract\fP -l reclen [-i file][-o file][-f file | -t type=lo[-hi] ...] \\
+	[-D delim][-E escape][-A datefmt][-dvV]
+.SH DESCRIPTION
+Use isextract to unload data directly from a C-ISAM data file if
+you know the layout of the records.
+The record length must be specified with the -l option.
+The input file can be specified explicitly with the -i option or
+the files listed on the command line will all be processed (or
+standard input if there are no files listed).
+The output file can be specified explicitly with the -o option or
+the output will be written standard output.
+.P
+You can specify the required date format using the letter
+sequences dd, ddd, mm, mmm, yy, yyyy and any other punctuation
+characters as desired.
+The default format is ISO 8601, that is, yyyy-mm-dd, and override
+it with the -A option on the command line.
+This program does not recognize DBDATE.
+The output format is variable length fields with a delimiter
+after each field.
+The default delimiter is |, overridden by DBDELIMITER in the
+environment and by the command line option -D.
+The default escape character for appearances of the delimiter (or
+a newline or the escape character) in the output data is
+backslash, overridden by DBESCAPE in the environment and by the
+command line option -E.
+The -d option prints deleted records.
+The -V option prints version information and exits without any
+further processing.
+The -v option prints slightly more verbose information about what
+it is up to.
+.P
+The remaining options are -t and -f.
+The -t option is repeated once for each field in the output file.
+It specifies the type and location of the input data in the
+C-ISAM file record (eg -t 'char=13-32' for a 2-character string
+starting at offset 13).
+The list of available types is:
+
+    char
+    uint1
+    uint2
+    uint4
+    uint8
+    sint1
+    sint2
+    sint4
+    sint8
+    float
+    double
+    date
+    decimal
+
+The char and decimal fields require both a starting offset
+(counting from 0) and an end offset.
+The other types have a fixed size.
+.P
+The -f option specifies a file which contains lines like the
+value for a -t option.
+The file can also contain blank lines and comments (starting at a
+'#' sign.
+The equals sign is actually optional and is allowed both in the
+file and on the command line.
+The advantage of the equals sign on the command line is that you
+don't have to remember to quote the argument.
+.SH DIAGNOSTICS
+Should be self-explanatory.
+.SH BUGS
+Not guaranteed fully configurable for systems with no 8-byte integer support.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+30th May 2000

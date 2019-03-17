@@ -1,0 +1,192 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSshowcfg
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:00 $
+#     $Locker:  $
+#        $Log: IDSshowcfg,v $
+#        Revision 1.1  2000/06/24 16:43:00  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+get_data_unsorted()
+{
+dbaccess sysmaster 2>/dev/null <<+
+unload to "$DATA_FILE"
+select "$HOST_NAME", 
+  "$INFORMIXSERVER", 
+        "$ONCONFIG",
+     "$INFORMIXDIR", 
+	syscfgtab.cf_id              ,
+	syscfgtab.cf_name            ,
+	syscfgtab.cf_flags           ,
+	syscfgtab.cf_original        ,
+	syscfgtab.cf_effective       ,
+	syscfgtab.cf_default          
+  from syscfgtab
+  order by cf_id
++
+}
+################################################################################
+get_data_sorted()
+{
+dbaccess sysmaster 2>/dev/null <<+
+unload to "$DATA_FILE"
+select "$HOST_NAME", 
+  "$INFORMIXSERVER", 
+        "$ONCONFIG",
+     "$INFORMIXDIR", 
+	syscfgtab.cf_id              ,
+	syscfgtab.cf_name            ,
+	syscfgtab.cf_flags           ,
+	syscfgtab.cf_original        ,
+	syscfgtab.cf_effective       ,
+	syscfgtab.cf_default          
+  from syscfgtab
+ order by cf_name
++
+}
+################################################################################
+prt_data()
+{
+
+awk -F"|" '
+BEGIN {
+            host="";
+      ifmxserver="";
+        onconfig="";
+         ifmxdir="";
+	       cf_id="";
+	     cf_name="";
+	    cf_flags="";
+	 cf_original="";
+	cf_effective="";
+	  cf_default="";   
+       last_host="";
+ last_ifmxserver="";
+   last_onconfig="";
+    last_ifmxdir="";
+     detail_flag="'$DETAIL_FLAG'" ;
+{ if ( detail_flag == 1 )
+     {
+     { printf("%3s %20s %5s %20s %20s %20s\n", "ID", "NAME", "FLAGS", "ORIGINAL", "EFFECTIVE", "DEFAULT" ) }
+     }
+  else
+     {
+     { printf("%3s %20s %5s %-s\n", "ID", "NAME", "FLAGS", "ORIGINAL"  ) }
+     }
+}
+      }
+{
+            host=$1;
+      ifmxserver=$2;
+        onconfig=$3;
+         ifmxdir=$4;
+	       cf_id=$5;
+	     cf_name=$6;
+	    cf_flags=$7;
+	 cf_original=$8;
+	cf_effective=$9;
+	  cf_default=$10;   
+
+{ if ( last_host != $1 )
+     {
+     { printf("%s %s %s %s\n", host, ifmxserver, onconfig, ifmxdir ) }
+     }
+}
+{ if ( ( last_ifmxserver != $2 ) && ( NR > 1 )  )
+     {
+     { printf("%s %s %s %s\n", " ", ifmxserver, " ", " " ) }
+     }
+}
+{ if ( ( last_onconfig != $3 ) && ( NR > 1 )  )
+     {
+     { printf("%s %s %s %s\n", " ", " ", onconfig, " " ) }
+     }
+}
+{ if ( ( last_ifmxdir != $4 ) && ( NR > 1 )  )
+     {
+     { printf("%s %s %s %s\n", " ", " ", " ", ifmxdir ) }
+     }
+}
+
+{ if ( detail_flag == 1 )
+     {
+     { printf("%3s %20s %5d %20s %20s %20s\n", cf_id, cf_name, cf_flags, cf_original, cf_effective, cf_default ) }
+     }
+  else
+     {
+     { printf("%3s %20s %5d %-s\n", cf_id, cf_name, cf_flags, cf_original  ) }
+     }
+}
+last_host=$1;
+last_ifmxserver=$2;
+last_onconfig=$3;
+last_ifmxdir=$4;
+} 
+' $DATA_FILE
+
+}
+################################################################################
+disp_usage()
+{
+echo "
+Usage: $0  [U|S]  [1]
+
+	U = Unsorted
+	S = Sort on variable name
+
+	1 = Show all fields of data
+	    Nothing means only show variable and current value
+"
+}
+################################################################################
+HOST_NAME=`hostname`
+DATA_FILE=${HOST_NAME}.${INFORMIXSERVER}.syscfgtab.dat
+SORT_FLAG=$1
+DETAIL_FLAG=$2
+case $SORT_FLAG in
+u|U) get_data_unsorted
+     prt_data
+	;;
+s|S) get_data_sorted
+     prt_data
+	;;
+*) disp_usage
+	;;
+esac
+

@@ -1,0 +1,19 @@
+[ $# -ne 1 ] && echo "Usage: $0 program-name without extension" && exit 1
+
+#export CLIB="fgiusr.c wfdbload.c 4glaccess.c"
+export CLIB="fgiusr.c 4glaccess.c"
+export LIB4GL="lib_std.4gl lib_usr.4gl lib_disp.4gl lib_dwh.4gl"
+export OBJ4GL="     lib_std.4go      lib_usr.4go      lib_disp.4go      lib_dwh.4go"
+
+echo "\nCompile rapid development system runners with linked c functions."
+#c4gl -c $CLIB
+#cfgldb $CLIB -o $BIN/c4gldb
+#cfglgo $CLIB -o $BIN/c4glgo
+
+echo "\nCompile RDS Pcode version for debugging and/or using the Pcode runner."
+fglpc $1.4gl $LIB4GL
+cat $1.4go $OBJ4GL > $1.4gi
+rm *.4go
+
+echo "\nCompile machine-code version with c functions."
+c4gl -o $1.4ge $1.4gl $CLIB $LIB4GL

@@ -1,0 +1,40 @@
+#!/usr/bin/perl -w
+# Improved version of Fourgen's itags function
+# By Douglas Wilson
+#
+# Create tags file from '.4gl' files in current directory
+# This program, unlike litags, should also be applicable to
+# non-Fourgen generated modules.
+#
+# Warning: like the Fourgen version, this still does not behave
+# correctly for functions which are commented out with curly braces
+# on the line before the function definition, e.g.
+# {
+# function myfunc ()
+# end function
+# }
+# You especially get into trouble when you comment out as above and
+# then move the function to a library directory.
+# You must beware of those cases and comment out functions (at least
+# the 'function' line) explicitly with '#' or '--' or some comment prefix.
+#
+# See vi documentation on jumping to the source of a function while
+# editing a program in vi via a tags file. (Put cursor on first character
+# of function name and hit ctrl-[).
+
+opendir(DIR,".") or die "Can't read current directory\n";
+@ARGV = grep { -f and /\.4gl$/ } readdir(DIR);
+closedir(DIR);
+
+die "No .4gl files in current directory\n" unless @ARGV;
+while (<>) {
+ if ( /^\s*function\s+(\w+)\s*\(/i ) {
+  $tags{$1}="$1\t$ARGV\t/^$&\n" unless exists $tags{$1};
+ }
+}
+
+open(TAGFILE, ">tags") or die "Can't open file tags: $!";
+for (sort keys %tags) {
+ print TAGFILE $tags{$_};
+}
+close TAGFILE;

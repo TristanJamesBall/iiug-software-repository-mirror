@@ -1,0 +1,72 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+
+<h3><font color="#0000CC">About ON-Bar Backup Functionality </h3></font>
+<p> 
+In the <font color="0000CC"> ON-Bar Backup</font>
+ page you can start a backup of the entire
+database server or of only logical logs or storage spaces.
+ </p>
+
+<p> <b> Back Up Server </b> <br>
+To back up the entire database server at
+level 0, 1, or 2, select the level in the list box in 
+the <font color="0000CC"> Back Up Server </font> section 
+and click <font color="0000CC"> Back Up Server</font>.<br>
+The <font color="0000CC"> Back Up Server</font> button executes
+ the <font color="0000CC"> onbar -b </font>  command to back up the
+database server at
+the level you specify in the list box.
+<!--
+<p> For IDS with AD and XP 
+Options database servers, you can enter a name for 
+this onbar backup session. For EDS database servers, to verify the backup as it occurs,
+check the <font color="0000CC"> Verify</FONT> checkbox. Verifying
+a backup as you back up the database server adds approximately
+50% to the backup time. For example if a backup usually takes
+an hour, with verify turned on it takes about an hour and a half.
+</p>
+-->
+<p><b>Back Up Logical Logs </b><br>
+To back up logical logs only, click the <font color="0000CC"> Back Up Logical Logs</font> button to execute the 
+<font color="0000CC"> onbar -b -l </font> command.
+</P>
+<p> For Informix
+Dynamic Server with AD and XP Options and EDS database servers, you can 
+ enter 
+information in the <font color="0000CC"> Back Up Logical Logs</font> section 
+of the <font color="0000CC"> Backup</font> page to
+specify the logs to back up.
+To avoid entering a long list of logstream IDs each time you back
+up logical logs, check
+the <font color="0000CC"> File</font> checkbox and provide the name
+of a text file that lists the logstream IDS, one on each line.</p>
+
+<p><b>Back Up Storage Spaces</b><br>
+To back up storage spaces only, 
+and click the <font color="0000CC"> Back Up Storage Spaces</font> button
+to execute the <font color="0000CC"> onbar -b </font>  command.</p>
+<p> For 
+IDS with AD and XP Options and EDS  database servers, you can enter
+information in the <font color="0000CC"> Back Up Storage Spaces</font> section
+to specify the storage spaces to back up.
+To avoid entering a long list of storage spaces
+ each time you back them up, check
+the <font color="0000CC"> File</font> checkbox and provide the name
+of a text file that lists the storage spaces, one on each line. You can also enter 
+a dbslice name to
+back up all dbspaces contained in the dbslice.
+</p>
+<p><b>Fake Backup</b><br>
+Performs a simulated backup.</p>
+Use simulated backups to
+change database logging modes, to allow the user to use new
+logs, chunks, or mirrors without performing a backup, or in
+special situations when you  judge that a
+backup is not needed. No backup actually occurs, so no
+restore is possible from a simulated backup. Informix recommends
+that you use simulated backups sparingly, if at all.
+</p>
+</TD></TR></TABLE>

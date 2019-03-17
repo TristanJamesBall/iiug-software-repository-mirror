@@ -1,0 +1,243 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSdrop_dbs
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:45 $
+#     $Locker:  $
+#        $Log: IDSdrop_dbs,v $
+#        Revision 1.1  2000/06/24 16:42:45  inxutil
+#        Initial revision
+#
+#
+################################################################################
+#
+# PROGRAM: Mk_dropdbs
+#
+#  AUTHOR: Tim Schaefer
+#
+# CREATED: Mon Feb 21 15:19:22 EDT 1997
+#
+#   USAGE: Mk_dropdbs 1-or-2 [ > output-file ]
+#
+#          where
+#
+#          1 - order onspaces statements by disk
+#          2 - order onspaces statements by dbspace
+#
+#   NOTES: First set your $INFORMIXDIR, $INFORMIXSERVER, $ONCONFIG
+#          Then run this program.
+#
+################################################################################
+# BUFF_SIZE=`onstat -b | grep "buffer size" | awk ' { print $8 } ' `
+AWK=awk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+################################################################################
+page_size=`onstat -b  | grep "buffer size" | awk ' { print $8 } '`
+################################################################################
+
+gen_spaces()
+{
+${AWK} -F"|" ' BEGIN { run_flag='$RUN_FLAG' ; 
+		  page_size='$page_size' ;
+                  fname="" ; chknum="" ; dbsnum="" ; name="" ; chksize="" ; 
+                  offset="" ; nfree="" ; last_name="O";
+		  temp_flag=""; dbs_flag=""; mirror_flag="";
+     		  mirror_offset = ""; last_file=""; last_db="" ;
+                  }
+{
+dbsnum=$1
+name=$2
+chknum=$3
+fname=$4
+chksize=$5*page_size
+act_chk_size=chksize/1000
+offset=$6
+nfree=$7
+
+{ if ( $8 == 1 )
+     {
+     mirror_flag = "-m"
+     mirror_path = $11
+     mirror_offset = $12
+     }
+}
+{ if ( $8 == 0 )
+     {
+     mirror_flag = ""
+     mirror_path = ""
+     mirror_offset = ""
+     }
+}
+
+{ if ( $9 == 1 )
+     {
+     dbs_flag = "-g"
+     }
+}
+{ if ( $9 == 0 )
+     {
+     dbs_flag = "-d"
+     }
+}
+
+{ if ( $10 == 1 )
+     {
+     temp_flag = "-t"
+     }
+}
+{ if ( $10 == 0 )
+     {
+     temp_flag = ""
+     }
+}
+
+################################################################################
+{ printf("onspaces -d %s\n", name ) } 
+
+last_file=$4
+last_db=$2
+} 
+' $FILE_NAME
+}
+
+################################################################################
+get_sp_data_1()
+{
+dbaccess sysmaster 2>/dev/null <<-+
+unload to $FILE_NAME
+select unique
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chknum, 
+       syschktab.fname, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree ,
+       sysdbspaces.is_mirrored ,
+       sysdbspaces.is_blobspace ,
+       sysdbspaces.is_temp ,
+       syschunks.mfname,
+       syschunks.moffset
+  from syschktab, sysdbspaces, syschunks
+ where sysdbspaces.dbsnum = syschktab.dbsnum
+   and syschunks.dbsnum = syschktab.dbsnum
+   and sysdbspaces.name not matches "rootdbs*"
+ order by syschktab.fname, syschktab.offset, syschktab.chknum, syschktab.dbsnum
++
+
+}
+
+################################################################################
+
+get_sp_data_2()
+{
+dbaccess sysmaster 2>/dev/null <<-+
+unload to $FILE_NAME
+select unique
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chknum, 
+       syschktab.fname, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree ,
+       sysdbspaces.is_mirrored ,
+       sysdbspaces.is_blobspace ,
+       sysdbspaces.is_temp ,
+       syschunks.mfname,
+       syschunks.moffset
+  from syschktab, sysdbspaces, syschunks
+ where sysdbspaces.dbsnum = syschktab.dbsnum
+   and syschunks.dbsnum = syschktab.dbsnum
+   and sysdbspaces.name not matches "rootdbs*"
+ order by syschktab.dbsnum, syschktab.chknum, syschktab.fname , syschktab.offset
++
+
+}
+
+################################################################################
+disp_usage()
+{
+echo "
+    USAGE: Mk_dropdbs 1-or-2 [ > output-file ]
+ 
+           where
+ 
+           1 - order onspaces statements by disk
+           2 - order onspaces statements by dbspace
+"
+ 
+}
+
+################################################################################
+
+disp_header()
+{
+echo "#!/bin/sh "
+echo "################################################################################"
+echo "# `uname -a` "
+echo "# Drop Data Base Spaces        `date` "
+echo "# ONCONFIG: $INFORMIXDIR/etc/$ONCONFIG"
+echo "################################################################################"
+}
+
+################################################################################
+
+AWK=awk
+FILE_NAME=/tmp/Mk_dropdbs.dat
+RUN_FLAG=$1
+
+case $RUN_FLAG in
+1)
+get_sp_data_1
+disp_header
+gen_spaces
+rm -f $FILE_NAME
+;;
+
+2)
+get_sp_data_2
+disp_header
+gen_spaces
+rm -f $FILE_NAME
+;;
+*)
+disp_usage
+;;
+esac
+

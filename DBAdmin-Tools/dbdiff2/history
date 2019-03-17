@@ -1,0 +1,180 @@
+History:
+
+Views added 
+ALTER TABLE syntax corrected 
+Limitation on number of columns in a table removed.  (that is upped from 
+50 to 500).
+
+Online/SE detection made to work (Thank you DAS)
+now handles 50+ SQL code lines correctly (DAS)
+
+Now handles working against one DB at a time in two invocations.
+(use -S1 and -S2 switches) (Thank you Walt)
+
+Now handles SE better.
+
+Messages cleaned to not appear so devastating (Thank you Paul P.)
+global change of 'end' variable to 'end_' - reserved word (Paul)
+Output file name cleaned a bit so it doesn't overflow - still limited to 
+char(64) (Paul)
+
+Added -dbg option to run in debug mode - logs status messages and allows
+user to view on error.
+
+Added Alan Popiel's dialogue window functions to make interaction nicer during
+error routine.
+
+Added debug log and error routine to view latest actions.  Only available after
+an error.
+
+Many thanks also to Jonathan Leffler - who answered my incessantly trivial
+questions - with real answers instead of just "RTFM".
+
+Corrected a syntax error in the CREATE INDEX statement.  
+(Thank you Robert Minter)
+
+Corrected a sometimes syntax error in the ALTER TABLE statement.  
+(Thank you Robert Minter)
+
+Corrected a problem wherein dbdiff2 attempts to (incorrectly) resolve 
+constraints.
+(Thank you Martin Andrews)
+
+Thanks to John Brown for the table specific concept and the code to make 
+it work.
+
+It appears that I did not previously include the form w_log.per which is
+used in error mode for viewing the log.  It is now included.
+
+1.3
+
+Corrected switch so that user permission could be performed w/o also running
+for table permissions.  (thank you masked man (i.e. I dropped the mail you sent
+and so lost your name))
+
+Corrected to handle for DESC indices (negative values in part[n] of sysindexes)
+(Thank you Mike Reetz & Kerry Sainsbury)
+
+Corrected DATETIME/INTERVAL syntax (Parens and end points - Scott Holmes & 
+Masked Man)
+
+Corrected DECIMAL syntax (Kerry Sainsbury & John Brown)
+
+Now handles BEFORE properly in the ALTER TABLE clause 
+			(Kerry Sainsburry & Scott Holmes)
+
+Removed the ALTER INDEX TO NOT CLUSTER.  (Scott Holmes)
+
+Changed spelling of CLUSTERED to CLUSTER >oops<.  (Scott Holmes)
+
+1.4 (Beta)
+
+Corrected syntax of CREATE INDEX statement
+
+Corrected parsing of VARCHAR datatype
+
+clip_strg() now handles 60 char length strings correctly (John Brown)
+
+Kerry adds support for Triggers and Store Procedures (-spl/-trg)
+
+JP adds support for constraints	(-c)
+
+Quiet mode now supported (-q)
+
+Servers conversions can now be pre-entered in a file (-svr filename)
+
+Logging can now be sent to a file (-lg, -lgf)
+
+Since a number of new 'c' code segments have been added, they have all been
+thrown into a single source file called lib_c.c.
+
+------------------------------------
+
+$Log:       dbdiff2.4gl,v $
+Revision 1.2  94/05/30  16:05:31  16:05:31  jparker (Jack Parker)
+now supports systabauth (-a) and sysusers (-u)
+now supports individual or groups of tables (-t table_spec)
+now supports on the fly changing of server names
+Parens added to ALTER statement to support other versions of ISQL
+Added status to db_check routine
+
+Revision 1.3  94/09/01  13:39:25  13:39:25  jparker (Jack Parker)
+Corrected DATETIME/INTERVAL to print proper end points
+Corrected DATETIME/INTERVAL to not include parens
+Now handles DECIMAL(n) and DECIMAL(n,0)
+Now handles DESCending indices.
+Corrected syntax for BEFORE in the ALTER TABLE clause
+
+------------------------------------
+Revision 1.4 (Beta)
+
+Added support for Triggers	(Kerry Sainsbury)
+		  Stored Procedures (Kerry again)
+		  Constraints	(JParker)
+Varchar wouldn't print lengths in the proper sequence - corrected
+Fixed create index syntax
+clip_strg() corrected (John Brown)
+Added a 'quiet' mode.
+Added support for a file of server names.
+adding logging of status messages.
+
+------------------------------------
+1.4 Beta corrections:
+
+s1/s2 switches made to work again (Cathy Kipp)
+
+Typo in incorporating triggers/procedures o_systabs should be o_systables
+	(Kerry)
+
+Triggers and Procedures changed to use fold_and_push() 
+
+column can now be added BEFORE the first existing column  (Kerry)
+
+Not resolved:
+
+Kerry points out that fold_and_push() double spaces output and can
+potentially break a line within quotes.  This means constraints which use
+the CHECK clause may mess up.  Since I just changed triggers and procedures
+to use this routine they have the same potential problem.
+
+	Handled.
+
+CLUSTERing does not first ALTER INDEX xxxx TO NOT CLUSTER an existing
+CLUSTERed index.  (back burnered).
+
+Kerry also provided me with RDS versions of the three 'c' routines and the
+makefile.
+
+	Handled.
+
+This listing split out of the READ.ME file.
+
+Typo line 1033 (John Fowler)
+
+log() changed to logg() (J Fowler)
+
+Makefile dependencies changed to make dialg_lib.o and lib_c.o
+
+Intervals with a precision (e.g. DAY(3) TO DAY) are now handled (jp)
+
+Defaulted Constraints, User permissions and SPLs to ON.
+
+Bug fix - when doing USER and not AUTH would crash - corrected.
+
+SPL creation dropping core.  I've spent about 6 hours on this section and
+can by adding a single line of code drop the core quite easily.  I don't
+fully understand it - but have commented out that line of code.  This means
+that the SPL loses all white space between code lines.
+
+------------------------------------
+
+Future (prioritized):
+
+Permissions (authority tables)	( in process - haven't done columns yet )
+Support for sysdefaults.
+fold_and_push - constrain for quotes.
+non-self-excluded index prob.
+Rebuild table option when column order is hosed.
+Full Support for ANSI mode
+Form driven option
+

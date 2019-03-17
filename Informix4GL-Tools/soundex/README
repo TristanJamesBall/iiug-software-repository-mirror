@@ -1,0 +1,56 @@
+README
+
+This is a collection of files that contain various routines that produce or use
+the Soundex string matching code.  The files and their contents are:
+
+
+  Programs and functions written in C
+
+    soundex1.c      Program to display soundex code for one string.
+
+    soundex2a.c     Function written by Jonathan Leffler.  Has #define's to
+                    create a main() for testing.
+
+    soundex2b.c     A more recent version of the function in soundex2a.c.
+
+    soundex3.c      Program with a copy of the function in soundex2a.c that
+                    displays soundex matches of a word from a list of words.
+
+    soundex4.c      Function callable from Informix-4GL.  Doesn't appear to
+                    zero-pad the last soundex character correctly.
+
+    soundex5.c      Another function callable from C.
+
+    soundex6.c      Function with #define's that control whether standard
+                    soundex code or "airline" soundex code is generated
+
+    soundex.msg     Function posted to informix-list/comp.datbases.informix
+
+
+  Function writen in ESQL/C
+
+    soundex.ec      Function to return soundex code
+
+    mds.globals.h   Header file for soundex.ec
+
+
+  Functions written in Informix-4GL
+ 
+    soundex1.4gl    Function to return soundex code
+ 
+    soundex2.4gl    Function to return soundex code
+
+
+The following people contributed either directly or by referral to these
+files:
+
+    David I. Berg     <dberg@informix.com>
+    Neil Briscoe      <nbriscoe@cix.compulink.co.uk>
+    David Cortesi     <cortesi@informix.com>
+    Luis P. Caamano   <ddssuprs!lpc@uunet.uu.net>
+    John Gorman       <semantic!john@uunet.uu.net>
+    Walt Hultgren     <walt@rmy.emory.edu>
+    Jonathan Leffler  <johnl@informix.com>
+    Poul Pedersen     <pp@q8.dk>
+    Don Simon         <dsimon@informix.com>
+    Naomi Walker      <naomi@anasazi.com>

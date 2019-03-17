@@ -1,0 +1,16 @@
+format_ps.README
+
+
+format_ps.c  Formats the output of ps -el, shows in a tree-like format
+             who started what.  oninit processes are shown as owning shm
+             segments (IDS not XPS).
+
+
+N.B. --- this is 'as is' only
+
+--
+---------------------------------------
+Madison Pruet
+Enterprise Replication Product Development
+IBM Informix Dynamic Server
+Dallas, Texas

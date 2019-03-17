@@ -1,0 +1,37 @@
+{
+    @(#)spi2.4pr	7.1 90/08/23
+    @(#)Built by: FGLBLD Version 6.08 (01/12/1989)
+    @(#)Screen form for SPI on Spi
+}
+
+DATABASE FGLBLD
+
+SCREEN
+{
+                    Screen II
+
+opt_ins            [a]
+afterfield         [b]
+beforefield        [c]
+controlb           [d]
+controlp           [e]
+
+}
+END
+
+TABLES
+spi
+
+ATTRIBUTES
+
+a = spi.opt_ins;
+b = spi.afterfield;
+c = spi.beforefield;
+d = spi.controlb;
+e = spi.controlp;
+
+END
+
+INSTRUCTIONS
+SCREEN RECORD s_spi (spi.*)
+END

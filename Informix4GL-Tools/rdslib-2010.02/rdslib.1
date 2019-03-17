@@ -1,0 +1,76 @@
+'\" @(#)$Id: rdslib.1,v 3.3 2007/04/18 22:52:49 jleffler Exp $
+'\" @(#)Manual page: RDSLIB -- Library tool for I4GL-RDS
+.ds fC "Version: $Revision: 3.3 $ ($Date: 2007/04/18 22:52:49 $)
+.TH RDSLIB 1S "JLSS Informix Tools"
+.SH NAME
+rdslib \(em library tool for I4GL-RDS
+.SH SYNOPSIS
+\fBrdslib\fP [-Vdux] [-D#] archive [...]
+.SH DESCRIPTION
+\fBRdslib\fP is a library tool for use with the Informix-4GL
+Rapid Development System.
+\fBRdslib\fP can be run on an archive, and it creates a file
+\*c__.RDSLIB\*d analogous to the `__.SYMDEF' file created by \fBranlib\fP(1).
+This file contains information about the external objects defined
+by the I4GL-RDS object (`\*c.4go\*d') files in the  archive.
+This program enforces the convention that the library files must have a
+`\*c.4ga\*d' extension.
+.P
+The `\*c-x\*d' option prints out all external names defined in
+the library.
+The `\*c-u\*d' option prints out all names defined or referenced
+in the library.
+The format gives the offset in the archive at which the file
+containing the definition can be found (the value zero is given
+for undefined names), the size of the file containing the
+reference, a three-character set of flags identifying the type of
+name, and the name itself.
+The first character defines the type of object (function, report,
+main, window, statement or cursor), the second is either
+`\*cR\*d' for referenced or `\*c-\*d' for not referenced, and the
+third is either `\*cD\*d' for defined or `\*c-\*d' for not defined.
+.P
+The `\*c-V\*d' option prints the version and does nothing else.
+The `\*c-d\*d' option prints some debug information on standard error
+about what the program is doing.
+The '\*c-D\*d' option is followed by a number and also prints debug
+information on standard error.
+The `\*c-d\*d' option is equivalent to '\*c-D3\*d'.
+The amount of debug information available depends on the compiler options
+used when the program was created.
+.P
+The program does not modify the archive itself; it uses the system
+archive program \fIar\fP(1) to do this.
+The program relies on \fIar\fP understanding the `\*cr\*d', `\*cd\*d'
+and `\*cb\*d' options.
+.SH VERSIONS
+Tested on versions 7.20.UE1 and 7.30.UC1, as well as on earlier versions.
+Note that the p-code for later 7.20.UDx (eg x >= 6) versions is not
+compatible with either the earlier versions or the p-code for 7.20.UE1.
+This is a bug, and is also why 7.20.UE1 was released with p-code 720.
+.SH FILES
+./__.RDSLIB
+.SH "SEE ALSO"
+ar(1),
+ranlib(1),
+rdslink(1S),
+rdsscan(1S)
+.SH DIAGNOSTICS
+It stops if it cannot open any files it needs.
+.SH BUGS
+Two concurrent runs of \fBrdslib\fP in the same directory would
+interfere with each other.
+There is no trivial way to prevent this.
+.SH THANKS
+1998-08-25: Thanks to Julian Bridle <julian@kpgb.q8.co.uk> for the
+enhancements to print the resolution of symbols, etc.
+.P
+2007-04-18: More thanks to Julian Bridle
+<Julian.Bridle@PacePetroleum.com> for some 64-bit fixes and other
+cleanups to the code bade.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+18th April 2007

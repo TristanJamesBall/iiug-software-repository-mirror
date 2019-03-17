@@ -1,0 +1,232 @@
+#!/usr/bin/ksh
+# apsace -  Shell script to replace tbspaces/onspaces by a call to an
+#           awk script - lschunks.awk.
+# Purpose - Add dbspaces and chunks with the proviso that no chunk
+# overlaps a chunk of another OnLine instance.  This is supported by a
+# flat file in the informix home directory.  $INFORMIXDIR if no use
+# here, since different instances may be using different values for
+# this environmant variable.
+#
+# As for the location of the awk script itself - this script assumes it
+# is in the informix home directory as well.  The user should feel free
+# to adjust the script for his environment.
+#
+# Usage - Use this command as you would use tbspaces or onspaces
+# Limitation - This cannot [yet] be used to drop a dbspace.
+#
+#-----------------------------------------------------------------------
+aspacehelp() {
+# Internal shell function to display user help
+
+  echo ""
+  echo Usages to wrap onspaces calls:
+  echo $cm -a spacename -p pathname -o offset -s size [-m path offset]
+  echo $cm "-c {-d dbspace [-t] | -b blobspace -g pagesize}"
+  echo "\t-p pathname -o offset -s size [-m path offset]"
+  echo ""
+  echo Specialized usages:
+  echo $cm -AA 
+  echo "\tAdd the current instance's chunks to the list."
+  echo $cm -CC -p pathname -o offset -s size
+  echo "\tValidate parameters for overlap, don't update list."
+  echo $cm -CI -p pathname -o offset -s size
+  echo "\tValidate parameters for overlap, update list."
+  echo $cm -CV 
+  echo "\tValidate current chunk list for changes in inode & major/minor "
+  echo "\tdevice numbers due to reboot and update."
+}
+#
+# Actual script execution starts here.
+# Some basic initializations.
+
+# Get location of this script so we can find lschunks.awk later.
+shcm=$0
+cm=${shcm##*/}
+edir=${shcm%/*}
+# It is in current directory, force that.
+if [[ $shcm == $edir ]]; then edir=.; fi
+# echo shcm=$shcm
+# echo cm=$cm
+# echo edir=$edir
+lc=0
+mirr_pos="0"
+awk_pgunit=""
+awk_mpath=""
+awk_moffset=""
+
+# First parameter determines the expected next parameters
+a_state="0"                 # Assume a parameter screw-up
+case $1 in
+-c)
+  a_state="SPACE"           # Planning to create a space
+  opt_string="cd:tb:g:p:o:s:m"
+  ;;
+-a)
+  a_state="CHUNK"           # Planning to add a chunk to an exting
+  opt_string="a:p:o:s:m"    # dbspace/blobspace/tempspace
+  ;;
+-AA)
+  a_state="ALL"
+  ;;
+-AC)
+  echo Use aspace command to add a chunk to a dbspace
+  ;;
+-AD)
+  echo Use aspace command to a dbspace to the system
+  ;;
+-AT)
+  echo Use aspace command to a temp dbspace to the system
+  ;;
+-AB)
+  echo Use aspace command to a blobspace to the system
+  ;;
+-CC)
+  a_state="CHECK"
+  ;;
+-CI)
+  a_state="INSERT"
+  ;;
+-CV)
+  a_state="VERIFY"
+  ;;
+*)
+  echo Option $1 is not available for $0 or for the onspaces command
+  bad_param=1
+  ;;
+esac
+#
+# Passed the first round of validations?
+#
+if [ $a_state = "0" ]
+then
+  echo $0: Invalid option entered.
+  aspacehelp
+  exit 1
+fi
+#
+# OK, still here.  So I can start looking at parameters.
+#
+bad_param=1         # Pessimist - set WRONG indicator
+# The following is a long CASE statement, containing a nested case.
+# (Just pointing this out to the squeamish.)
+case $a_state in
+  ALL)
+    awk_option=-AA
+    bad_param=0     # Allow us to proceed
+  ;;
+  VERIFY)
+    awk_option=-CV
+    bad_param=0     # OK to proceed
+  ;;
+  CHECK | INSERT)   # Requires 3 more positional parameters
+    if [[ -n "$2" && -n "$3" && -n "$4" ]]
+    then
+      awk_path=$2
+      awk_offset=$3
+      awk_size=$4
+      bad_param=0       # Allow us to proceed
+    else
+      echo -CC or -CI command requires 3 additional parameters
+      bad_param=1       # Don't allow us to proceed
+    fi
+    if [ $a_state = "CHECK" ]   
+    then                # Time to separate CC and CI logic
+      awk_option=-CC
+    else
+      awk_option=-CI
+    fi
+    bad_param=0         # Allow us to proceed
+  ;;
+#
+  SPACE | CHUNK )       # Adding a dbspace/blobspace/temp or chunk
+            # Adding DBSPACE/CHUNK to the system. Check & place params
+    bad_param=0         # For this loop, start optimiztic
+    echo optstring=$opt_string
+    while getopts $opt_string lc_option
+    do
+      case $lc_option in
+      "c")    # Create a dbspace
+          awk_option=-AD
+      ;;
+      "d")    # Name of the dpspace
+          awk_dbspace=$OPTARG
+      ;;
+      "t")    # Make that a temp dbspace
+          awk_option=-AT
+      ;;
+      "b")    # Make that dbspace a BLOB space
+          awk_option=-AB
+          awk_dbspace=$OPTARG   # Capture the name of the space
+      ;;
+      "g")    # Blobspace must specify blob-page size
+          awk_pgunit=$OPTARG  # Capture blob-page size from OPTARG
+      ;;
+      "p")    # Path name of device/file
+          awk_path=$OPTARG
+      ;;
+      "o")    # Offset of the chunk into the path
+          awk_offset=$OPTARG
+      ;;
+      "s")    # Size of the [primary] chunk
+          awk_size=$OPTARG
+      ;;
+      "m")    # Specifying 2 mirror parameters. getopts no direct help
+          mirr_pos=$OPTIND    # Isolate position of -m option in line
+      ;;
+      "a")    # Adding a chunk [& mirror] to an existing dbspace
+          awk_option=-AC
+          awk_dbspace=$OPTARG
+      ;;
+      *)        # Any other option
+          echo Option $lc_option not recognized
+          bad_param=1
+      ;;
+      esac
+  done
+  ;;
+esac
+#
+# It is, of course, possible that a user omitted a parameter from the
+# commands.  This will show up either within the lschunks awk-script or
+# in the execution of onspaces.  Some parameter errors got exposed
+# here, of course.
+
+if [ $bad_param = 1 ]
+then
+  aspacehelp
+  exit 1
+fi
+#
+# One piece of unfinished business: the -m parameter, if used, had 2
+# operands.  getopts can't retrieve 2+ operands so I do it manually.
+#
+if [ $mirr_pos -ne 0 ]
+then
+  shift $mirr_pos       # Get mirror parameter in position $1 $2
+  awk_mpath=$1
+  awk_moffset=$2
+fi
+#
+# We now have all paramaters we need to form the awk command line.
+# Assume the awk-script is in the same place we found this script
+#
+ifmxhome=`grep informix /etc/passwd|cut -f6 -d:`
+awk_command="awk -f ${edir}/lschunks.awk -- " # Auspicious start
+case $awk_option in
+  -AA | -CV)
+    awk_command=${awk_command}${awk_option}
+  ;;
+  -CC | -CI )
+    awk_command=${awk_command}" $awk_option"
+    awk_command=${awk_command}" $awk_path $awk_offset $awk_size"
+  ;;
+  -AC | -AD | -AT | -AB)
+    awk_command=${awk_command}" $awk_option"
+    awk_command=${awk_command}" $awk_dbspace $awk_pgunit"
+    awk_command=${awk_command}" $awk_path $awk_offset $awk_size"
+    awk_command=${awk_command}" $awk_mpath $awk_moffset"
+    # Recall that if not a blob space, awk_pgunit was null.
+  ;;
+esac
+echo $awk_command   # Just to reassure the user of what I'm executing
+$awk_command        # Hit it!

@@ -1,0 +1,155 @@
+#
+# This is an example configuration file for rixd(8)
+#
+# (ts=4)
+#
+# Comments are introduced by a # and continue til the end of the line.
+# Blank lines are ignored
+#
+# All configuration files are located in <install-prefix>/etc
+#
+# A configuration file can include another file, eg:
+# <INCLUDE file>
+#
+# This file is split into 2 sections: commands and hosts
+#
+# Commands
+# --------
+#
+# This section defines the commands which rix(1) will accept.
+#
+# Syntax:
+#	<COMMAND command-name>		(required)
+#		COMMAND executable		(required)
+#
+#		<OPTIONS>				(optional)
+#								(each command can define multiple options)
+#			command-line-options
+#		</OPTIONS>
+#	</COMMAND>
+#
+# Where:
+#	"command-name" is the internal command-name, and must be unique.
+#	This name is used to specify access permissions (see below)
+#
+#	"command-line-options" is a white-space separated list of command line
+#	options.  Each option can either be a literal or a place-holder.
+#	Enclose place-holders in <> brackets.  command-line-options can be empty,
+#	ie you can say "<OPTIONS></OPTIONS> if the command doesn't take any
+#	arguments.
+#
+# Examples:
+#
+#	<COMMAND instance_status>
+#		COMMAND onstat
+#		<OPTIONS>-</OPTIONS>
+#	</COMMAND>
+#	
+#	<COMMAND onstat_none>
+#		COMMAND onstat
+#	</COMMAND>
+#	
+#	<COMMAND onstat_g_sql>
+#		COMMAND onstat
+#		<OPTIONS>-g sql</OPTIONS>
+#		<OPTIONS>-g sql <session_id></OPTIONS>
+#	</COMMAND>
+#
+#
+# Hosts
+# -----
+#
+# This section defines hosts, instances and permissions.
+#
+# Syntax:
+#
+#	<HOST hostname>					(required)
+#		ALIAS	hostalias			(optional, can have more than one)
+#
+#		<ENVIRONMENT>				(optional)
+#			{host-specific environment here ...}
+#		</ENVIRONMENT>
+#
+#		<INSTANCE dbservername>		(required)
+#			ALIAS dbserveralias		(optional, can have more than one)
+#
+#			<ENVIRONMENT>			(optional)
+#				{instance-specific environment here ...}
+#			</ENVIRONMENT>
+#
+#			<PERMISSIONS>			(required)
+#				ALLOW command-name host user	
+#				DENY command-name host user
+#			</PERMISSIONS>
+#		</INSTANCE>
+#	</HOST>
+#
+# Where:
+#
+#	'hostname' is the name of the host machine, from /etc/hosts
+#
+#	'hostalias' is an alternative name for the host.
+#
+#	'dbservername' is the name of the instance.
+#	typically, DBSERVERNAME from $INFORMIXDIR/etc/$ONCONFIG
+#
+#	'dbserveralias' is an alternate name for the instance.
+#	typically, your DBSERVERALIASES from $INFORMIXDIR/etc/$ONCONFIG
+#
+#	'command-name' is the command-name which must have been defined by a
+#	<COMMAND command-name> previously.
+#
+#	'host' is the hostname of users machine, from /etc/hosts.
+#
+#	'user' is the username, from /etc/passwd.
+#
+#	'command-name', 'host' and 'user' can be *, if you want to match anything.
+#
+# Notes:
+#
+#	Although the <ENVIRONMENT> section is optional, you will probably need
+#	to specify it - especially if your host has one than one instance.
+#	Otherwise, commands will execute with whatever rixd's environment was when
+#	it was started.
+#
+#	INFORMIXSERVER is always set to 'dbsevername' when a command is executed,
+#	even if an alias was specified.  INFORMIXSERVER does not need to be set in
+#	an <environment> section.
+#
+#	Although ALIASes would normally be your DBSERVERALIASES, there's nothing
+#	to stop you using unofficial nick-names.
+#
+#	Lack of permissions for a command/user/host combination implies denial.
+#
+# Examples:
+#
+# Define a host, melkor, with one instance, ix_melkor ...
+#
+#	<HOST melkor>
+#		<ENVIRONMENT>
+#			PATH=/bin:/usr/bin
+#			INFORMIXSQLHOSTS=/usr/informix/etc/sqlhosts
+#		<ENVIRONMENT>
+#
+#		<INSTANCE ix_melkor>
+#			ALIAS melkor_soc 
+#			ALIAS dev 
+#
+#			<ENVIRONMENT>
+#				INFORMIXDIR=/usr/informix
+#				ONCONFIG=onconfig.melkor
+#				PATH=$PATH:$INFORMIXDIR/bin
+#			</ENVIRONMENT>
+#	
+#			<PERMISSIONS>
+#				#stop root doing anything ...
+#				DENY	* * root	
+#
+#				#anybody can run an "onstat -p" ...
+#				ALLOW	onstat_profile	* *
+#
+#				#restrict "onstat -z" to informix ...
+#				ALLOW	onstat_zero_counts * informix
+#			</PERMISSIONS>
+#		</INSTANCE>
+# </HOST>

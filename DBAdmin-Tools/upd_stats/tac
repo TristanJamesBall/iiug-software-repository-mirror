@@ -1,0 +1,98 @@
+#!/usr/bin/perl -l -w
+# tac
+# By Douglas Wilson
+#
+# same as 'cat' command, but reverse the line order, i.e,
+# print last line first.
+# Memory friendly Perl implementation of 'tac' command
+# (without resorting to 'print reverse <>', which works, but
+# eats up memory on large files), at least when the file(s) are
+# on the command line or redirected (i.e. '<file'). Resorts to
+# memory hogging method if input is piped in (i.e. you can't seek
+# on the input).
+# If you already have the unix tac command, you probably don't need
+# this.
+#
+# If you need 'tac'-like functionality (read a file in reverse line order)
+# from within a perl program, then look into the File::ReadBackwards
+# module, which was unavailable back when I first made this.
+#
+
+use strict;
+use integer;
+
+# Set block read size
+my $buf_siz = 4096;
+
+# If no filelist then read stdin
+my @file_list=(@ARGV)?reverse @ARGV:("-");
+
+# Default return status of this command
+my $status=0;
+
+for my $file (@file_list) {
+ # If error, warn like 'cat' does, and keep going,
+ # but give error status on exit
+ unless (open(INPUT,"<$file")) {
+  $status=2;
+  warn "tac: Cannot open $file: $!\n";
+  next;
+ }
+
+ my $eof=sysseek(INPUT, 0, 2);
+ # We may just have to just do it the easy way
+ # if we can't seek, e.g., we are reading from a pipe
+ unless (defined($eof) and $eof>0) {
+  undef local $\;
+  print reverse <INPUT>;
+  next;
+ }
+
+ # Determine beginning of first block to read
+ my $nxt_pos=$eof-$buf_siz;
+ my $prv_buffer="";
+
+ while ($nxt_pos>=0) {
+  # Read in next block
+  my $pos=sysseek(INPUT, $nxt_pos, 0);
+  die "Can't seek on $file: $!\n" unless $pos;
+  my $buffer;
+  my $bytes=sysread INPUT, $buffer, $buf_siz;
+  die "Can't read $file\n" unless defined $bytes;
+
+  # Append leftovers from last read
+  $buffer .= $prv_buffer;
+
+  # Reverse all lines after the first linefeed
+  my $cr=index($buffer,"\n");
+  if ($cr>=0 and $cr<($buf_siz-1)) {
+   my $tmp = substr($buffer, $cr+1);
+   chomp $tmp;
+   for (reverse split /\n/, $tmp, -1) {
+    print;
+   }
+   substr($buffer, $cr+1)="";
+  }
+  # Save the leftovers and calculate next file position
+  $prv_buffer=$buffer;
+  $nxt_pos -= $buf_siz;
+ }
+
+ # Read, Reverse, and Print last (beginning) file block
+ my $tmp_buf_siz = $nxt_pos+$buf_siz;
+ if ($tmp_buf_siz>0) {
+  my $pos=sysseek(INPUT, 0, 0);
+  die "Can't seek on $file: $!\n" unless $pos;
+  my $buffer;
+  my $bytes=sysread INPUT, $buffer, $tmp_buf_siz;
+  die "Can't read $file\n" unless defined $bytes;
+  $buffer .= $prv_buffer;
+  chomp $buffer;
+  for (reverse split /\n/, $buffer, -1) {
+   print;
+  }
+ }
+
+} continue {close INPUT}
+
+exit $status;

@@ -1,0 +1,11 @@
+# Script mksell     Guy St-Amant June 1994.
+:
+(PATH=/bin:/usr/informix1:/usr/informix1/bin:/usr/bin:$HOME/cod.wrk:.
+INFORMIXDIR=/usr/informix1
+export PATH INFORMIXDIR
+echo $PATH
+cfglgo fgisell.c credit.c -o sell
+cfgldb fgisell.c credit.c -o selldbug
+
+selldbug chk_cre.4gi)
+

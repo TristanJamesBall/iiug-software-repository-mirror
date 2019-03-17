@@ -1,0 +1,30 @@
+database formonly
+screen
+{
+[fn						      ]	
+[fsnm					              ]		
+ attribute DB name           name in the report 
+---------------------------------------------------------
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+[fp       |f0              |f1				]
+}
+
+attributes
+ fn = formonly.nadp type char;
+ fsnm = formonly.sname type char, reverse;
+ fp = formonly.sign type char;
+ f0 = formonly.dime type char, NOENTRY;
+ f1 = formonly.sime type char, NOENTRY;
+
+instructions
+ delimiters " "
+ screen record sa_scf[11] (sign,dime,sime)

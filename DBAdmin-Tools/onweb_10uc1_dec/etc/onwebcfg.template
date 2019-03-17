@@ -1,0 +1,39 @@
+#
+# This file records environment variable information
+# for each Informix instance that is managed by
+# this onweb server.
+#
+# This is a sample. Customize it to suit your needs.
+#
+# The format is just a list of environment variable names and
+# values. A section has to begin with INFORMIXSERVER and it ends with
+# END on a line by itself.  Each INFORMIXSERVER section has to have a
+# unique name. You can specify any variables you want here; you should
+# probably include at least INFORMIXSERVER, INFORMIXDIR, and
+# ONCONFIG. You can also specify INFORMIXSQLHOSTS and anything else
+# that ONWeb needs to set for any of the programs it's going to run.
+#
+# 8.x users: INFORMIXSERVER should either not include the coserver
+# number, if your sqlhosts allows that, or it should specify coserver 
+# 1.
+#
+# PATH and LD_LIBRARY_PATH (or equiv)
+# are set for you based on INFORMIXDIR, so don't worry
+# about that. Be sure to set any GLS or POSIX locale
+# variables that you require.
+#
+# Whitespace and comments are fine.
+
+INFORMIXSERVER      sales7 
+INFORMIXDIR         /usr/informix
+ONCONFIG            onconfig.$INFORMIXSERVER
+END
+
+
+INFORMIXSERVER      demo
+INFORMIXDIR         /usr/informix
+ONCONFIG            onconfig.$INFORMIXSERVER
+END
+
+
+

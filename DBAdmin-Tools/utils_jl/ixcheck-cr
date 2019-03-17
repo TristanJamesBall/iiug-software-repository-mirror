@@ -1,0 +1,18 @@
+#	@(#)$Id: ixcheck-cr,v 1.2 1995/03/31 11:30:10 johnl Exp $ -- sed script for post-processing oncheck or tbcheck -cr output
+s/[ 	][ 	]*$//
+/^$/d
+/Validating INFORMIX-OnLine reserved pages/d
+/Validating PAGE_PZERO/d
+/Validating PAGE_CONFIG/d
+/Validating PAGE_1CKPT & PAGE_2CKPT/d
+/Using check point page PAGE_[12]CKPT/d
+/Validating physical log pages/d
+/Validating logical logs/d
+/Validating PAGE_1DBSP & PAGE_2DBSP/d
+/Using dbspace page PAGE_[12]DBSP/d
+/Validating PAGE_1PCHUNK & PAGE_2PCHUNK/d
+/Using primary chunk page PAGE_[12]PCHUNK/d
+/Validating PAGE_1MCHUNK & PAGE_2MCHUNK/d
+/Using mirror chunk page PAGE_[12]MCHUNK/d
+/Validating PAGE_1ARCH & PAGE_2ARCH/d
+/Using archive page PAGE_[12]ARCH/d

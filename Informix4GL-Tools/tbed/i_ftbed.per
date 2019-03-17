@@ -1,0 +1,39 @@
+database formonly
+screen
+{
+Select:[f]
+----------------------------------------------------------------------------
+Database [f00                       ] Table    [f0                         ]
+----------------------------------------------------------------------------
+Columns      [fn        ][fnn					           ]	
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+[f1                     ][f2                                               ]
+}
+
+attributes
+f = formonly.izbor type smallint, include = (NULL,0,1,2,3,4,5,6,7,8,9);
+f00 = formonly.db type char, REQUIRED;
+f0 = formonly.tbl type char, REQUIRED;
+fn = formonly.nn type char, reverse;
+fnn = formonly.nadp type char, reverse;
+f1 = formonly.col type char, DOWNSHIFT;
+f2 = formonly.val type char;
+
+
+instructions
+delimiters " "
+screen record sa_col[14](col);
+screen record sa_val[14](val);
+screen record sa_cv[14](col,val);

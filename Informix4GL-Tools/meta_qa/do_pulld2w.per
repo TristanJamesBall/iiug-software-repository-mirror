@@ -1,0 +1,33 @@
+{#	%Z% %M% %I% %D%}
+{
+	Form:		do_pulld2w.per
+	Date:		06-1991
+	Purpose:	pulldown menu system 2 selections offered - wide !!
+	Author:		JH
+}
+
+database formonly
+
+screen
+{
+[title                                     ]
+
+[a|f001              ][a|f001              ]
+
+[m                                         ]
+
+}
+end
+
+attributes
+	title= formonly.title type char,noentry,reverse;
+	a	 = formonly.flag type char,autonext;
+	f001 = formonly.selection type char,noentry;
+	m	 = formonly.msgline type char,noentry;
+end
+
+instructions
+	delimiters "  ";
+	screen record s_do_pulld[2] (flag,selection);
+end
+

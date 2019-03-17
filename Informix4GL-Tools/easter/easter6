@@ -1,0 +1,71 @@
+From: loudelon@ViaNet.on.ca (Louis DeLongchamp)
+Subject: Source for Easter calculation
+Date: Wed, 13 Mar 1996 07:04:56 -0500
+
+Here is the content of what I believe was a web page I came accross. The
+address included will guide you to the source I'm sure.
+
+http://epsom.jsp.umontreal.ca/~bourqueg/ift1010/exe/easter.sim
+
+begin
+
+  ! Ce programme calcule la date de Paques.  L'algorithme est
+  ! se trouve dans Kirkerud, page 64, probleme 3.11.6;
+
+  integer year, a, b, c, d, e, x, y, t ;
+
+  outimage ;
+  outtext ("Programme corrige par V. Godin et G. Bourque") ;
+  outtext ("Nous esperons que vous appreciez notre travail acharne") ;
+  outimage ;
+  outimage ;
+
+  outtext ("Quelle annee (Tapez 0 pour arreter) ? ") ;
+  breakoutimage ;
+  year := inint ;
+
+  while year <> 0 do begin
+
+    a := rem (year, 19) ;
+    b := rem (year, 4) ;
+    c := rem (year, 7) ;
+
+    if      year < 1700 then error ("Annee trop petite")
+    else if year < 1800 then begin x := 23 ; y := 3 end
+    else if year < 1900 then begin x := 23 ; y := 4 end
+    else if year < 2100 then begin x := 24 ; y := 5 end
+    else if year < 2200 then begin x := 24 ; y := 6 end
+    else if year < 2300 then begin x := 25 ; y := 0 end
+    else error ("Annee trop grande") ;
+
+    d := rem (19 * a + x, 30) ;
+    e := rem (2 * b + 4 * c + 6 * d + y, 7) ;
+    t := d + e + 22 ;
+
+    outtext ("En ") ; outint (year, 0) ;
+    outtext (" Paques tombe le ") ;
+
+    if t <= 31 then begin                           ! nous sommes en mars ;
+      outint (t, 0) ; outtext (" mars")
+    end
+    else begin                                      ! nous sommes en avril ;
+      t := t - 31 ;
+      if t = 26 then t := 19 ;                      ! premiere exception ;
+      if t = 25 and d = 28 and e = 6 and a > 10     ! deuxieme exception ;
+        then t := 18 ;
+      outint (t, 0) ; outtext (" avril")
+    end ;
+    outimage ; outimage ;
+
+    outtext ("Quelle annee ? ") ;
+    breakoutimage ;
+    year := inint
+
+  end de la boucle while
+
+end
+Louis DeLongchamp
+165 Tanguay Ave.
+Sudbury, Ontario P3C 5G4
+(705)675-5895
+loudelon@vianet.on.ca

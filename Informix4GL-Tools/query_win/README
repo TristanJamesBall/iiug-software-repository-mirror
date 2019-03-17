@@ -1,0 +1,11 @@
+Hi Informix Programmer!
+
+To execute this demo of query_window you need to run the shell "make_sample".
+it will compile the 4GL modules and forms, and run the sample program
+(sample.4gl).
+
+Please let me know what you think, and any problems you encounter.
+
+Regards,
+Kerry Sainsbury
+kerry@kcbbs.gen.nz

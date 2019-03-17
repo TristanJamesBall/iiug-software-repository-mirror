@@ -1,0 +1,71 @@
+#!/usr/bin/perl -w
+# Reads Informix 'onlinefiles' file
+# And validates info actual owners, groups, and permissions against what
+# the 'onlinefiles' file says the files should be
+# by Douglas Wilson
+#
+# Input: none ($INFORMIXDIR/etc/onlinefiles is assumed)
+# Outputs to stdout
+# Usage: onfileschk
+
+use strict;
+use integer;
+
+# Create arrays for user and group names
+my %unames;
+open(PASSWD, "</etc/passwd") or die "Can't open passwd file:$!\n";
+while (<PASSWD>) {
+ my ($uname, $uid) = (split /:/)[0,2];
+ $unames{$uid}=$uname;
+}
+close PASSWD;
+
+my %gnames;
+open(GROUP, "</etc/group") or die "Can't open group file:$!\n";
+while (<GROUP>) {
+ my ($gname, $gid) = (split /:/)[0,2];
+ $gnames{$gid}=$gname;
+}
+close GROUP;
+
+# Informix directory
+my $path=$ENV{"INFORMIXDIR"};
+
+open(ONFILE, "<$path/etc/onlinefiles") or die "Can't open onlinefiles: $!\n";
+LOOP:
+while (<ONFILE>) {
+ # Just process lines that start with lowercase alpha, number, or '.'
+ # Fortunately, no files start with uppercase
+ next unless /^[a-z0-9.]/;
+
+ my ($file, $p_owner, $p_group, $p_perms, $action1, $action2) = split;
+
+ # Check if file was renamed
+ if ($action1 eq "RENAME") {
+  if (not -f $path."/".$action2) {
+   print "Rename $file to $action2\n";
+   next LOOP;
+  }
+  # Probably not serious and unneccessary, but what the hay
+  print "File $file renamed but original still exists\n" if -f $path."/".$file;
+  $file = $action2;
+ }
+
+ # Check if file was removed
+ if ($action1 eq "REMOVE") {
+  print "File not removed: $path/$file\n" if -f $path."/".$file;
+  next LOOP;
+ }
+
+ print("Can't find file $path/$file\n"),next
+  unless my ($mode, $uid, $gid) = (stat $path."/".$file)[2,4,5];
+ print "Wrong owner for $file: is $unames{$uid} should be $p_owner\n"
+  if $unames{$uid} ne $p_owner;
+ print "Wrong group for $file: is $gnames{$gid} should be $p_group\n"
+  if ($gnames{$gid} ne $p_group);
+ $mode &= 07777;
+ $mode = sprintf("%o",$mode);
+ print "Wrong permissions for $file: is ", $mode,
+   " should be $p_perms\n" if ($mode ne $p_perms);
+}
+close ONFILE;

@@ -1,0 +1,364 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDStree
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:13 $
+#     $Locker:  $
+#        $Log: IDStree,v $
+#        Revision 1.1  2000/06/24 16:43:13  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+#     Program: IDStree
+#      Module: IDStree
+#      Author: Tim Schaefer
+#     Created: 1999-01-01 12:57:53
+# Description: IDStree builds a tree of dbspace-->database-->table information
+#              you can use to determine what tables and databases exist in a
+#              dbspace.  
+#
+#              Additional information and proofs are included here for your
+#              edification.
+#
+#       Usage: IDStree
+#
+#      Output: Tree view is build using the awk program thusly:
+#
+#              dbspace 
+#                      database
+#                               table offset size
+#                      database
+#                               table offset size
+#                               table offset size
+#              dbspace 
+#              dbspace 
+#              dbspace 
+#                      database
+#                               table offset size
+#                               table offset size
+#                               table offset size
+#
+################################################################################
+#
+# sysmaster.sql errata and proofs
+#
+# These are extracts from sysmaster.sql for proofs.  The procedures listed here
+# are already in the sysmaster data base when the engine is brought up, you do
+# not need to install them.  I include them here for your edification and proofs
+# for the SQL that builds the tree.  A word of caution:  I purposely did not
+# include column information or other table information as this makes the query 
+# even longer in duration.  This would be best done in an ESQLC program with a 
+# cursor. 
+#
+# { Extent listings (keep for 6.0 compatibility) }
+#   create view sysextents ( dbsname, tabname, start, size)
+#   as
+#   select dbsname, tabname, pe_phys, pe_size
+#     from systabnames a, sysptnext b
+#    where a.partnum = b.pe_partnum;
+#   grant select on sysextents to public;
+#
+# { Partition Extent Descriptions }
+#   create table sysptnext      { Internal Use Only     }
+#   (
+#   pe_partnum  integer,    { partnum for this partition    }
+#   pe_extnum   smallint,   { extent number         }
+#   pe_phys     integer,    { physical addr for this extent }
+#   pe_size     integer,    { size of this extent       }
+#   pe_log      integer     { logical page for start    }
+#   );
+#   create unique index sysptnextidx on sysptnext (pe_partnum, pe_extnum);
+#   revoke all on sysptnext from public;
+#   grant select on sysptnext to public;
+#
+# 
+# { join for partnums to table names }
+#   create table systabnames
+#   (
+#   partnum     integer,    { table id for table    }
+#   dbsname     char(18),   { database name         }
+#   owner       char(8),    { table owner           }
+#   tabname     char(18),   { table name            }
+#   collate         char(32)        { collation assoc with database }
+#   );
+#   create unique index systabs_pnix on systabnames(partnum);
+#   revoke all on systabnames from public;
+#   grant select on systabnames to public;
+# 
+# create procedure physchunk( physaddr int ) returning int;
+#  return trunc(physaddr/1048576);
+# end procedure;
+# grant execute on physchunk to public;
+#
+# create procedure physpage( physaddr int ) returning int;
+#   return(mod(physaddr,1048576));
+# end procedure;
+# grant execute on physpage to public;
+#
+# create procedure physaddr(chunknum int, pagenum int) returning int;
+#   return((chunknum*1048576)+pagenum);
+# end procedure;
+# grant execute on physaddr to public;
+#
+# create procedure partdbsnum (partnum int ) returning int;
+#  return trunc(partnum/1048576);
+# end procedure;
+# grant execute on partdbsnum to public;
+#
+# create procedure partpagenum(partnum int) returning int;
+#  return(mod(partnum,1048576));
+# end procedure;
+# grant execute on partpagenum to public;
+#
+# create procedure partaddr(dbspnum int, pagenum int) returning int;
+#  return((dbspnum*1048576)+pagenum);
+# end procedure;
+# grant execute on partaddr to public;
+#
+################################################################################
+BUFF_SIZE=`onstat -b | grep "buffer size" | awk '
+BEGIN {
+      tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+
+	{ if ( tok_arr[i] == "buffer" )
+		{
+		buffer_size=tok_arr[i-1]
+      		{ printf ("%s", buffer_size ) }
+		}
+	}
+      }
+}
+}
+'`
+page_size=$BUFF_SIZE
+
+################################################################################
+get_sum_data()
+{
+dbaccess sysmaster 2>/dev/null<<+
+
+SET ISOLATION TO DIRTY READ ;
+
+UNLOAD TO "$DATA_FILE"
+SELECT partdbsnum(systabnames.partnum) ,
+       sysdbspaces.name    ,
+       sysdbspaces.dbsnum  ,
+       systabnames.dbsname ,
+       systabnames.tabname 
+  FROM systabnames , sysdbspaces
+ WHERE sysdbspaces.dbsnum = partdbsnum(systabnames.partnum) 
+ ORDER BY 1, 2, 3, 4, 5
++
+}
+################################################################################
+get_all_data()
+{
+dbaccess sysmaster 2>/dev/null<<+
+
+SET ISOLATION TO DIRTY READ ;
+
+UNLOAD TO "$DATA_FILE"
+SELECT partdbsnum(systabnames.partnum) ,
+       sysdbspaces.name    ,
+       sysdbspaces.dbsnum  ,
+       systabnames.dbsname ,
+       systabnames.tabname ,
+       sysextents.start    ,
+       sysextents.size     
+  FROM systabnames , sysdbspaces, sysextents 
+ WHERE sysdbspaces.dbsnum = partdbsnum(systabnames.partnum) 
+   AND sysextents.dbsname = systabnames.dbsname 
+   AND sysextents.tabname = systabnames.tabname 
+ ORDER BY 1, 2, 3, 4, 6, 7 ;
++
+}
+
+################################################################################
+prt_all_tree()
+{
+print_hdr
+awk -F"|" ' 
+BEGIN {
+        dbsnum=0 ; dbspace="" ; tabname="" ; data_base="" ; start_offset="";
+        db_size="" ; last_dbspace="" ; tabid=0; last_dbsnum=0 ;
+		pagesize='$page_size' ;
+}
+{
+dbsnum=$1 ;
+dbsname=$2 ;
+data_base=$4 ;
+tabname=$5 ;
+start_offset=$6;
+db_size=$7 ;
+chknum=$8 ;
+fname=$9 ;
+cmp_size=db_size*pagesize;
+ttl_size+=cmp_size
+
+{ if ( last_dbspace == dbsname ) { dbsname="|" } }
+{ if ( tabname == "TBLSpace" ) { data_base="+" } }
+{ if ( last_data_base == data_base ) { data_base="|" } }
+{ if ( last_dbsnum != dbsnum ) { prt_header(); } }
+
+{ printf("%3d %-10s %18s___%-18s %-10d %-10d\n", dbsnum, dbsname, data_base, tabname, start_offset, db_size ) }
+last_dbspace=$2
+last_data_base=$4 ;
+last_dbsnum=$1 ;
+last_tabname=$5 ;
+}
+
+function prt_header()
+{
+{ printf("--------------------------------------------------------------------------------\n") }
+{ printf("%3s %-10s %18s   %-18s %-10s %-10s\n", "No", "Dbspace", "Data Base", "Table", "Start", "Size" ) }
+{ printf("--------------------------------------------------------------------------------\n") }
+}
+END {
+    { printf("%30.4f\n", ttl_size ) }
+    }
+
+ ' $DATA_FILE 
+}
+################################################################################
+
+prt_sum_tree()
+{
+print_hdr
+awk -F"|" ' 
+BEGIN {
+        dbsnum=0 ; dbspace="" ; tabname="" ; data_base="" ; 
+        last_dbspace="" ; tabid=0; last_dbsnum=0 ;
+		pagesize='$page_size' ;
+      }
+{
+dbsnum=$1 ;
+dbsname=$2 ;
+data_base=$4 ;
+tabname=$5 ;
+
+{ if ( last_dbspace == dbsname ) { dbsname="|" } }
+{ if ( tabname == "TBLSpace" ) { data_base="+" } }
+{ if ( last_data_base == data_base ) { data_base="|" } }
+{ if ( last_dbsnum != dbsnum ) { prt_header(); } }
+
+{ printf("%3d %-10s %18s___%-18s \n", dbsnum, dbsname, data_base, tabname ) }
+
+  last_dbspace=$2 ;
+last_data_base=$4 ;
+   last_dbsnum=$1 ;
+  last_tabname=$5 ;
+}
+
+function prt_header()
+{
+{ printf("--------------------------------------------------------------------------------\n") }
+{ printf("%3s %-10s %18s   %-18s \n", "No", "Dbspace", "Data Base", "Table" ) }
+{ printf("--------------------------------------------------------------------------------\n") }
+}
+END {
+    { printf("\n") }
+    }
+
+ ' $DATA_FILE 
+}
+################################################################################
+disp_usage()
+{
+echo "Usage: $0   [f|r]  [a|s]
+
+	where
+
+		f|r	-	fresh data or repeat report using current data file generated
+
+		a|s	-	a = include page information  s = table-only information
+
+"
+
+}
+print_hdr()
+{
+echo "Informix DB Tree Report `date` "
+uname -a
+echo "INFORMIXSERVER $INFORMIXSERVER"
+echo "      ONCONFIG $ONCONFIG"
+echo "     BUFF_SIZE $BUFF_SIZE"
+echo $HEADER
+}
+
+DATA_FILE=/tmp/${LOGNAME}.IDStree.dat
+REPEAT_FLAG=$1
+DETAIL_FLAG=$2
+case $1 in 
+r|R) 
+	case $DETAIL_FLAG in
+	a|A) 
+		HEADER="All Data"
+        prt_all_tree
+	    ;;
+	s|S) 
+		HEADER="Summary Data"
+        prt_sum_tree
+	    ;;
+	esac
+    ;;
+f|F)
+    >$DATA_FILE
+	case $DETAIL_FLAG in
+	a|A) 
+		HEADER="All Data"
+        get_all_data
+        prt_all_tree
+	    ;;
+	s|S) 
+		HEADER="Summary Data"
+        get_sum_data
+        prt_sum_tree
+	    ;;
+	esac
+    ;;
+*) disp_usage
+	;;
+
+esac
+

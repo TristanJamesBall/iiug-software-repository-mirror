@@ -1,0 +1,91 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSusergrps
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:16 $
+#     $Locker:  $
+#        $Log: IDSusergrps,v $
+#        Revision 1.1  2000/06/24 16:43:16  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+AWK=nawk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+INX_SQL=dbaccess
+WORK=/tmp
+################################################################################
+GROUP_FILE=/etc/group
+$AWK -F":" ' {  printf ("%s|%s|%s|\n", $1,$3, $4  ) } ' $GROUP_FILE | sort | \
+sed -e '/^$/d' | \
+$AWK -F"|" ' BEGIN { i = 0; j = 0 ; k = 0 ; group = "" }
+{
+ { if ( $1 )
+    {
+   group = $1
+   arr_cnt = split( $3, tok_arr , "," )
+   { for ( i = 0; i <= arr_cnt; ++i )
+        {
+        { printf("%s|%s|%s|\n",  group,$2, tok_arr[i] )  }
+        }
+   }
+   }
+ }
+}
+' | sort | \
+$AWK -F"|" '{  { printf("%s|%s|%s|\n",  $3,$2,$1 )  } } ' | sort |\
+$AWK -F"|" ' BEGIN { last_usr="O"; last_per="O";
+         system ( "echo \"GROUPS - by user       `uname -n`     `date`  \" " )  
+		       } 
+{
+ { if ( $1 )
+ {
+ {
+   if ( last_usr !~ $1 )
+      {
+	{ printf("\n%-20s %-20s %-20s\n", "User", "Group id", "Groups" ) }
+	{ printf("%-20s\n", $1 ) }
+      }
+ } 
+	{ printf("%-20s %-20s %-20s \n", " ", $2, $3 ) }
+ last_usr=$1
+ }
+ }
+}
+' 
+

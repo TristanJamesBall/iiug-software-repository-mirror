@@ -1,0 +1,3 @@
+export TBDIR=/home/itodorov/bb/tb
+cd $TBDIR
+i_tbed.4ge

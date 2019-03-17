@@ -1,0 +1,33 @@
+#! /bin/sh
+
+#
+# The server we want is always the first parameter
+#
+INFORMIXSERVER=$1
+export INFORMIXSERVER
+
+#
+# Ok, at install time the first template is
+# populated.  Additional instances on this
+# server must be added by hand
+#
+# Template:
+#
+# if [ $1 = "INFORMIXSERVER" ]
+# then
+#   INFORMIXDIR=DBW_INFORMIXDIR
+# fi
+#
+
+if [ $1 = "@INFORMIXSERVER@" ]
+then
+	INFORMIXDIR=@INFORMIXDIR@
+fi
+
+PATH=$PATH:$INFORMIXDIR/bin
+
+export INFORMIXSERVER INFORMIXDIR PATH
+
+shift
+
+onstat ${*}

@@ -1,0 +1,147 @@
+#!/bin/sh
+#
+#   remake4gl   Make Informix-4GL executables and control files
+#
+#
+#   SCCS ID: @(#) remake4gl 1.2 11/13/01 10:51:24
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+MAKEFILE_GEN="$INFORMIXDIR/Makefile.I4GL"
+
+
+if [ $# -eq 0 ]
+then
+    echo "usage: remake4gl [-i] file(s)"
+    exit 1
+fi
+
+
+#
+#   Scan command line to build option and file lists
+#
+
+INSTALL=''
+MAKE_OPT=''
+FILE_LIST=''
+
+for ARG in $*
+do
+    case "$ARG" in
+
+        -i )
+            INSTALL='Y'
+            shift
+            ;;
+
+        -* )
+            MAKE_OPT="$MAKE_OPT $ARG"
+            shift
+            ;;
+
+        s.* )
+            for FILE in `cd SCCS ; ls $ARG | sed 's/^s\.//'`
+            do
+                FILE_LIST="$FILE_LIST $FILE"
+            done
+
+            shift
+            ;;
+
+        * )
+            FILE_LIST="$FILE_LIST $ARG"
+            shift
+            ;;
+    esac
+done
+
+
+#
+#   Process each file
+#
+
+for FILE in $FILE_LIST
+do
+    case $FILE in
+
+        *.4gl )  SRC_SUF='4gl' ; OBJ_SUF='4ge' ; BASE=`basename $FILE .4gl` ;;
+        *.ace )  SRC_SUF='ace' ; OBJ_SUF='arc' ; BASE=`basename $FILE .ace` ;;
+        *.hlp )  SRC_SUF='hlp' ; OBJ_SUF='hx'  ; BASE=`basename $FILE .hlp` ;;
+        *.per )  SRC_SUF='per' ; OBJ_SUF='frm' ; BASE=`basename $FILE .per` ;;
+
+        *.4ge )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.arc )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.frm )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.msg )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.hx  )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+
+        * )      SRC_SUF='' ;;
+
+    esac
+
+
+    #
+    #   If file is a valid I4GL source or object file, make the target;  else
+    #   skip it.
+    #
+
+    if [ -n "$SRC_SUF" ]
+    then
+
+        #
+        #   Generate target file name if necessary
+        #
+
+        if [ -n "$OBJ_SUF" ]
+        then
+            DIR=`dirname $FILE`
+
+            if [ "$DIR" != "." ]
+            then
+                OBJECT="$DIR/$BASE.$OBJ_SUF"
+            else
+                OBJECT="$BASE.$OBJ_SUF"
+            fi
+        else
+            OBJECT="$FILE"
+        fi
+
+
+        #
+        #   Remove the existing target file if necessary
+        #
+
+        if [ -f "$OBJECT" ]
+        then
+            echo rm $OBJECT
+            rm $OBJECT
+        fi
+
+
+        #
+        #   Make target file
+        #
+
+        if makehere
+        then
+            echo make $MAKE_OPT $OBJECT
+            make $MAKE_OPT $OBJECT
+        else
+            echo make -f $MAKEFILE_GEN $MAKE_OPT $OBJECT
+            make -f $MAKEFILE_GEN $MAKE_OPT $OBJECT
+        fi
+
+
+        #
+        #   Install and remove target file if requested
+        #
+
+        if [ -n "$INSTALL" ]
+        then
+            echo finstall -r $OBJECT
+            finstall -r $OBJECT
+        fi
+    fi
+done

@@ -1,0 +1,45 @@
+ixcreate is designed to install Informix files into a local directory using
+the files already installed in some remote directory.
+
+It has the following options:
+
+    -F file     The name of the file list
+    -R remote   The directory where the software is already installed
+    -L local    The driectory where the software is needed
+    -c          Copy: copy files from remote directory
+    -d          Demo: include demo files (excluded by default)
+    -f          Force: replace any existing file in the local directory
+	-g			Do not set group for files
+    -l          Link: link files from remote directory (default; sym link)
+    -n          Do not execute anything
+	-o			Do not set owner for files
+	-p			Do not set permissions for files
+    -s          Silent operation
+    -v          Verbose: say what you are doing
+
+Typical use:
+
+ixcreate -R /software/informix/6.00.UE1 -L /work/bonsai/sqldist \
+        -F onlinefiles -F sefiles -F esqlfiles -lf
+
+In the context of installing Tools into a working Engines directory, the use
+would be:
+
+ixcreate -R /tmp/tools -L /usr/informix/6.00.UE1 \
+        -F fglfiles -F fgpfiles -F sqlfiles -F fgldbfiles -c
+
+If no file list options are specified, it installs all the products
+available in the remote directory, using the $REMOTE/etc/*files pattern to
+determine the available products.
+
+It is an error if both '-l' and '-c' are specified.
+
+Notes on permission setting:
+* Directories are always created, not linked.
+* If a file is copied, its permissions are set, whereas if it is linked,
+  they are not.
+* When permissions are set, the three components (owner, group, perms) can
+  be disabled independently using the -o, -g -p options respectively.
+* The target directory (-L) need not exist; it is created using 'mkdir -p'
+  if necessary.  You can override this by setting $MKDIR in the environment.
+

@@ -1,0 +1,44 @@
+#   @(#)$Id: rdslib.bod,v 3.4 2010/09/05 01:47:10 jleffler Exp $
+#
+#   @(#)RDSLIB/RDSLINK  -- Library tool and Linker for I4GL-RDS
+#   @(#)RDSLIB Version 2010.02 (2010-09-04)
+#   @(#)Definitive list of files -- Binary-Only Distribution
+#
+#   -- The Distributed file column contains the name of a file in
+#      the distribution directory.
+#   -- The Compiled file column contains the name of the file in the
+#      working directory.
+#
+#   -- Note that it is possible to rename files using this mechanism.
+#
+#   -- Note that it is possible to include variable definitions as in a
+#      shell script.  If necessary, these can include defaults such as
+#      ${JH:-/u/j/h} but not termination constructs such as: ${XYZ:?}
+#      Note that spaces are not allowed in definitions.
+#
+#   -- Comment lines start with a hash (#)
+#   -- Blank lines are ignored
+#   -- Tabs are non-preferred characters
+##################################################################
+
+##################################################################
+# Distributed file          Compiled file                        #
+##################################################################
+
+jlss                        jlss
+
+bin/p4gl                    p4gl
+bin/rdslib                  rdslib
+bin/rdslink                 rdslink
+bin/rdsscan                 rdsscan
+bin/rdssplit                rdssplit
+
+man/man1/i4glrds.doc        i4glrds.doc
+man/man1/p4gl.1             p4gl.1
+man/man1/rdslib.1           rdslib.1
+man/man1/rdslink.1          rdslink.1
+man/man1/rdsscan.1          rdsscan.1
+man/man1/rdssplit.1         rdssplit.1
+
+etc/rdslib.lst              rdslib.lst
+etc/rdslib.ins              rdslib.ins

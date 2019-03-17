@@ -1,0 +1,44 @@
+.TH 4gltags 1 
+.SH NAME
+4gltags \- Generates tags for Informix 4GL
+.SH SYNOPSIS
+.B 4gltags
+.RB [ "-vqbo" ]
+.I "file(s)"
+.br
+.SH OPTIONS
+.TP 1.5i
+.BR -v erbose
+Display information about which file and line that are being processed.
+.TP 1.5i
+.BR -q uite
+Make 4gltags not complaining about duplicated tags.
+.TP 1.5i
+.BR -b ackward
+Make tags search backward (default=forward)
+.TP 1.5i
+.BI -o filename
+Output tags to 
+.I filename.
+Default is tags
+.SH DESCRIPTION
+.I 4gltags
+reads through the files given, checks for FUNCTION and REPORT definitions
+in the file, and creates a tag for each occurence.
+.br
+Tags are automatically appended to the tagfile if it already
+exists. And the tagfile is automatically sorted.
+.br
+Current Version is 3.7 
+
+.SH FILES
+tags, *.4gl
+
+.SH PROGRAMMER
+4gltags was programmed By :
+.br 
+  Lars Johansson     (lajo@dsr.dk)
+.br
+  Dansk Software R}dgivning Aps
+.br
+  Current location: lajo@q8.dk

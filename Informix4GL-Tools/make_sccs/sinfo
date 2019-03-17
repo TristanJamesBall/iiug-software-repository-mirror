@@ -1,0 +1,52 @@
+#!/bin/sh
+#
+#   sinfo   Perform an sccs info
+#
+#
+#   SCCS ID: @(#) sinfo 1.5 11/13/01 10:51:27
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'sinfo:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+if [ $# -le 0 ]
+then
+
+    if [ ! -d SCCS ]
+    then
+        echo "sinfo:  no SCCS directory" 1>&2
+        exit 1
+    fi
+
+    sccs info
+    exit
+
+else
+
+    for DIR in $*
+    do
+        if [ -d "$DIR" ]
+        then
+            if [ -d "$DIR/SCCS" ]
+            then
+                echo $DIR:
+                ( cd $DIR ; sccs info )
+            else
+                echo "sinfo:  no SCCS directory in $DIR" 1>&2
+            fi
+        else
+            echo "sinfo:  $DIR is not a directory" 1>&2
+        fi
+    done
+fi

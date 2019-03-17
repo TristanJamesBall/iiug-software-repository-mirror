@@ -1,0 +1,12 @@
+#
+# Informix Crontab
+#
+# This is a sample crontab file that I used. This says to run the backup
+# job /dbdump/IDBB.sh at 6:00 pm every day for the days 1-6 (Monday thru
+# Saturday) every day every month.
+#
+# Format:
+# Minute  Hour  Monthday  Month  Weekday  command
+# 0-59    0-23  1-31      1-12   0-6 (0=Sunday)
+#
+0 18 * * 1-6 /dbdump/IDBB.sh

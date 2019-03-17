@@ -1,0 +1,40 @@
+:	"@(#)$Id: ius.rc,v 1.1 1997/05/12 11:38:53 johnl Exp $"
+#
+#	Control script for Informix-Universal Server
+#
+# * Edit INFORMIXDIR, INFORMIXSERVER and ONCONFIG to match your system.
+# * Install under /etc, possibly in /etc/init.d with links in /etc/rcN.d,
+#   or possibly listing it in /etc/inittab.
+
+INFORMIXDIR=/usr/informix
+export INFORMIXDIR
+PATH=$INFORMIXDIR/bin:$PATH
+export PATH
+INFORMIXSERVER=ius
+export INFORMIXSERVER
+INFORMIXSQLHOSTS=$INFORMIXDIR/etc/sqlhosts
+export INFORMIXSQLHOSTS
+ONCONFIG=onconfig.ius
+export ONCONFIG
+
+case "$1" in
+start)
+	echo "Starting Informix-Universal Server ($INFORMIXSERVER)"
+	onstat -V
+	oninit || echo "*** FAILED TO START $INFORMIXSERVER ***"
+	;;
+stop)
+	if onstat -p > /dev/null
+	then
+		echo "Stopping Informix-Universal Server ($INFORMIXSERVER)"
+		onmode -ky || echo "*** FAILED TO STOP $INFORMIXSERVER ***"
+	else
+		echo "Informix-Universal Server ($INFORMIXSERVER) not running"
+	fi
+	;;
+*)
+	echo "Usage: $0 { start | stop }" 1>&2
+	exit 1
+	;;
+esac
+

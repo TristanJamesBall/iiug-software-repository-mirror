@@ -1,0 +1,35 @@
+{
+    @(#)spi3.4pr	7.1 90/08/23
+    @(#)Built by: FGLBLD Version 6.08 (01/12/1989)
+    @(#)Screen form for SPI on Spi
+}
+
+DATABASE FGLBLD
+
+SCREEN
+{
+                    Screen III
+
+opt_del            [f]
+opt_upd            [g]
+opt_rep            [h]
+opt_sh             [i]
+
+}
+END
+
+TABLES
+spi
+
+ATTRIBUTES
+
+f = spi.opt_del;
+g = spi.opt_upd;
+h = spi.opt_rep;
+i = spi.opt_sh;
+
+END
+
+INSTRUCTIONS
+SCREEN RECORD s_spi (spi.*)
+END

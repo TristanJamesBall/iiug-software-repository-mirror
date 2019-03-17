@@ -1,0 +1,42 @@
+#!/bin/sh
+#
+#   trymake   Do a make if a Makefile exists
+#
+#
+#   Usage:  trymake [-v] [make_args]
+#
+#
+#   This script will perform a make if there is a Makefile in the current
+#   directory or its SCCS sub-directory.  This script is often used in
+#   conjunction with the "visit" command to allow making all files from a
+#   specified point down in an application directory tree.  A command to
+#   do this might look something like:
+#
+#      visit -v dir 'trymake -v all'
+#
+#
+#   SCCS ID:  @(#) trymake 1.4 11/19/01 09:32:25
+#             @(#) (c) Copyright 2001.  All rights reserved.
+#
+
+
+if [ "$1" = "-v" ]
+then
+    V_FLAG="Y"
+    shift
+fi
+
+
+for NAME in Makefile makefile
+do
+    if [ -f $NAME -o -f SCCS/s.$NAME ]
+    then
+        if [ -n "$V_FLAG" ]
+        then
+            echo make "$*"
+        fi
+
+        make $*
+        exit $?
+    fi
+done

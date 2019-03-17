@@ -1,0 +1,39 @@
+'\" @(#)$Id: rdssplit.1,v 3.1 2010/09/05 00:23:36 jleffler Exp $
+'\" @(#)Manual page: RDSSPLIT -- Split I4GL-RDS interpretable into object files
+.ds fC "Version: $Revision: 3.1 $ ($Date: 2010/09/05 00:23:36 $)
+.TH RDSSPLIT 1S "JLSS Informix Tools"
+.SH NAME
+rdssplit \(em Split I4GL-RDS interpretable into object files
+.SH SYNOPSIS
+\fBrdssplit\fP [-hvV][-D #] [-d directory] [-p prefix] file
+.SH DESCRIPTION
+\fBRdssplit\fP splits an 
+Informix-4GL Rapid Development System (I4GL-RDS)
+interpretable that was created by concatenating multiple p-code object files back into their separate object files.
+.P
+The `\*c-h\*d' option prints a help message and exits.
+The `\*c-d\*d' option specifies the directory into which the objects are placed; the directory will be created if necessary.
+The `\*c-p\*d' option specifies a prefix added to the extracted files names.
+The `\*c-v\*d' option makes the command more verbose - it lists the file it is processing and the files it extracts.
+The `\*c-V\*d' option prints the version and does nothing else.
+The '\*c-D\*d' option is followed by a number and prints debug
+information on standard error; higher numbers imply more information.
+The amount of debug information available depends on the compiler options
+used when the program was created.
+There is not much information available by default.
+.SH "SEE ALSO"
+ar(1),
+ranlib(1),
+rdslink(1S),
+rdsscan(1S)
+.SH DIAGNOSTICS
+It stops if it cannot open any files it needs.
+.SH BUGS
+None known.
+.SH THANKS
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+31st August 2010

@@ -1,0 +1,37 @@
+#!/bin/sh
+#
+#   app   Start the application from the shell
+#
+#
+#                        (c) Copyright 1992 by
+#
+#              Yerkes Research Center of Emory University
+#                        Atlanta, Georgia, U.S.A.
+#
+#                          All Rights Reserved.
+#
+
+
+#
+#   Set application shell variables for this user
+#
+
+if [ -f $HOME/.apprc -a -r $HOME/.apprc ]
+then
+    . $HOME/.apprc
+fi
+
+
+#
+#   Initialize important shell variables
+#
+
+INFORMIXDIR=/usr/local/informix
+export INFORMIXDIR
+
+
+#
+#   Replace this process with application start-up process
+#
+
+exec /usr/local/lib/appstart

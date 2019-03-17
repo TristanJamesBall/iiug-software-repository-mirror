@@ -1,0 +1,327 @@
+#!/usr/bin/perl -w
+######################################################################
+#
+# logs
+#
+# Real-time HDR replication monitor for Informix database servers.
+# Execute with -h for explanation of usage.
+#
+# NOTE 1: You WILL need to change the infxEnvCmd sub at the bottom to
+# generate the correct command-line to set up your Informix
+# environment for your installation based on a DBSERVRNAME.  See the
+# existing sub for explanation.
+#
+# NOTE 2: At TransWorks all our DBSERVERNAME names also work as
+# hostnames of the database server machines.  If this is not true in
+# your environment, you will also need to change the infxHost sub at the
+# bottom of the script (above infxEnvCommand -- see NOTE 1).
+#
+# NOTE 3: This script relies on the /usr/bin/rsh command and rsh
+# connectivity from the current host to the primary and/or secondary
+# host.  It will not be able to monitor replication synchronization
+# otherwise.
+#
+# Tested with IDS 10.00.FC6, perl v5.8.2, and AIX 5.3.
+#
+# Works by executing the onstat -g dri command to determine the primary
+# and secondary server names, then using onstat -l to check for the
+# current logical log number and position on each (using rsh to run that
+# command on whichever is the remote server).  Continually displays the
+# log numbers and positions, moving down a line each time the "number of
+# logs behind" changes.  Here is an example of the output:
+#
+# logs: primary=finp1n, secondary=fins1n
+# logs: behind 0 log(s) at Sun May 20 09:47:12 EDT 2007: primary=530657, secondary=530657
+# logs: primary=530657 (39.72%), secondary=530657 (39.64%)
+#
+# In the above example, the first line shows the DBSERVERNAME of both
+# the primary and secondary servers.  The second line shows that the
+# secondary is in synch with the primary, and that both are on logical
+# log number 530657.  The last line, which continually updates, shows
+# that the primary is 39.72% through its current logical log, and that
+# the secondary is 39.64% through its log.
+#
+# We use this script when we suspect we're having an issue with
+# replication keeping up, and it has served us well.  Please let me know
+# if you have any questions, comments, or suggestions.
+#
+# Author: Chris Kelch <chris.kelch@trnswrks.com>
+# Version: $Id: logs,v 1.7 2007/05/20 14:13:11 ckelc Exp $
+# Copyright 2007, TransWorks, Inc.
+# 
+# This software is provided for your personal and/or business use and
+# may be distributed. The entire risk arising out of the use or
+# performance of this software and documentation remains with you. In
+# no event shall TransWorks, Inc. be liable for any damages whatsoever
+# (including, without limitation, damages for loss of business
+# profits, business interruption, loss of business information, or
+# other pecuniary loss) arising out of the use of or inability to use
+# the software or documentation, even if TransWorks, Inc.  has been
+# advised of the possibility of such damages.
+#
+# For additional information, feel free to contact us at:
+#
+#     TransWorks, Inc.
+#     9910 Dupont Circle Dr. E, Ste. 200
+#     Fort Wayne, IN 46825
+#
+#     Phone:   (260) 487-4450 or (800) 435-4691
+#     Web:     http://www.trnswrks.com
+#     e-mail:  tw_info@trnswrks.com
+#
+######################################################################
+use strict;
+
+# Prototypes.
+sub usage();
+sub remoteDRI($);
+sub localDRI();
+sub findRemotePS($);
+sub findLocalPS();
+sub remoteLogPos($);
+sub infxEnvCmd($);
+
+# Parse program arguments.
+my ($update, $updatePct, $primary, $secondary) = (1, 1, undef, undef);
+while (@ARGV) {
+  my $arg = shift @ARGV;
+  if ($arg eq '--primary' || $arg eq '-p') {
+    $primary = shift @ARGV;
+  }
+  elsif ($arg eq '--secondary' || $arg eq '-s') {
+    $secondary = shift @ARGV;
+  }
+  elsif ($arg eq '--server') {
+    $arg = shift @ARGV;
+    ($primary, $secondary) = findRemotePS($arg);
+  }
+  elsif ($arg eq '--noupdate' || $arg eq '-nu') {
+    $update = 0;
+    $updatePct = 0;
+  }
+  elsif ($arg eq '--nopct' || $arg eq '-np') {
+    $updatePct = 0;
+  }
+  elsif ($arg eq '--help' || $arg eq '-h') {
+    print usage();
+  }
+  else {
+    print STDERR "logs: error: unknown arg: '$arg'\n";
+    print STDERR usage();
+    exit 1;
+  }
+}
+
+# Figure out primary/secondary server when incomplete info was given.
+my $tryLocal = 0;
+if (!defined($secondary)) {
+  if (!defined($primary)) {
+    if (!defined($ENV{'INFORMIXSERVER'})) {
+      print STDERR "logs: error: setup your Informix environment or use --server option (pass -h for help)\n";
+      exit 1;
+    }
+    ($primary, $secondary) = findLocalPS();
+    $tryLocal = 1;
+  }
+  else {
+    my $junk;
+    ($junk, $secondary) = findRemotePS($primary);
+  }
+}
+elsif (!defined($primary)) {
+  my $junk;
+  ($primary, $junk) = findRemotePS($secondary);
+}
+
+# Show what we're doing.
+print "logs: primary=$primary, secondary=$secondary";
+print "\n" if $update;
+
+# Loop forever (or only once if -nu was passed).
+my $oldLogs = -100000; # Dummy value to force display of first line.
+while (1) {
+  # Get log position of secondary server.
+  # We do this first so secondary, if in perfect synch, will only appear
+  # a little behind due to the delay in processing here (instead of
+  # appearing to be a little ahead, which is strange to look at).
+  my ($secondaryLog, $secondaryPct);
+  if ($tryLocal && $secondary eq $ENV{'INFORMIXSERVER'}) {
+    my ($a, $b, $c, $d, $e, $f);
+    ($a, $b, $c, $secondaryLog, $d, $e, $f, $secondaryPct) = split(/\s+/, qx{onstat -l | grep .-C});
+  }
+  else {
+    ($secondaryLog, $secondaryPct) = remoteLogPos($secondary);
+  }
+  if (!defined($secondaryLog)) {
+    print STDERR "logs: warning: can't determine log position on secondary ($secondary)\n";
+    if ($update) {
+      sleep 5;
+      next;
+    }
+    else {
+      last;
+    }
+  }
+
+  # Get log position of primary server.
+  my ($primaryLog, $primaryPct);
+  if ($tryLocal && $primary eq $ENV{'INFORMIXSERVER'}) {
+    my ($a, $b, $c, $d, $e, $f);
+    ($a, $b, $c, $primaryLog, $d, $e, $f, $primaryPct) = split(/\s+/, qx{onstat -l | grep .-C});
+  }
+  else {
+    ($primaryLog, $primaryPct) = remoteLogPos($primary);
+  }
+  if (!defined($primaryLog)) {
+    print STDERR "logs: warning: can't determine log position on primary ($primary)\n";
+    if ($update) {
+      sleep 5;
+      next;
+    }
+    else {
+      last;
+    }
+  }
+
+  # Show how many logs behind we are.
+  my $behind = $primaryLog - $secondaryLog;
+  if ($behind != $oldLogs) {
+    my $date = qx{date};
+    chomp $date;
+    if ($updatePct) {
+      print "\rlogs:";
+    }
+    elsif ($update) {
+      print "logs:";
+    }
+    print " behind $behind log(s) at $date: primary=$primaryLog, secondary=$secondaryLog\n";
+    $oldLogs = $behind;
+  }
+  elsif ($updatePct) {
+    print "\rlogs: primary=$primaryLog ($primaryPct%), secondary=$secondaryLog ($secondaryPct%)  ";
+  }
+
+  # Wait a bit.
+  if ($update) {
+    sleep 2;
+  }
+  else {
+    last;
+  }
+}
+
+sub usage() {
+  return <<EOM;
+Usage: $0 [options]
+
+Tells us how many log files we need to recover on the secondary.  Run this from
+anywhere, without args if on the primary or secondary server.  Press CTRL+C to
+stop.
+
+Options (none normally required):
+
+  --primary <name> (also -p) : name of the primary server
+  --secondary <name> (also -s) : name of the secondary server
+  --server <name> : name of the primary or secondary server
+    (the other server will be determined from onstat -g dri)
+  --nopct (also -np) : don't show updating percentage-complete
+    numbers (use this option when logging to a file for example)
+  --noupdate (also -nu) : only show current status on a single
+    line and then exit; don't keep watching for changes
+EOM
+}
+
+sub remoteDRI($) {
+  my $remoteServer = shift;
+  my $remoteHost = infxHost($remoteServer);
+  my $cmd = qq{/usr/bin/rsh $remoteHost '} . infxEnvCmd($remoteServer) . qq{; onstat -g dri | egrep "^  (primary|secondary) "'};
+  my $cmdOut = qx{$cmd};
+  if (!defined($cmdOut) || !length($cmdOut)) {
+    print STDERR "logs: /usr/bin/rsh $remoteHost failed; be sure you have connectivity\n";
+    exit 1;
+  }
+  my @ret = split(/\s+/, $cmdOut);
+  shift @ret;
+  return @ret;
+}
+
+sub localDRI() {
+  my @ret = split(/\s+/, qx{onstat -g dri | egrep "^  (primary|secondary) "});
+  shift @ret;
+  return @ret;
+}
+
+sub findRemotePS($) {
+  my $arg = shift;
+  my ($ps, $ss);
+  my ($otherps, $onoff, $othername) = remoteDRI($arg);
+  if (!defined($othername)) {
+    print STDERR "logs: error: server at $arg doesn't seem to be part of a replicated pair\n";
+    exit 1;
+  }
+  if ($otherps eq 'primary') {
+    $ps = $arg;
+    $ss = $othername;
+  }
+  elsif ($otherps eq 'secondary') {
+    $ss = $arg;
+    $ps = $othername;
+  }
+  return ($ps, $ss);
+}
+
+sub findLocalPS() {
+  my ($ps, $ss);
+  my ($otherps, $onoff, $othername) = localDRI();
+  if (!defined($othername)) {
+    print STDERR "logs: error: local server ($ENV{'INFORMIXSERVER'}) doesn't seem to be part of a replicated pair\n";
+    exit 1;
+  }
+  if ($otherps eq 'primary') {
+    $ps = $ENV{'INFORMIXSERVER'};
+    $ss = $othername;
+  }
+  elsif ($otherps eq 'secondary') {
+    $ss = $ENV{'INFORMIXSERVER'};
+    $ps = $othername;
+  }
+  return ($ps, $ss);
+}
+
+sub remoteLogPos($) {
+  my $remoteServer = shift;
+  my $remoteHost = infxHost($remoteServer);
+  my $cmd = qq{/usr/bin/rsh $remoteHost '} . infxEnvCmd($remoteServer) . qq{; onstat -l | grep .-C'};
+  my $cmdOut = qx{$cmd};
+  if (!defined($cmdOut) || !length($cmdOut)) {
+    print STDERR "logs: /usr/bin/rsh $remoteHost failed; be sure you have connectivity\n";
+    exit 1;
+  }
+  my ($a, $b, $c, $pos, $d, $e, $f, $pct) = split(/\s+/, $cmdOut);
+  return ($pos, $pct);
+}
+
+# Returns the hostname of a database server given the DBSERVERNAME.  At
+# TransWorks, these are equivalent, so we just return it as given.
+sub infxHost($) {
+  my $server = shift;
+  # ... do what you need to do to turn $server into a hostname ...
+  return $server;
+}
+
+# Returns a string passed to the remote Unix shell which must set up a
+# proper Informix environment (typically including at least PATH,
+# INFORMIXSERVER, and INFORMIXDIR) in order to run the onstat command.
+# The version below uses a shell script which TransWorks installs on
+# all our servers which sets these environment variables accordingly,
+# but you can do whatever you need to do here instead.
+sub infxEnvCmd($) {
+  my $server = shift;
+  return "eval `/usr/tw/etc/dbalias $server`";
+  # It is OK to return multiple commands separated by semicolons (;).
+  # For example:
+  # return "export INFORMIXSERVER=$server; export INFORMIXDIR=/opt/informix; export PATH=$PATH:$INFORMIXDIR/bin";
+}
+
+0;
+=cut

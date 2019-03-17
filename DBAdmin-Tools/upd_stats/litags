@@ -1,0 +1,41 @@
+#!/usr/bin/perl -w
+#
+# By Douglas Wilson
+# Create tags file in $HOME/tmp directory for 4gl library files
+# based on the fourgen file filelist.RDS in the current directory.
+# ONLY applies to Fourgen generated (compiled with 'fg.make') modules!
+#
+# You should include this tags path/file in a 'set tags=' line
+# (e.g. 'set tags=./tags\ /home/fred/tmp/tags')
+# in your .exrc file.
+#
+# Warning: See the itags command for warnings.
+# Also see the itags command for using a tags file in vi.
+
+open(LIBLIST,"<filelist.RDS") || die "No filelist.RDS in current directory\n";
+open(TAGFILE,">$ENV{'HOME'}/tmp/tags") ||
+ die "Can't open tags for write in $ENV{'HOME'}/tmp directory\n";
+while ($libfile=<LIBLIST>) {
+ #chomp $libfile; $libfile =~ s/\.4gl$/.4go/;
+ #Below is same as above for purpose of this program but more efficient
+ substr($libfile,-2)="l";
+ $libfile =~ s/^\$fg/$ENV{'fg'}/;
+ unless (open(LIBFILE,"<$libfile") ) {
+  print "Can't open $libfile for read\n";
+  next;
+ }
+ while (<LIBFILE>) {
+  if ( /^\s*function\s+(\w+)\s*\(/i ) {
+   ($fname, $pttrn) = ($1, $&);
+   # Save tag if we haven't seen this function yet
+   warn "Function $fname defined twice\n" if exists $tags{$fname};
+   $tags{$fname}="$fname\t$libfile\t/^$pttrn\n" unless exists $tags{$fname};
+  }
+ }
+ close LIBFILE;
+}
+close LIBLIST;
+for (sort keys %tags) {
+ print TAGFILE $tags{$_};
+}
+close TAGFILE;

@@ -1,0 +1,59 @@
+.\" @(#)$Id: mkixcpio.1,v 1.1 1997/02/10 14:36:53 johnl Exp $
+.\" @(#)Manual page: Informix Install Utilities
+.ds fC "Version: $Revision: 1.1 $ ($Date: 1997/02/10 14:36:53 $)
+.TH PROG 1S "JLSS Informix Tools"
+.SH NAME
+mkixcpio \(em recreate cpio archive of Informix product
+.SH SYNOPSIS
+\fBmkixcpio\fP [-adnsvV] [-F filelist] [-I informixdir]
+.SH DESCRIPTION
+Use mkixcpio to create a cpio archive containing the files specified in the
+official files list(s), writing the resulting cpio (character-mode) archive
+to standard output.
+.P
+The \-a, \-v and \-V options are passed to cpio, where they mean 'reset
+access times after copying', 'verbose' (print each file name as it is
+processed), and 'special verbose' (print a period `.' for each file name
+processed).
+.P
+The \-n option means do not execute cpio and gives a list of the file names
+which would be copied.
+.P
+The \-d option means do not include demo-related files (names which contain
+'demo').
+Using this means that the product will not install without errors, but this
+is sometimes acceptable.
+.P
+The \-s option means operate silently.
+Normally, mkixcpio prints details of what it is doing on stderr; the \-s
+option suppresses this output.
+Note that the \-v (or \-V) option makes cpio verbose, regardless of whether
+the \-s option is set.
+.P
+The source material is found in $INFORMIXDIR unless this is overridden
+on the command line by the \-I option.
+.P
+One or more \-F options can be specified.
+The named files can be relative names, in which case they are looked for
+in $INFORMIXDIR/etc, or they can absolute names, in which case they must correspond
+to an actual file.
+If no \-F options are specified, all the names ending with 'files' in the
+$INFORMIXDIR are used.
+.P
+The cpio command should be forced to follow symbolic links (to copy the
+contents of the file the link points to), rather than
+simply creating symlinks matching the ones in $INFORMIXDIR.
+On SVR4 Unix machines, this is done with the \-L option;
+setting environment variable MKIXCPIO_FOLLOWSYMLINKS can override this.
+.SH FILES
+.SH "SEE ALSO"
+.SH DIAGNOSTICS
+.SH BUGS
+Files placed in system directories or removed by the Informix install
+process are probably mishandled.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+10th February 1997

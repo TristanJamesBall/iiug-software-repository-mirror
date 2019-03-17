@@ -1,0 +1,32 @@
+database formonly
+screen
+{
+[fn                                                                          ]
+[fi                                                                          ]
+------------------------------------------------------------------------------
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+[f00                                                                         ]
+}
+
+attributes
+ fn  = formonly.sime type char, reverse;
+ fi  = formonly.colime type char, reverse;
+ f00 = formonly.line type char;
+
+instructions
+ delimiters " "
+ screen record sa_col[16] (line)

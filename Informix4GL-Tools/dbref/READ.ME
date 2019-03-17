@@ -1,0 +1,53 @@
+
+
+	File:  READ.ME
+
+	Dear Colleagues,
+
+	The DBREF utility analyzes Referential Integrity Rules and 
+	forms load/unload/delete scripts in accordance with these rules.
+	The algorithm used is described in theory.txt file and coded
+	in omega.4gl file. It also displays all referential constraints
+	and/or all the erroneous constraints in the following format:
+
+	Foreign table.column	Primary table.column	Constraint Name
+	---------------------------------------------------------------
+	f_tabname.f_colname	p_tabname.p_colname	constr_name
+	.			.			.
+	
+	Only the references causing "cycling" of the RI "forest" are listed.
+
+	Files are used:
+	  READ.ME       - you are reading it now
+	  theory.txt    - the algorithm description
+	  Makefile      - make command file to compile utility
+	  dbref.man     - manual page
+	  globals.4gl   - 4GL globals
+	  dbref.4gl     - main module
+	  input.4gl     - system catalog reading module
+	  omega.4gl     - the algorithm code
+	  output.4gl    - SQL scripts and output files creation module
+	  getopt.4gl    - command line parsing routine written by John Leffler
+
+	To compile utility type in:
+	  make          - to get RDS version
+	  make rds      - to get RDS version
+	  make dbref    - to get executable version
+	  make exe      - to get executable version
+	  make pack     - to get wraped package in file dbref.sh
+
+	It is very convenient to use this utility during the development
+	phase of the project, when the database architecture changes often 
+	(since INFORMIX doesn't check constraints for their logic correctness,
+	improperly built references may result in errors during unloading and
+	recovering procedures), and during the testing phase, when testers 
+	have to reload the test database due to errors in software logic 
+	in order to bring the test database to the previous state, or to
+	populate the database with manually prepared testing data.
+	
+	If you will use DBREF utility and find any bugs, please let me know.
+
+						Sincerely,
+						Pavel Kazenin,
+						E-mail: pavel@cso.spb.su
+						ph/fax: 7-812-316-3324

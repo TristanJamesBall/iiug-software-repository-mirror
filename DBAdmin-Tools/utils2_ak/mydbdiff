@@ -1,0 +1,146 @@
+#!/usr/bin/ksh
+
+# #############################################################################
+# # mydbdiff - uses an undocumented option to myschema (-o) to obtain
+# #      schemas for two databases and compares the output.
+# #
+# # Author Art S. Kagel
+# #
+# # $Header: /home/kagel/utils/RCS/mydbdiff,v 1.3 2003/11/14 14:26:15 kagel Exp $
+# #############################################################################
+#
+ID='$Id: mydbdiff,v 1.3 2003/11/14 14:26:15 kagel Exp $'
+{
+sedfunc()
+{
+        echo "$1" | sed "s/'/'\\\\''/g"
+}
+exitcode_=0
+while getopts "P:S:d:f:hns" c_
+do
+        case $c_ in
+        \?)
+                exitcode_=1
+                break;;
+        *)      if [[ -n "$OPTARG" ]]
+                then
+                        optarg_=`sedfunc "$OPTARG"`
+                        arg_="$arg_ -$c_ '$optarg_'"
+                else
+                        arg_="$arg_ -$c_"
+                fi;;
+        esac
+done
+shift `expr $OPTIND - 1`
+arg_="$arg_ --"
+for i_ in "$@"
+do
+        optarg_=`sedfunc "$i_"`
+        arg_="$arg_ '$optarg_'"
+done
+eval set -- "$arg_"
+test  $exitcode_ = 0 ;}
+
+Usage(){
+    echo "Usage: $1 [options] database1 [database2]"
+    echo "Options: [-sn] [-ddiffer] [-Ppager] [-S<1|2|3>] [-f sfile] "
+    echo " "
+    echo "     -h - Print this usage and exit. "
+    echo "     -s - Use sdiff instead of diff. Shorthand for '-d sdiff'"
+    echo "     -n - Do not paginate output. "
+    echo "     -d - Specify diff utility to use. "
+    echo "     -P - Specify a pager other than \$PAGER (PAGER=$PAGER). "
+    echo "     -S - Save schema for 1-first, 2-second, 3-both databases. "
+    echo "          Saved files can be passed with -f for change tracking. "
+    echo "     -f - Compare database1 to schema saved in sfile. "
+    echo " "
+    echo "Either two databases must be specified or one database and a file "
+    echo "must be specified using the -f sfile option.  To compare two sfiles "
+    echo "just use diff."
+    echo " "
+}
+
+if [[ $? != 0 || $# -eq 1 || $* = *-- ]]; then
+    Usage $0
+    exit 1
+fi
+
+PG=1
+DIFF=diff
+USEFILE=0
+SAVE=0
+Which=0
+
+for op in $*
+do case $op in
+	   -h) Usage $0; exit 0;
+	       ;;
+	   -n) PG=0; shift;
+	       ;;
+	   -s) DIFF=sdiff; shift;
+	       ;;
+	   -d) DIFF=$2; shift 2;
+	       ;;
+	   -P) PG=1; PAGER=$2; shift 2;
+	       ;;
+	   -S) SAVE=1; Which=$2; shift 2;
+	       ;;
+	   -f) USEFILE=1; File=$2; shift 2;
+   esac
+done
+shift
+
+if [[ $? != 0 || $# -eq 0 || $* = *-- || ($# -eq 1 && $USEFILE -eq 0) || $# -gt 2 ]]; then
+    Usage $0
+    exit 1
+fi
+
+if [[ $USEFILE = 1 ]]; then
+    if [[ ! -s $File ]]; then
+	echo "Schema file: $File is missing or empty!"
+	exit 1
+    elif [[ ! -r $File ]]; then
+	echo "No permission to read schema file: $File"
+	exit 1
+    fi
+fi
+db1=$1
+
+temp1=${TMPDIR:=/tmp}/$db1.$$.one
+trap 'rm $temp1; exit 99' 1 2 3 15
+file1=$temp1
+
+myschema -d $db1 -o $temp1 &
+if [[ $# -ge 2 ]]; then
+    db2=$2
+    temp2=${TMPDIR:=/tmp}/$db2.$$.two
+    file2=$temp2
+    trap 'rm $temp1 $temp2; exit 99' 1 2 3 15
+    myschema -d $db2 -o $temp2 &
+else
+    file2=$File
+fi
+
+wait
+if [[ $PG -eq 1 ]]; then
+    $DIFF $file1 $file2 | ${PAGER:=more}
+    ret=$?
+else
+    $DIFF $file1 $file2 
+    ret=$?
+fi
+if [[ $Which -eq 1 || $Which -eq 3 ]]; then
+    echo "Moving schema for $db1 ==> ./$db1.mydbdiff"
+    mv $file1 ./$db1.mydbdiff
+else
+    rm $temp1
+fi
+if [[ $# -ge 2 ]]; then
+    if [[ $Which -eq 2 || $Which -eq 3 ]]; then
+	echo "Moving schema for $db2 ==> ./$db2.mydbdiff"
+	mv $file2 ./$db2.mydbdiff
+    else
+	rm $temp2
+    fi
+fi
+exit $ret

@@ -1,0 +1,103 @@
+
+ONWeb Security 
+
+This document recommends several practices to help ensure that
+only authorized users can access your database severs by
+using ONWeb.
+
+1 Protect ONWeb from unauthorized Internet users
+
+  Authenticated ONWeb users have all the capabilities of the user
+  "informix" on the machine they are logged in to. The primary means of
+  preventing unauthorized access to these capabilities is through the
+  ONWeb HTTP server's authentication mechanism, which uses a conventional
+  username and password combination to identify authorized
+  users. This mechanism provides adequate security for many 
+  installations as long as traffic between the browser and 
+  server is confined to a trusted intranet. Basic HTTP
+  authentication, however, is vulnerable to password sniffing 
+  attacks and does not provide sufficient protection against 
+  attacks from the public Internet.
+
+  (On Windows NT, ONWeb users have the capabilities a member of the
+   "Informix-Admin" group instead of the user "informix").
+
+
+2 Consider using a secure HTTP server
+
+  Some installations do not regard their intranets as secure 
+  enough to use only basic HTTP authentication. In these cases, 
+  a secure HTTP server that offers better authentication schemes 
+  and end-to-end encryption may be justified. Contact Informix 
+  for more information.
+
+
+3 Be careful when you access ONWeb from unprotected computers
+
+  If you access ONWeb from someone else's computer, and do not
+  completely exit from the browser when you're finished, the user of
+  that computer might continue to have access to the ONWeb server. 
+  Most browsers "remember" the username and password you have supplied 
+  until all browser windows terminate. Make sure that you close every 
+  browser window. If you are using  Netscape Communicator, make 
+  sure that the Messenger (e-mail) window is closed.  
+
+  The easiest way to verify that the browser has terminated is to 
+  re-launch it. When the browser window appears, you
+  should see the brower's splash window, and if you attempt to access
+  ONWeb, you should be challenged for a username and password. 
+  Click Cancel in the authentication dialog box if you do not
+  want to reconnect to ONWeb.
+
+4 Choose passwords carefully
+
+  In addition to the usual password-selection guidelines, which 
+  recommend using mixed-case, non-alphanumeric characters and a
+  minimum password length of 6 characters, follow these guidelines
+  for ONWeb password selection.
+
+  - For Unix installations of ONWeb, and Windows NT installations of ONWeb
+    that use the Apache HTTP server, choose the password for the "informix" 
+    account on the HTTP server as carefully as you would choose any
+    important password.
+
+    This password does not need to be the same as the operating 
+    system password for the "informix" account. In fact, it may reduce 
+    overall risk if they are different.
+
+  - For Windows NT installations that use Microsoft Internet Information
+    Server or Personal Web Server, which use the operating system for 
+    username and password authentication, be careful when you choose
+    passwords for any member of the Informix-Admin group.
+
+5  Depending on the platform where you installed the ONWeb server,
+   consider the following issues:
+
+   - If you install a UNIX ONWeb server, consider starting the 
+     ONWeb server as the user "informix" instead of "root"
+
+     The ONWeb HTTP server is configured to switch user and group ID
+     to "informix", if it is started as "root" on Unix. However, 
+     there is no requirement to start the server as "root."
+
+
+  - If you install an ONWeb server on Windows NT, use Microsoft's 
+    Internet Information Server as the ONWeb server.
+
+    Microsoft's Personal Web Server for Windows NT Workstation is not
+    suitable for production use. The Apache Group consider the 
+    Windows NT port of Apache to be "experimental" at this time.
+
+
+7  Monitor the HTTP server logs
+
+  These logs contain information about who accessed ONWeb and what 
+  activities they performed.
+
+
+8  Check the ONWeb section of the Informix Developer Network for information 
+   about security issues.
+
+  Informix will post any relevant information here. In addition, you may
+  want to monitor the Apache Group's home page, if you use Apache, or
+  the Microsoft Internet Information Server page, if you use IIS.

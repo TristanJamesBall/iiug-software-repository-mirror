@@ -1,0 +1,216 @@
+/*
+ * Copyright (C) 1991 - Andrew Burt
+ *	 aburt@du.edu - University of Denver, Math/CS dept.
+ */
+========== Include file:
+
+	#include "dl.h"
+
+========== Data types:
+
+	DL l;		gives a "list" variable.
+			Think of it as "the whole list".
+
+	DL_NODE	n;	should be the first field of any struct type
+			that will use the dl package.  Hence,
+
+				struct foo {
+					DL_NODE n;
+					...user data here...
+				};
+
+			Note that the field may be named anything; 'n'
+			is not mandatory.  The DL_NODE type is never
+			used by the user except for this one usage.
+
+	Unless otherwise noted below, assume 'l' is of type DL and 'n' of
+	type DL_NODE *n.
+
+========== Creation of list and nodes:
+
+DL dl_create(int flags)
+
+	Create a new list (actually list header for an empty list).
+	Current flags are:
+		DL_FREE		= free memory for nodes on dl_delete, destroy.
+		DL_NOFREE	= don't free up the memory for the nodes.
+
+void *getnode(unsigned size)
+freenode(void *n)
+
+	getnode allocates memory for a node of 'size' bytes.  Freenode frees
+	the same.  'size' should be the size of the user's struct type.
+	These functions most likely call malloc() and free(), if this is
+	of concern to you.
+
+========== Adding nodes to the list:
+
+dl_append(l, n)
+dl_prepend(l, n)
+
+	dl_append adds new node, n, to end of list l.
+	dl_prepend adds new node, n, at the front of the list.
+
+dl_ins_after(l, n)
+dl_ins_before(l, n)
+
+	dl_ins_after adds a new node, n, after the current pointer on the list.
+	If the current pointer is NULL, then n is added to the end of the list.
+	dl_ins_before adds a new node, n, before the current pointer on the
+	list.  If the current pointer is NULL, then n is added to the front of
+	the list.
+
+dl_ins_after_node(l, n_on_list, new_n)
+dl_ins_before_node(l, n_on_list, new_n)
+
+	dl_ins_after_node inserts new node (new_n) after a specific node on
+	the list.  If n_on_list is NULL, add new_n at the end of the list.
+	dl_ins_before_node inserts new node before a specific node on the
+	list.  If n_on_list is NULL, add new_n at the front of the list.
+
+
+========== Accessing lists:
+
+dl_head(l)
+dl_shead(l)
+dl_tail(l)
+dl_stail(l)
+
+	dl_head returns a pointer to the first element of the list without
+	setting the current pointer there.  dl_shead does the same, but
+	_sets_ the implicit current pointer to the head as well.
+
+	Similarly for dl_tail and dl_stail.
+
+dl_next(l)
+dl_snext(l)
+dl_prev(l)
+dl_sprev(l)
+
+	dl_next returns the address of the DL_NODE after the current one
+	(using the implicit current pointer).  NULL is returned if
+	there is no next node.
+
+	dl_snext _sets_ the current pointer to the next element, and
+	returns this address.
+
+	dl_prev and dl_sprev act likewise for the previous pointer.
+
+dl_nextof(n)
+dl_prevof(n)
+
+	dl_nextof returns the address of the DL_NODE after the node 'n',
+	or NULL if n is the last.  dl_prevof returns the address of the
+	DL_NODE before the node 'n', or NULL if n is the first.
+	The implicit current pointer is neither looked at nor changed.
+
+dl_curr(l)
+
+	Returns a pointer to the implicit 'current' node on the list.
+	Current is changed during each modification or reference to
+	the list (e.g., on insertion, current is set to the added node).
+
+dl_set(l, n)
+
+	Set the implicit current pointer to node 'n'.  No checking is
+	done to verify that 'n' is a node of list l.
+
+dl_size(l)
+
+	Returns the number of nodes on list l.  An empty list is size 0.
+
+dl_flags(l)
+
+	Return the settings for the flags (e.g., DL_FREE) for the list.
+
+foreach(l)
+foreachnode(l, p)
+
+	Utility control structures for walking through each element
+	of a list.  With foreach, use dl_curr(l) to access the element within
+	the loop.  With foreachnode, user supplies a valid pointer variable
+	which is assigned each node address in turn (dl_curr is also usable).
+
+dl_apply(l, func, arg)
+
+	Call function 'func' for each node on list l; supplies arg as
+	2nd parameter to func, i.e., function is
+		func(DL_NODE *node, void *arg).
+
+dl_searchlist(l,key,func)
+
+	Search the entire list (see dl_search).  Calls dl_search
+	with dl_head(l) and NULL.
+
+int dl_lsearch(l, begin, end, key, func)
+
+	Return TRUE/FALSE whether a given value is on list l.
+	Search begins with the node 'begin', and ends BEFORE the
+	node 'end'; use NULL for 'end' to search to end of list.
+	Each node is passed to func,
+		func(DL_NODE *n, void *key),
+	which should return TRUE or FALSE (1 or 0) whether it is
+	the desired node.
+
+	The current pointer of the list is set to this node, or NULL
+	if none is found.
+
+========== Modifying lists:
+
+dl_destroy(l)
+
+	Delete every node from the list and free the list header.
+	The l variable is now useless and should not be used until a
+	subsequent dl_create is done.
+
+dl_delete(l)
+dl_delete_node(l, n)
+
+	dl_delete removes the current node from the list, freeing memory
+	if DL_FREE is set for the list.
+
+	dl_delete_node deletes a _specific_ node from the list.
+
+dl_detach(l)
+dl_detach_node(l, n)
+
+	dl_detach removes the current node from the list; no memory is freed,
+	even if DL_FREE is set for the list.
+
+	dl_detach_node detaches a specific node from the list.
+
+DL dl_copy(l)
+
+	Return a copy of list l.
+
+dl_compare(l1, l2, func)
+
+	Compare list l1 and l2 using func as a comparison routine.  Func
+	should be:
+		int func(struct real_type *l1, struct real_type *l2)
+	and return <0, 0, or >0 just as for dl_sort (can be same func).
+
+dl_cat(l1, l2)
+
+	Concatenate list l2 to the end of list l1.  List l2 is
+	destroyed.
+
+dl_sort(l, func)
+
+	Given a comparison function sufficient for 'qsort', dl_sort
+	sorts the list l (rearranges pointers).
+
+========== Misc.:
+
+dl_a2l(l, array)
+
+	Convert an array of pointers to DL_NODEs to a list.
+	This modifies all previous/next pointers of the list elements,
+	but leaves the nodes in place (doesn't move any nodes, just
+	updates pointers).
+
+DL_NODE **dl_l2a(l)
+
+	Make and return an array of pointers to DL_NODEs such that
+	array[i] is a pointer to the ith element of the list.  The
+	array is obtained via malloc, and should be free()d when done.

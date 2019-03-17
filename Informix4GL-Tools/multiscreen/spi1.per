@@ -1,0 +1,34 @@
+{
+    @(#)spi1.4pr	7.1 90/08/23
+    @(#)Built by: FGLBLD Version 6.08 (01/12/1989)
+    @(#)Screen form for SPI on Spi
+}
+
+DATABASE FGLBLD
+
+SCREEN
+{
+                    Screen I
+
+tabname            [f000              ]
+pkcol              [f001              ]
+menuname           [f002              ]
+basename           [f003   ]
+
+}
+END
+
+TABLES
+spi
+
+ATTRIBUTES
+f000 = spi.tabname;
+f001 = spi.pkcol;
+f002 = spi.menuname;
+f003 = spi.basename;
+
+END
+
+INSTRUCTIONS
+SCREEN RECORD s_spi (spi.*)
+END

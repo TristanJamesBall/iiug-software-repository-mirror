@@ -1,0 +1,181 @@
+<html>
+
+<head>
+<meta NAME="DESCRIPTION" CONTENT="DBWEB Informix Integrator and Monitor">
+<meta NAME="KEYWORDS" CONTENT="informix,dbweb,monitoring,monitor,integrator,integrate,remote,onstat,web">
+<link REL="stylesheet" type="text/css" href="../stylesheet/dbweb.css">
+<title>DBWEB Informix Integrator and Monitor - Help</title>
+</head>
+
+<body background="../images/bg.gif">
+<div align="center"><center>
+
+<table WIDTH="95%">
+  <tr>
+    <td colspan="2" width="100%" align="center"><!--webbot bot="Include" U-Include="../incl/logo.html" TAG="BODY" startspan -->
+
+<table border="0" width="100%">
+  <tr>
+    <td width="50%"><p align="right"><a href="http://www.oninit.com"><img src="../images/oninit.gif" alt="Oninit" align="left" border="1" color="#000000" WIDTH="50" HEIGHT="52"></a></td>
+    <td width="50%"><a href="http://www.oninit.com/dbweb/index.html"><img src="../images/dbweb.jpg" alt="DBWeb" align="right" border="0" WIDTH="141" HEIGHT="75"></a></td>
+  </tr>
+</table>
+<!--webbot bot="Include" endspan i-checksum="59799" -->
+</td>
+  </tr>
+  <tr>
+    <td valign="top" width="25%"><!--webbot bot="Include" U-Include="../incl/help.html" TAG="BODY" startspan -->
+
+<table WIDTH="95%" CELLPADDING="10">
+  <tr>
+    <td WIDTH="25%" VALIGN="TOP"><h4><a href="index.html">Home</a></h4>
+    <h4><a href="install.html">Install and Configuration</a></h4>
+    <h4><a HREF="remote.html">Remote Monitoring</a></h4>
+    <h4><a href="faq.html">FAQ</a></h4>
+    <h4><a href="look.html">Look and Feel</a></h4>
+    <h4><a href="security.html">Security</a></h4>
+    <h4><a href="copyright.html">License</a></h4>
+    <p><b>Main Options</b></p>
+    <p><a href="connection.html">Connections</a><br>
+    <a href="sql.html">SQL</a><br>
+    <a href="server.html">Server</a><br>
+    <a href="databases.html">Databases</a><br>
+    <a href="tables.html">Tables</a><br>
+    <a href="indexes.html">Indexes</a><br>
+    <a href="views.html">Views</a><br>
+    <a href="triggers.html">Triggers</a><br>
+    <a href="procedures.html">Procedures</a><br>
+    </p>
+    <p><b>Entity Level</b></p>
+    <p><a href="ent_tables.html">Table</a><br>
+    <a href="ent_columns.html">Columns</a><br>
+    <a href="ent_indexes.html">Indexes</a><br>
+    <a href="ent_triggers.html">Constraints</a></p>
+    <p><a href="logout.html">Logout</a><br>
+    <a href="switch.html">Switch User</a></td>
+  </tr>
+</table>
+<!--webbot bot="Include" endspan i-checksum="30007" -->
+</td>
+    <td width="75%"><b><h1 align="center">Installation and Configuration</h1>
+    <hr WIDTH="70%" align="center">
+    <h4>Installation</h4>
+    <p></b>After extracting the tar file into a directory then run the following commands<b></p>
+    <blockquote>
+      <pre>./configure
+make
+make install</pre>
+    </blockquote>
+    <p></b>If the daemon process, dbwebd, is required then on the client machine extract the
+    tar file and then run the following commands<b></p>
+    <blockquote>
+      <pre><strong>cd client
+./configure
+make
+make install</strong></pre>
+    </blockquote>
+    <p></b>During the configuration stage you will be asked a number of questions, some of
+    which have defaults.<b></p>
+    <h4>DBWebd</h4>
+    <p></b>The server daemon, dbwebd, is used to relay information back to the controlling
+    program, dbweb, on the web server. This is a pure 'C' program and needs to be compiled for
+    the target server.<b></p>
+    <h3></b>The Files<b></h3>
+    <table border="1" width="100%">
+      <tr>
+        </b><td width="27%">dbweb</td>
+        <td width="73%">The main program.</td>
+        <b>
+      </tr>
+      <tr>
+        </b><td width="27%">dbwebd</td>
+        <td width="73%">The server daemon.</td>
+        <b>
+      </tr>
+      <tr>
+        </b><td width="27%">dbweb.pl</td>
+        <td width="73%">The perl wrapper that builds the command line required for dbweb.</td>
+        <b>
+      </tr>
+      <tr>
+        </b><td width="27%">dbwebd.sh</td>
+        <td width="73%">A shell wrapper that is called by dbwebd to process the request made by
+        dbweb.&nbsp; It also ensures that there is a valid informix environment for the execution
+        of the command.</td>
+        <b>
+      </tr>
+    </table>
+    <h3></b>Configuration Parameters<b></h3>
+    <table border="1" width="100%">
+      <tr>
+        </b><td width="27%"><strong>DBW_TMP</strong></td>
+        <b><td width="73%"></b>DBWeb needs a working area for the storage of it's temporary files.
+        It is here that the current username/passwd combination are stored to maintain the
+        connections. Please read the <a href="security.html">security</a> information about
+        securing these files.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_EXPIRY</strong></td>
+        <td width="73%">This parameter controls the time a session is valid, the default is 600
+        seconds.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_TABFIXEDWIDTH</strong></td>
+        <td width="73%">The final formatting of the html pages is governed by this parameter.
+        &nbsp; If it is set then all the output tables will have a fixed width otherwise the
+        output tables will be a percentage of the current open window width.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_TABWIDTH</strong></td>
+        <td width="73%">If DBW_TABFIXEDWIDTH is set then this value is how wide in pixels the
+        output tables will be [default: 600 pixels]. If not set then it is the percentage of the
+        screen width that the output tables will occupy [default: 90%].</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_ABSCGIBIN</strong></td>
+        <td width="73%">This is the absolute filesystem path to the cgi-bin directory.&nbsp; The
+        perl wrapper, dbweb.pl, will be copied here during the installation. </td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_CGIBIN</strong></td>
+        <td width="73%">This is where the cgi-bin directory of the web server is located.&nbsp; It
+        is not the full filesystem path to the directory but the URL path to the directory.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_ABSHTMLROOT</strong></td>
+        <td width="73%">This is the absolute filesystem path to the DBWeb html directory. &nbsp;
+        The required html files will be copied here during the install.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_HTMLROOT</strong></td>
+        <td width="73%">This is where the html files for DBWeb are located.&nbsp; It is not the
+        full filesystem path to the directory but the URL path to the directory.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_PORT</strong></td>
+        <td width="73%">The port that DBWeb talks to DBWebd through.&nbsp; The default is 6969.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_HOME</strong></td>
+        <td width="73%">This is required by DBWebd and be can anywhere that the runner of dbwebd
+        has permission to read and write.&nbsp; Dbwebd writes a pid file to this directory and
+        this is checked to ensure that multiple dbwebds do not start.</td>
+      </tr>
+      <tr>
+        <td width="27%"><strong>DBW_BINPATH</strong></td>
+        <td width="73%">The directory that will contain the dbwebd program and the dbweb.sh shell
+        script.</td>
+      </tr>
+    </table>
+    <p>&nbsp;</p>
+    <hr WIDTH="70%" align="center">
+    <p>&nbsp;</td>
+  </tr>
+  <tr>
+    <td valign="top" width="25%"></td>
+    <td width="75%"></td>
+  </tr>
+</table>
+</center></div>
+</body>
+</html>

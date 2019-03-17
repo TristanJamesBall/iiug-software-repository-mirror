@@ -1,0 +1,36 @@
+These files, contributed by Mark Denham, comprise a library of functions useful
+in writing interactive maintenance programs.  Below is the message from Mark
+that accompanied the files.
+
+Walt Hultgren
+
+------------------------------------------------------------------------------
+
+From: Mark Denham <Mark.Denham@bbc.co.uk>
+To: Walt Hultgren {rmy} <walt@mathcs.emory.edu>
+Date: Tue, 26 Sep 95 07:24:00 PDT
+
+Walt,
+
+Here are all the C functions and 4gls that make up the library.  I have split
+them all out into individual routines to make life easier.  I have not had a
+chance to run through them all and check there are no bugs yet.  All I can say
+is that the originals worked fine and I have no reason to suspect that these
+will not also.
+
+The pop_get_line function requires the user to define a 2 screen 4gl form.  I 
+have not sent an example because my backup is corrupted so I will have to redo
+one.  The first screen should contain an array sized appropriately for the
+popup you require, the second should contain a single char AUTONEXT field.
+This field should be positioned so that the single char input field EXACTLY
+overlays the closing brace ']' of the input array field on the first screen.
+Both forms need to have the field delimiters set to "  " (spaces) so that the
+display does not look odd.
+
+The purpose of this double screen is to provide the user with hot-key 
+searching during input (ie hitting B takes you to the first entry starting
+with B) without having to have an extra field on the screen main screen.
+
+Mark
+
+------------------------------------------------------------------------------

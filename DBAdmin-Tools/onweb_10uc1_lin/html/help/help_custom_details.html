@@ -1,0 +1,321 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="0000CC">Customizing ONWeb </h3></font>
+
+<p>
+This page includes customization instructions ranging from
+the simple to the not simple at all. 
+</p>
+
+<p><A HREF="#simple">Adding to the Existing Custom Menu</A><BR>
+<A HREF="#environment">Establishing the Informix Environment</A><BR>
+<A HREF="#web_page">Integrating an Existing Web Page into ONWeb</A><BR>
+<A HREF="#cmd_line">Integrating an Existing Command-Line Program into ONWeb</A><BR>
+<A HREF="#new">Writing a New ONWeb Page that Uses dbaccess or Utility Programs</A></p>
+
+<A name="#simple"><b>Adding to the Existing Custom Menu</b></A>
+<p>Edit the <b> sample.pl</b> file in the 
+<b>onwebdir/local-bin</b> directory and add pointers to your
+own commands for new menu options.
+Modify these key lines for each additional menu option:</p>
+<PRE>
+    $href   = "sample.pl"; 
+    $extras = "&foo=bar";         
+    $name   = $custom::SAMPLE; 
+    print &list_row(td(a({-href=>&custom_href($href, $extras)}, $name)));
+</PRE>
+<dl>
+<dt> <b>$href</b> </dt>
+<dd>The name of the program to run, assuming the the
+program is in <b>onwebdir/local-bin</b>. </dd>
+<dt><b>$extras</b></dt>
+<dd> Lists arguments to the program-execution command, not including
+normal commands that ONWeb supplies.  The example lists
+&quot;&amp;foo=bar&quot;, which doesn't do anything is listed. 
+You can enter an empty string ('&nbsp;') if you prefer. </dd>
+<dt><b> $name</b></dt>
+<dd>Text that appears in the menu. The example refers
+to a string  defined elsewhere. You can use a
+literal string such as 'My Custom Page' here.</dd>
+<dt><b> &amp;list_row </b></dt>
+<dd>Puts the hyperlink onto the page. It
+includes a call to <b>&amp;custom_href</b>, which generates hyperlinks with the
+standard ONWeb CGI parameters. These parameters assue
+that program that is the
+target of the hyperlink is found in <b>onwebdir/local-bin</b>. 
+For more information about this function, refer to the
+<b> Page.pm </b>module
+documentation. If you prefer to generate HREF tags
+in a different way, you don't need to use <b>&amp;custom_href</b>. However,
+the Informix environment might not be specified correctly if you
+do not pass along all the standard ONWeb CGI parameters, as described in
+<A HREF="#environment"><b>Establishing The Informix Environment</b></A>.
+Note that the <b>&amp;td</b> and <b>&amp;a</b> subroutines are part of the 
+<b>CGI.pm</b> module.
+</DL>
+The easiest way to modify <b> custom.pl</b> is to copy and paste the four
+lines given above as many times as you need to add new items,
+ modifying the values of
+<b>$href</b>, <b>$extras</b>, and <b>$name</b> as appropriate.
+
+<p>
+<A name="#environment"><b>Establishing The Informix Environment</b></A>
+</p>
+<p>
+Users can access  the Custom menu only after they have
+selected a database server to monitor and modify. When the user selects
+a database server, <font color="0000CC">  ONWeb </font>uses the environment variables
+specified in the <b> onwebcfg</b> file to establish
+the correct environment.
+</p>
+<p>
+ONWeb uses the 'env' CGI paramenter to specify the environment to use.
+This parameter is a key into the <b>onwebcfg</b> file.
+ If your customization invokes any programs that require
+additional environment variables, make sure to add them to the
+<b>onwebcfg</b> file.
+</p>
+<p>
+If the environment variables that you need are not specific
+to running <font color="0000CC"> ONWeb</font> on a particular 
+Informix database server instance, specify these environment
+variables in the startup process for the <font color="0000CC">  ONWeb </font>
+HTTP server and  omit them from the <b> onwebcfg</b>
+file. Variables that you specify for the 
+<font color="0000CC"> ONWeb</font> HTTP server are visible
+for all <font color="0000CC"> ONWeb</font> sessions
+that you run on Informix database server instances.
+</p>
+<ul>
+<li>If you are not sure what environment your programs are running
+in, for UNIX database servers 
+enter the <font color="0000CC"> env</font> command on the
+<font color="0000CC">  Command </font>page. 
+For Windows NT database servers, enter the <font color="0000CC"> set</font> command.</li>
+</ul>
+<p>
+On UNIX database servers, your customization  runs with the user and
+group id of <b>informix</b>.  The PATH 
+environment variable includes <b>$INFORMIXDIR/bin</b>.
+If your operating system  requires a shared library
+ path variable such as <b>$LD_LIBRARY_PATH</b>, the
+PATH environment variable also includes
+<b>$INFORMIXDIR/lib</b> and <b>$INFORMIXDIR/lib/esql</b>. 
+If you need additional
+values in <b>$PATH</b> or <b>$LD_LIBRARY_PATH</b> or its equivalent,
+ specifiy these paths  either in the environment that is set when
+you launch the ONWeb HTTP server or in
+the <b>onwebcfg</b> file.
+</p>
+<p>
+On Windows NT database servers, your customization runs as the member of the
+<b>Informix-Admin</b> group that is running the <font color="0000CC"> ONWeb</font> HTTP server. The PATH
+includes <b> %INFORMIXDIR%\bin</b>, <b>%INFORMIXDIR%\lib</b>, and
+<b>%INFORMIXDIR%\lib\esql</b>.
+</p>
+
+<p>
+<A name="#web_page"><b>Integrating An Existing Web Page Into ONWeb</b></A></p>
+
+<p>
+How you integrate an existing web page into <font color="0000CC"> ONWeb</font>
+depends on how the web page is currently set up and used.
+</p>
+<ul>
+<li style="margin-bottom:4"> If your web page is available from a web server other than the <font color="0000CC"> ONWeb</font>
+HTTP server, you can specify the appropriate name and URL in
+the <b>custom.pl</b> file. In this case you will not call the
+<b>&amp;custom_href</b> function and the environment does
+not matter. You might edit <b>custom.pl</b> as follows:
+</p>
+<PRE>
+    print &list_row(td(a({-href=>'http://www.informix.com'}, 'Informix Home Page')));	
+</PRE>
+</li>
+<li style="margin-bottom:4"> 
+If you want to host HTML files on the <font color="0000CC"> ONWeb</font>
+ HTTP server, create a
+directory somewhere and put your HTML
+files in it. You might create <b>onwebdir/local-html</b>. 
+Because <font color="0000CC">  ONWeb </font> does not ship
+ with a <b>local-html</b>
+directory, you must configure the HTTP server to make the HTML files
+available via some URL. Then you can make the appropriate entries in the
+<b>custom.pl</b> file to access the HTML files.
+</li>
+<li style="margin-bottom:4">  
+If your web page is produced by a CGI program, and you want to host
+the CGI program on the <font color="0000CC"> ONWeb </font>HTTP server,
+follow these steps:</li>
+<ol>
+<li style="margin-bottom:4"> Make sure that
+<font color="0000CC"> ONWeb</font>
+ will provide the correct environment for your program and modify
+the <b>onwebcfg</b> file if necessary.
+</li>
+<li style="margin-bottom:4"> Put your CGI program in the
+<b>local-bin</b> directory.
+</li>
+<li style="margin-bottom:4">  Include the appropriate name and URL for
+your program in the <b> custom.pl</b> file.  
+If you use a different directory from <b>local-bin</b>, 
+you will have to modify your HTTP
+server configuration and you will not be able to use the <b>&amp;custom_href</b>
+subroutine.
+</li>
+</ol>
+</ul>
+
+
+<p><A name="#cmd_line"><b>Integrating An Existing Command-Line Program Into ONWeb</b>
+</A></p>
+
+<p>
+Before you try to integrate a command-line program, first run the <font color="0000CC"> env</font> command for a UNIX database server
+ or the <font color="0000CC"> set </font> 
+command for a Windows NT database server to make sure
+that <font color="0000CC">  ONWeb </font>can establish the
+ correct environment for
+your command-line program. Try to run the command-line program from
+the <font color="0000CC"> Command</font< page in
+ <font color="0000CC"> ONWeb</font>.
+
+<p>
+If you can run the program from the <font color="0000CC"> Command</font>
+page,  write a CGI wrapper for
+the command-line program so that it can generate a valid web
+page.  ONWeb provides a Perl
+framework for generating web pages with the ONWeb look and feel. Although
+you can write a CGI wrapper for this purpose in other ways, 
+you are encouraged to use this framework. 
+The framework is provided in four Perl modules: <b>OSCmd</b>, <b>Cmd</b>,
+<b>Page</b>, and <b>UI</b>. 
+</p>
+<ul>
+<li style="margin-bottom:4"> 
+The UI module works like a GUI widget library. It
+provides Perl subroutines for creating the basic user interface
+elements in <font color="0000CC"> ONWeb</font>.
+ For example, there are subroutines for creating objects that
+emulate list boxes and labeled text fields.</li>
+
+<li style="margin-bottom:4"> 
+The Page module provides the basic framework of an ONWeb page. A
+typical sequence looks like this:</li>
+<PRE>  
+    # Generates top-of-page server "context box"
+    # and left-hand side menu. Be sure to use 
+    # 'custom.pl' as the second argument to keep
+    # the menu functioning as expected.
+    &print_normal_start("Sample", "custom.pl");
+
+    print &start_section("A Section"),
+
+    # Get some data from somewhere, and display
+    # it using &field_row(), &show_output(), or a list
+    # box created by &start_list()/&list_row()/&end_list
+
+    print &end_section;
+
+    &print_normal_end;
+</ul>
+</PRE>
+
+<p>
+The <b>Cmd</b> module is described in the following section.
+To learn more about these modules,
+read their documentation.</p>
+<A name="#new"><b>Writing a New ONWeb Page that Uses dbaccess or Utility Programs</b></A></p>
+
+<p>
+The <b>Cmd </b>module provides some subroutines that make it
+easier to write a new <font color="0000CC"> ONWeb</font> page that
+uses dbaccess or Informix utility programs. A brief example of a program  
+is provided in <b>local-bin/sample.pl</b>.</p>
+<ul>
+<li style="margin-bottom:4"> To access
+<font color="0000CC"> onstat</font>, use the <b>&amp;onstat</b> routine.
+</li>
+<li style="margin-bottom:4"> To run <font color="0000CC">  sysmaster</font>
+queries, call <b>&amp;sysmaster</b>. </li>
+<li style="margin-bottom:4"> To execute SQL queries
+against other databases than <font color="0000CC"> sysmaster</font>,
+call the <b>&amp;dbaccess</b> subroutine, which is
+also called by <b>&amp;sysmaster</b>. </li>
+<li style="margin-bottom:4"> To run a named command, use the
+ generic <b>&amp;run</b> function.
+<b>&amp;onstat</b> also eventually calls <b>&amp;run</b>.
+</li>
+</ul>
+<p>
+All of these functions operate correctly in a clustered Informix
+Enterprise Decision Server (or Informix AD/XP) installation. For
+example, if the user has selected coserver 2, any command
+executed by <b>&amp;run</b> is executed on the coserver 2 node using
+<font color="0000CC">  xctl</font>. The
+<b>&amp;onutil</b> subroutine makes access to <font color="0000CC"> onutil
+</font> functionality simpler.
+</p>
+
+<p>
+<b>&amp;onstat</b>, <b>&amp;run</b>, <b>&amp;sysmaster</b>, and 
+similar functions work by running a
+command via a pipeline, and then returning a <b> filehandle open</b> on the
+output of that command. You read lines from the filehandle in a
+loop. Usually in <font color="0000CC"> ONWeb</font> we call <b> split </b>
+to split a line into fields.<BR>
+
+Example:
+<PRE>
+    # This section runs onstat -u and does some output
+    # parsing. The output appears in a list with two 
+    # columns
+
+    print &start_section('List Section'),
+    &start_list('Sessid' => 'LEFT',
+		'User'   => 'LEFT');
+    
+    # Run onstat -u and skip first 5 lines
+    my $onstat = &onstat('-u', 5);
+    
+    # Read each remaining line 
+    my $line   = '';
+    while ($line = <$onstat>) {
+
+	# Skip over the last summary line from onstat
+	next if $line =~ /active,/;
+
+	# Split into columns along whitespace
+	my ($addr, $flags, $sessid, $user, $tty, 
+	    $wait, $tout, $locks, $nreads, $nwrites) = 
+		split(' ', $line);
+
+	# Put into the list
+	print &list_row(td($sessid),
+			td($user));
+    }
+    
+    print &end_list('No items from onstat'),
+    &end_section;
+</PRE>
+</p>
+<p>
+If you have a filehandle opened on a command, and  want to display
+the output without parsing it and generating fancy HTML output, just
+call <b>&amp;show_output</b> with the filehandle as shown in the 
+following example.
+<PRE>
+    # This section runs an onstat command and
+    # just passes it to show_output (which makes
+    # its own section
+
+    $onstat = &onstat('-g sch', 3);
+
+    &show_output('onstat -g sch',
+		$onstat,
+		'onweb: no output');
+</PRE>
+</p>
+</TD></TR></TABLE>

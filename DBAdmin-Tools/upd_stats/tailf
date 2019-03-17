@@ -1,0 +1,76 @@
+#!/usr/bin/perl -w
+#
+# Emulate 'tail -f' but quit when you reach certain string
+# By Douglas Wilson
+#
+#
+
+use strict;
+use integer;
+use Getopt::Long;
+
+$|=1;
+
+my %opts;
+my $ret = GetOptions(\%opts, 'n:i','e:s@');
+
+my $usage_str= "Usage: tailf [-e [regexp] [-e ...]] [-n <#>] [--] [file(s)]\n";
+die $usage_str unless $ret;
+
+# Set tail size
+my $buf_siz = exists($opts{n})?$opts{n}:20;
+
+# Get termination patterns
+my @pttrns;
+for (@{$opts{e}}) {
+ push(@pttrns, qr/$_/)
+}
+
+# Default return status of this command
+my $status=0;
+
+# Buffer
+my @buffer=();
+
+my $file=(@ARGV)?shift:"-";
+
+open(INPUT,"<$file") or die "Can't open $file for input: $!\n";
+
+# First get to current end of input
+my $buf_idx=0;
+my $nxt_ln=1;
+FILLBUF: while (my $line=<INPUT>) {
+ $buffer[$buf_idx]=$line;
+ $buf_idx = ($buf_idx+1) % $buf_siz;
+ $nxt_ln++;
+ for (@pttrns) {
+  close INPUT, last FILLBUF if $line =~ $_;
+ }
+}
+
+my $i=($nxt_ln<$buf_siz)?$buf_siz:$buf_idx;
+my $j=$buf_siz-1;
+my $k=0;
+my $l=$buf_idx-1;
+
+# Print out last part of current input
+for my $idx ($i..$j, $k..$l) {
+ print $buffer[$idx];
+ for (@pttrns) {
+  exit if $buffer[$idx] =~ $_;
+ }
+}
+
+# Keep looking for more input
+SEEK: while (1) {
+ while (my $line=<INPUT>) {
+  print $line;
+  for (@pttrns) {
+   last SEEK if $line =~ $_;
+  }
+ }
+ sleep 1;
+ my $cur_pos=seek(INPUT,0,1);
+}
+
+close INPUT;

@@ -1,0 +1,8 @@
+# Backup List for Scotch Database Instances 
+# ONCONFIG              SCHEDULE
+# FILE    	 	SMTWTFS
+onconfig_file_name	012012-
+# This implies Level 0 backup of the instance pointed to by
+# onconfig_file_name on Sunday, Level 1 on Monday, Level 2
+# on Tuesday, ... and so on ..., and no backup (indicated
+# by -) on Sunday.

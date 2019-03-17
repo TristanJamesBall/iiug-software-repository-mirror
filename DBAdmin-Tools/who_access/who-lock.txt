@@ -1,0 +1,359 @@
+Program(s):             who-lock.sh
+                        who-locks.sh
+                        who-access.sh
+Purpose:                Determine who is accessing a table
+Calls scripts:          beautify-unl.sh
+Author:                 Jacob Salomon
+                        JakeSalomon@netscape.net
+Initial Release Date:   1999-09-02
+Latest  Release Date:   2001-01-10
+Acknowledgement:        Rick Bernstein, who posted lock-test.sh, the
+                        script on which I based who-access.sh .
+========================================================================
+
+The Problem:
+-----------
+
+When in the course of admin events it becomes necessary to gain
+exclusive access to a table (eg. for an ALTER TABLE), the DBA sometimes
+finds it impossible to obtain this kind of access to said table;
+someone is already accessing the table. Thus the engine rejects the
+ALTER TABLE command with a stubborn message stating "Non-exclusive
+access" or "The table has been locked by another user".  It would be
+nice if you could easily determine the culprit (who is, most likely,
+innocently going about his business).
+
+In a Standard-Engine environment, the user find the session locking the
+needed table by the following steps:
+
+ - Using dbaccess, get the path name to the table
+ - Call up the system administrator (or a pal with root privilege) and
+   ask for a run of "fuser -u" utility on that path name. Get the PID.
+ - Run ps -ef, piping the output to a grep to scan for that pid.
+
+This is a tedious task, difficult to automate due to privileged nature
+of the fuser command. Short of subverting Unix security, this can be
+done manually only.
+
+For the Dynamic Server environment, Informix provides some tools to
+help determine who this is. The normal procedure is:
+
+ - Keep a list of all database:tables in the system, with their (hex)
+   partition numbers. For fragmented tables, keep a list of the
+   partition numbers of all the fragments.  Oh yes, in order to be able
+   to cut/paste from this list to the steps below, be sure to maintain
+   the partition numbers with the letters a-f in lower case.  Note that
+   the SQL function hex() produces hex values with these letters in
+   upper case.
+ - <onstat -k>  Display the lock table from shared memory, piping the
+   output to a grep command to scan for the hex partition number of the
+   table you want to access.  For a fragmented table, the grep command
+   should scan for all partition numbers associated with the table,
+   including those of detached indices. Note the user number in column
+   3 of the output.
+ - <onstat -u>  Display the user list from shared memory, piping the
+   output to a grep command that scans for the user numbers derived
+   from the above step.
+ - <onstat -g ses nnnn> Display information about the session,
+   including the tty, to find out what the user is doing and, from the
+   tty, perhaps where the person is located.
+
+WOW! That sure sounded easy, especially maintaining that list!
+
+Sarcasm aside, there is a query and shell-script that can generate this
+list of partitions. This is partitions.sh, which repeats the above
+algorithm for each user database in the system.  It is available in the
+IIUG library at URL:
+    http://www.iiug.org/ver1/software/archive/partitions
+
+Note also that the difficulty presented by the case of the hex numbers
+was slightly exaggerated; grep -i will perform case-insensitive
+comparisons.
+
+This package has 3 alternatives to the above. They are shell-scripts:
+ - who-lock.sh    Display a list of lock information, including the
+                  database, table, owners and waiters on each lock.
+ - who-locks.sh   Display same data as who-lock.sh, but with far more
+                  flexible parameter conventions.
+ - who-access.sh  Display user sessions of users who are accessing a
+                  table.
+
+Both who-lock.sh and who-access.sh have the same simple command line
+parameters: A list of tables in the form database:table. There are some
+functional differences, however, so each merits its own discussion. The
+who-locks.sh (with the plural locks) program, by contrast, accepts a
+list of options and parameters.
+
+Both who-lock.sh and who-locks.sh pipe their output to beautify-unl.sh
+to force the output into evenly spaced columns.  This is available from
+the IIUG software archives under "Miscellaneous Utilities".
+who-access.sh translates it parameters into a grep filter and produces
+a subset of the output of the command onstat -g ses.  This has no
+guarantee of column allignment.
+========================================================================
+
+who-lock.sh
+-----------
+The utility who-lock.sh can be invoked three ways:
+ - On its own, with no parameters.  This is essentially a dump of the
+   entire table sysmaster:syslocks, along with some data from some other
+   sysmaster tables.
+ - With the name of a database.  In this case, it displays any locks
+   that any user has on the specified database.
+ - Specifying a database:table.  Now it displays all locks on that
+   table.
+
+More than one parameter may be specified. I might specify two or more
+databases, two or more qualified tables (database:table) or mix parame-
+ters at different levels of qualification:
+    who-lock.sh book imm:rtrn_cat
+This example will display all locks on database book, as well as all
+locks on table imm:rtrn_cat.
+
+What kind of information does who-lock display?  This doc is being
+edited on a 72-character line. The output of who-lock.sh is usually
+wider, ranging to about 140 characters, though averaging under 100 on
+the machines I have tested it on.  In any case, I cannot show an actual
+line of output; it needs to be split up in this doc.
+
+Database   |Table        |Row-ID    |LK-type|Locked-by|Session|
+AtHost|TTY       |Waiter|Wait-Name|
+
+The database and table names are obvious.
+ - The Row-ID columns displays the hex rowid with the 0x prefix and
+   the hex letters A-F in upper case. (Since we are not piping through
+   onstat commands, there was no need to filter these down.)  Note that
+   for a table lock, the rowid will be 0 (0x00000000).
+ - LK-Type refers to the S (shared), X (exclusive) and I (Intent)
+   designations.
+ - Locked-by is the name of the user (syssessions.username)
+ - Session is the session ID of the locker.
+ - AtHost is the name of the host server that sought this lock. It is
+   often not the current database server.  In client-server applications
+   (like PeopleSoft apps) it is often the same as the userid.
+ - TTY is almost obvious, if the user is in a local terminal session.
+   In client-server applications, this is usually the IP name of the the
+   client PC.
+ - Waiter is the session ID of the first session in the queue waiting
+   for the resource to be unlocked by the current locker.
+ - Wait-Name is the username of the waiting session.
+
+Here is a sample of some of the output. I have started a transaction and
+set isolation to cursor stability. I am running s select * on table
+alpha_s in database imm. This table uses page level locking.  After a
+few rows, here are the output lines relevant to the table:
+
+Database   |Table        |Row-ID    |LK-type|Locked-by|Session|AtHost|
+TTY       |Waiter|Wait-Name|
+
+imm        |(database)   |0x0000020D|S      |jake     |   3354|wolfe |
+|/dev/ttyp3|      |         |
+imm        |alpha_s      |0x00000000|IS     |jake     |   3354|wolfe |
+|/dev/ttyp3|      |         |
+imm        |alpha_s      |0x00000900|S      |jake     |   3354|wolfe |
+|/dev/ttyp3|      |         |
+
+Note first the last two "lines". I am holding an intent/shared lock on
+the entire table, as indicated by rowid 0x00000000. I am also holding a
+shared page lock on page 9 of the table, as indicated by the 00 in the
+the two low-order digits of the rowid.
+
+Now let's examine the first line of output. This is the shared database
+lock I obtain when I connect to the database.  In the output of
+onstat -k, this lock appears as:
+
+  Locks
+  address  wtlist   owner    lklist   type     tblsnum  rowid key#/bsiz
+  c16128a4 0        cfa86e98 0            S    100002   20d         0
+
+referring to tblspace 10002, rowid 20d (hex). 
+
+This brings up to a very nice (IMHO) feature of who-lock.sh: Although a
+database lock shows up as an ordinary row lock on a specific table,
+who-lock.sh recognizes a database lock when it sees one and provides
+more useful information than the fact that this is some row someplace
+in the database tblspace.  It indicates which database that rowid
+refers to.  And since no particular table is involved with this lock
+(it's on the whole database, after all), it displays a parenthesized
+"(database)" in the table column.
+
+The above described the invocation of who-lock.sh with no parameters.
+As described, the script can take parameters. This is very straight-
+forward. Simply specify the name of a database or a qualified table
+name in the form database:table. In either case, who-lock.sh displays
+only locks that have been placed on the named database or table.
+
+Note also that you can specify any number of tables and databases
+on the command line.
+
+$ who-lock.sh stores7 book:main_table inv:order_history
+
+This will display all locks on the stores7 database (including database
+locks), all locks on table main_table in database book (excluding
+database locks, of course) and all locks on table order_history in
+database inv.
+
+As a debugging feature, who-lock.sh displays the WHERE clause of the
+SQL query that it runs against the syslocks table.  While I have not
+provided a command line option to turn this off, the downloader is free
+to comment out the ECHO command that displays it.
+========================================================================
+
+who-locks.sh
+------------
+
+The utility who-locks.sh performs the same function as who-lock.sh
+(with the singular "lock"). The similarity is mainly functional;
+who-locks.sh uses some undocumented SMI tables in order to obtain
+information omitted by the the sanctioned SMI views.  who-locks.sh also
+uses a more Unix-like parameter convention (it calls getopts) and has
+additional options to filter by lock attributes other than the table.
+For example, I can track the locking behavior of a specific user by
+entering the command:  who-locks.sh -u jake.
+
+                        *IMPORTANT NOTE*
+                        *--------------*
+This script requires [the presence in the $PATH list] two other scripts
+in order to run:
+
+  - partition-list.sh   This utility comes bundled with partitions.sh
+                        and can be optained at URL:
+            http://www.iiug.org/ver1/software/archive/partitions
+
+  - beautify-unl.sh     This oldie maintains straight columns in your
+                        output. Fund at URL:
+            http://www.iiug.org/cgi-bin/software/archive/beautify-unl
+
+A complete help page for who-locks can be obtained by typing:
+    $ who-locks.sh -H   # Help command"
+
+who-locks.sh queries SMI tables to get expanded information on locks,
+including owner identification, database and table names, waiter info,
+and lock duration.  All options that have parameters follow the same
+convention: The option with a comma-separated list or repeating the
+option with one or more parameters to follow. Examples below.
+
+Usage:
+who-locks.sh [-H] [-d database] [-t table] [-u User-ID of lock owner]
+         [-h host machine] [-p PID] [-w waiter id] [-W] [-D]
+
+-H          : Display this help text and exit. Ignores other parameters
+-d database : Display locks only on tables in the specified databases.
+              If multiple database are specified, the parameter
+              consists of a list of databases sepearted by commas.
+              Eg: -d store,utils
+              Also, the parameter me be repeated:
+              Eg: -d store -d utils,inventory
+              Default: All database.
+-t table    : Display locks only on tables in the list.
+              Eg: -t employee,task,project
+              Eg: -t employee -t task,project
+              Default: All tables.
+-u owner    : Specify a login ID. Display only those locks that are
+              held by the specified user[s].
+              Default: All owners
+-h host     : Specify a host machine - Show only those locks that are
+              owned by a user running on the named [client] machine.
+              (This is of arguable use for PC-based clients.)
+              Default: All locks, regardless of host.
+-p pid      : Process ID. Once you have identified some suspicious
+              usage, you can track those locks that were created
+              courtesy of only that client program by specifying its
+              process ID (PID).
+-w waiter   : Specify login ID of waiter. Suppose a user with the
+              login ID of yutz calls you (the DBA) and says "My app is
+              hanging; please see who is holding locks on the rows I
+              need." You can specify the "-w yutz" option and view only
+              those locks that are waited for by yutz.
+-W          : Show only those locks with someone waiting on them. This
+              is useful if there is a general applications slowdown and
+              you suspect users are waiting too long for locked rows. 
+              If you specify both the -W option and a -w list, the list
+              will be ignored and who-locks.sh will use this -W option
+              only.
+-D          : Show database locks. Since most database locks are
+              innocuous - nearly always shared - it is a waste of screen
+              (and eyeball) space to display the database locks. Hence,
+              the default is to omit them.  Should it be necessary to
+              display database locks eg.  someone needs to run dbexport,
+              use this option to see who's in the way.
+--------------
+Notes:
+1.  There is greater flexibility with filters.  With these options I can
+easily monitor the status of the locks with minimal output eg. only
+locks held by a user grumpy that someone is waiting for. Or only
+those locks being waited for by user sneezy. (Are these names under
+copyright? ;-)
+
+2.  If you specify a table name - skipping the database name parameter -
+and the table name appears in multiple databases (e.g.  systables)
+all tables of this name will have their locks displayed with their
+database qualifiers.
+
+3.  Regarding the -p option: Most of the time, there is one session id
+per PID. After all, one client process can open only one session, right?
+So what's the point of filtering by PID?  Truth be known, not much.
+However some folks have actually written multi-threaded application
+servers that create multiple sessions.  This option allows me to track
+this client's locks.
+
+4.  The -w is of dubious usefulness.  The waiter ID in onstat -k and in
+the SMI column syslocks.waiter both show only the first waiter in a
+queue to the lock.  If your locked-out session is third on the list, it
+will not show up in the -w listing.  (This brings to mind another
+possible feature to the program but that's not even on my back burner
+right now.)  However, if the system is not outrageously busy, the
+waiter queue on a lock is very short, like one user.  In this case your
+locked out session has a good chance of showing up.
+========================================================================
+
+who-access.sh
+-------------
+
+The following has surely happened to other DBAs as has happened to me:
+I wish to performs a task that requires exclusive access to a table eg.
+an ALTER TABLE command.  I get the error message that I no exclusive
+access. So I look for who is locking that table (using who-lock.sh, of
+course!) and it turns up no users.  Yet, I still unable to perform that
+blessed task.  What gives?
+
+When it last happened to me, I posted the question on internet newsgroup
+comp.databases.informix. The most interesting answer I received was
+from Rick Bernstein, who posted his script, lock_test.sh, which looks
+at the output of "onstat -g opn" to determine who has a table open. This
+works even if no locks have been imposed, as when the the user is
+operating under "dirty read" mode.  BTW, the exchange can be found in 
+deja.com, searching for the heading:
+    Bogus non-exclusive access creating a foreign key
+
+Taking Rick up on his invitation to modify the script, I came up with
+who-access.sh, which is a broad variation of Rick's original idea. The
+who-access.sh script produces a subset of "onstat -g ses", listing only
+those sessions that have the named table open, regardless of the lock
+mode.
+
+Here is a sample run of the command. In this example, I specify two
+tables, qualified with the database name. Note also that we have
+redirected stderr to /dev/null in order to suppress the "database
+selected" and other messages from dbaccess.
+
+-----------------------------------------------------------------------
+$ who-access.sh imm:t_callout imm:t_changes 2>/dev/null
+Sessions accessing table: imm:t_callout
+session                                   #RSAM    total      used      
+id       user     tty      pid   hostname threads  memory     memory    
+2415     mbcam    MBJXB    -366003 mbjxb    1        2883584    1494784
+2432     mbcxf    MBCXF    -325001 mbcxf    1        3530752    1514528
+
+Sessions accessing table: imm:t_changes
+session                                   #RSAM    total      used
+id       user     tty      pid   hostname threads  memory     memory
+3742     autoret  -        12790 wolfe    1        278528     273704
+-----------------------------------------------------------------------
+
+Note also that the slight misalignment of some columns with the column
+headings is a manifestation of onstat formatting.  Once we have the
+session ID's that is the only processing of outout from the command:
+    onstat -g ses
+and no further attempt is made to format this output.
+================================= EOT =================================

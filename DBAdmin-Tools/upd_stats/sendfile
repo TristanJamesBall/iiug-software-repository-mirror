@@ -1,0 +1,56 @@
+#!/usr/bin/perl -w
+#
+# Send email with attachments
+#
+# The "to:" & "cc:" addresses list and the "attached files" filelist may
+# be a comma delimited list enclosed by quotes
+#
+# The body of the message can be read from stdin, or an empty message can
+# be obtained by setting the message file to /dev/null
+#
+
+use strict;
+use Mail::Sender;
+use Getopt::Std;
+
+# Change this if you need to
+my $smtp_server="mail";
+
+my %opts;
+
+my $opt_str='t:f:c:b:s:a:';
+
+my $usage_str = <<EOT;
+Usage: sendfile -t<to(s)> [-f<from>] [-c<cc(s)>] [-b<bcc(s)>]
+                [-s<subj>] [-a<attachments(s)>] [file(s)]
+EOT
+
+getopts($opt_str, \%opts) or die $usage_str;
+
+die "$usage_str" unless $opts{t};
+
+my $mailinfo;
+my $attachments;
+
+$mailinfo->{'from'}=$opts{f} || "";
+$mailinfo->{'to'}=$opts{t} || "";
+$mailinfo->{'cc'}=$opts{c} || "";
+$mailinfo->{'bcc'}=$opts{b} || "";
+$mailinfo->{'subject'}=$opts{s} || "";
+$mailinfo->{'smtp'}=$smtp_server;
+$attachments->{'file'}=$opts{a} if defined($opts{a});
+
+my $sender;
+ref ($sender = new Mail::Sender $mailinfo)
+ or die "Error: $Mail::Sender::Error";
+
+ref($sender->OpenMultipart()) or die "Error: $Mail::Sender::Error";
+ref($sender->Body) or die "Error: $Mail::Sender::Error";
+while (<>) {
+ $sender->SendEnc($_);
+}
+
+ref($sender->SendFile($attachments)) or die "Error: $Mail::Sender::Error\n"
+  if $attachments;
+
+ref($sender->Close) or die "Error: $Mail::Sender::Error";

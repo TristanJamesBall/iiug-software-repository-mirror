@@ -1,0 +1,60 @@
+#!/usr/bin/perl -w
+#
+# Give the total size of all the files in a directory and its subdirectories
+# in decending order.
+# Default is the current directory
+# By Douglas Wilson
+#
+# With options to put commas in the output data,
+# to not search subdirectories,
+# and to only count files that match a pattern
+#
+
+use strict;
+use Getopt::Std;
+use File::Find;
+
+# Add commas to an integer for readability
+sub commafy {
+ for (@_) {
+  1 while s/(\d+)(\d{3})/$1,$2/;
+ }
+}
+
+(my $cmd = $0) =~ s|.*/||;
+
+my %opts;
+getopts('mcf:', \%opts)
+ or die "Usage: $cmd [-m] [-c] [-f <filepattern>] dir(s)\n";
+if (defined $opts{f}) {
+ $opts{f} =~ s/\*/.*/;
+ $opts{f} = qr/^$opts{f}$/;
+}
+
+my @list = @ARGV ? grep { -d } @ARGV : (".");
+
+my %totsizes;
+
+find(\&tot_siz, @list);
+
+sub tot_siz {
+ # Don't search subdirectories if [c]urrent option is in effect
+ $File::Find::prune = 1
+  if $opts{c} and -d and $File::Find::name ne $File::Find::topdir;
+ # Only count files which match the given pattern
+ $totsizes{$File::Find::topdir} += -s
+  unless defined $opts{f} and (-d or $_ !~ $opts{f});
+}
+
+my $totsiz = 0;
+for my $dir (sort { $totsizes{$b} <=> $totsizes{$a} } keys %totsizes) {
+ my $siz = $totsizes{$dir};
+ print "$dir: " if @list > 1;
+ # Co[m]mafy the number if desired
+ my $dsp_siz = $siz;
+ commafy $dsp_siz if $opts{m};
+ print $dsp_siz,"\n";
+ $totsiz += $siz;
+}
+commafy $totsiz if $opts{m};
+print "Total: $totsiz\n" if @list > 1;

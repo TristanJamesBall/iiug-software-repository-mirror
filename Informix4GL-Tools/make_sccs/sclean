@@ -1,0 +1,38 @@
+#!/bin/sh
+#
+#   sclean   Perform an sccs clean
+#
+#
+#   SCCS ID: @(#) sclean 1.6 11/13/01 10:51:24
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'sclean:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+#
+#   Insure there is an SCCS directory or a symbolic link to one
+#
+
+if [ ! -d SCCS ]
+then
+    echo "sclean:  no SCCS directory" 1>&2
+    exit 1
+fi
+
+
+#
+#   Execute sccs clean
+#
+
+sccs clean "$@"

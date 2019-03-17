@@ -1,0 +1,42 @@
+database formonly
+screen
+{
+            [f00                ]
+INCLUDE
+[fn|f0			|f1				]
+[fn|f0			|f1				]
+[fn|f0			|f1				]
+[fn|f0			|f1				]
+[fn|f0			|f1				]               
+[fn|f0			|f1				]
+EXCLUDE
+[fh|f2			|f3				]
+[fh|f2			|f3				]
+[fh|f2			|f3				]
+[fh|f2			|f3				]
+[fh|f2			|f3				]
+[fh|f2			|f3				]
+ORDER 
+[fp     				   		]
+[fob                                       		]
+[fgrp					  	 	]
+}
+attributes
+ f00 = formonly.nadp type char;
+ fn = formonly.num type smallint,reverse,NOENTRY;
+ f0 = formonly.name type char,reverse,NOENTRY;
+ f1 = formonly.val type char;
+ fh = formonly.nnum type smallint,reverse,NOENTRY;
+ f2 = formonly.nname type char,reverse,NOENTRY;
+ f3 = formonly.nval type char;
+ fp = formonly.podr type char, reverse;
+ fob = formonly.obob type char, reverse;
+ fgrp = formonly.grp type char, reverse;
+
+
+ instructions
+  delimiters " "
+  screen record sa_cv[6](num,name,val)
+  screen record sa_ncv[6](nnum,nname,nval)
+  screen record sa_obw(obob)
+

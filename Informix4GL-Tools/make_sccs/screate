@@ -1,0 +1,68 @@
+#!/bin/sh
+#
+#   screate   Perform an sccs create
+#
+#
+#   SCCS ID: @(#) screate 1.6 11/13/01 10:51:25
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'screate:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+#
+#   Insure there is an SCCS directory or a symbolic link to one
+#
+
+if [ ! -d SCCS ]
+then
+    echo "screate:  no SCCS directory" 1>&2
+    exit 1
+fi
+
+
+#
+#   Make sure each file has a valid unexpanded SCCS ID
+#
+
+ERRORS=''
+
+for FILE in "$@"
+do
+    sidchk $FILE
+
+    if [ $? -ne 0 ]
+    then
+        ERRORS='Y'
+    fi
+done
+
+if [ -n "$ERRORS" ]
+then
+    echo "screate:  no action taken" 1>&2
+    exit 1
+fi
+
+
+#
+#   Check file(s) into SCCS
+#
+
+sccs create "$@"
+
+
+#
+#   Set flag to prevent check-in of deltas without unexpanded ID keywords
+#
+
+sccs admin -fi "$@"

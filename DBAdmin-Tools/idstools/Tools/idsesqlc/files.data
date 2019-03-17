@@ -1,0 +1,51 @@
+calctime.ec| Program to calculate elapsed time between two points in time - good up to 99 days|
+calctime.mak| Windows Makefile|
+calctime.mk| UNIX / Linux Makefile| 
+calctime.sh| Test script|
+cnvt_type.ec| Rosetta stone to convert Informix Data Types |
+cnvt_type.h| C-language header file |
+cr_all_idx.ec| Creates an SQL DDL output of existing indexes in a data base|
+cr_all_idx.mak| Windows Makefile|
+cr_all_idx.mk| UNIX / Linux Makefile| 
+cr_dev_table.ec| Create a new table from an existing one|
+cr_dev_table.mk| UNIX / Linux Makefile| 
+cr_index.ec| Create Indexes|
+cr_index.mak| Windows Makefile|
+cr_index.mk| UNIX / Linux Makefile| 
+cr_s_index.ec| Create one particular index from a table|
+cr_s_index.mak| Windows Makefile|
+cr_s_index.mk| UNIX / Linux Makefile| 
+cr_table.ec| Create SQL Statement generator|
+cr_table.mak| Windows Makefile|
+cr_table.mk| UNIX / Linux Makefile| 
+db_ccx.ec|Data Base Column Xref generator - generates ASCII output|
+db_ccx.mak| Windows Makefile|
+db_ccx.mk| UNIX / Linux Makefile| 
+db_indexes.ec|Data Base Xref of indexes|
+db_indexes.mak| Windows Makefile|
+db_indexes.mk| UNIX / Linux Makefile| 
+db_tab1.ec|Lists Table Info for all tables in a data base|
+db_tab1.mak| Windows Makefile|
+db_tab1.mk| UNIX / Linux Makefile| 
+db_tab2.ec|Lists Table Info for one table in a data base|
+db_tab2.mak| Windows Makefile|
+db_tab2.mk| UNIX / Linux Makefile| 
+db_tab3.ec|Lists Column Info for a single column in a table|
+db_tab3.mak| Windows Makefile|
+db_tab3.mk| UNIX / Linux Makefile| 
+get_col_width.ec|Gets the column width for a column - version 1|
+get_cw.ec|Gets the column width for a column - version 2|
+get_flags_text|Displays the text stored in the flags_text table|
+inx_lib.ec|Library of routines used in the various EC programs|
+inx_lib.h| C-language header file |
+length.mk| UNIX / Linux Makefile| 
+make_all.sh| C-language header file |
+mk_cstruct.ec|Makes an ESQLC Struct based on a table|
+mk_flat_sql.ec|Makes an ESQLC program you can use to generate a flat-file of a table|
+mk_select.ec|Generates an SQL statement based on a table|
+prefix.mk| UNIX / Linux Makefile| 
+read_file.c|Basic File Reader program you can use for a variety of purposes|
+suffix.mk| UNIX / Linux Makefile| 
+timestamp.ec|Generates a timestamp in DATETIME format|
+timestamp.mak| Windows Makefile|
+timestamp.mk| UNIX / Linux Makefile| 

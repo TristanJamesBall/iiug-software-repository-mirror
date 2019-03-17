@@ -1,0 +1,113 @@
+{******************************************************************************
+
+  Project:      DBREF utility design
+
+  Version:      @(#)theory.txt	2.1 9/12/95
+
+  Title:        theory.txt
+
+  Abstract:     ASCII text file
+
+  Functional Description:
+		Referential Tree Analyzing Algorithm description
+
+  Author:       Pavel Kazenin (pavel@cso.spb.su), 17-MAR-1995
+
+  Revision History:
+
+  --------Name-------- -----Revision Date-----
+  --------------------------Revision Description--------------------------
+  Pavel Kazenin        11-SEP-1995
+  - Turned to version 2.1
+  - Added "cutting off topmost tables" alogrithm description
+*******************************************************************************}
+
+Dealing with multiple referential integrity rules is a real head-ache
+for any DBA. The algorithm below solves Referential Tree Problem.
+In other words, it answers the question: can the database be reloaded using 
+unload/load statements or wrong built references don't let do it and, 
+if the answer is YES, what the proper loading order is.
+
+The first step of the algorithm is to build Referential Rules Matrix [A].
+[A] matrix is a square NxN matrix, where N is total number of user defined 
+tables ( systables.tabid > 99 ). The members of [A] matrix are assigned 
+according to the following rule ( i,j represent TabID ):
+
+
+		 | 0, if tables i,j don't refer each other 
+	A(i,j) = |
+		 | 1, if table i referes table j ( i -> j )
+
+Note that in INFORMIX SQL implementation of the alogrithm no need to insert
+into [A] table all possible pairs (i,j). Instead, we insert actually existing 
+references.
+
+Also create [l] vector listing all user defined tables and thear hierarchy
+levels in the Referential Integrity Tree. Initially level members are NULLs. 
+
+The second step of the algorithm is populating level members of the [l] vector
+with data. In DBREF Utility the following algorithm is used:
+
+	    #
+	    # Mark "roots"
+	    #
+	    assign level members value '1' for tables which don't refer to
+		      any others tables ( stand-alone or lookup tables )
+
+	    #
+	    # Slice Referential Tree on layers
+	    #
+	    for ( p_level = 2; 
+		  all tables processed; 
+		  p_level = p_level + 1 ) {
+		assign p_level to all [l] vector members
+		which do refer to tables with level less than p_level
+		  and don't refer to tables with NULL level }
+
+After the algorithm processed, sorted by level in ascending order [l] vector
+members give us proper loading order. If there are any non-assigned level
+members in [l] vector (level is still NULL), it means that respective tables 
+are out of Referential Integrity Tree and such database cannot be reloaded 
+using load/unload statements. In this case we need to get exact information
+on which referential constraints caused referential violations. For that we 
+have to separate the "topmost" tables from the "mesh". The algorithm is the 
+same. Only difference is that we apply it to matrix [A']: A'(i,j) = A(j,i)
+and decrement p_level every step instead of to increment it.
+
+Example 1. No Referential Integrity Tree violations:
+
+			    (j)+---------------+
+			    10 | 0  0  0  0  0 |
+			     9 | 0  0  0  0  1 |
+		[A] matrix:  8 | 1  1  0  1  0 |
+			     7 | 0  0  0  0  1 |
+			     6 | 0  1  0  0  1 |
+			       +---------------+
+				 6  7  8  9 10 (i)
+
+		+---------------------------------------+
+   [l] vector:  | 1  2  3  4  5  6  7  8  9 10 11 12 13 |  (i)
+		| 1  1  1  1  1  2  3  1  2  4  1  1  1 |  (level)
+		+---------------------------------------+
+
+The proper order in our example is:
+
+		  1, 2, 3, 4, 5, 11, 12, 13, 8, 6, 9, 7, 10
+
+Example 2. Bad chain  7 -> 6 -> 7
+
+			    (j)+---------------+
+			    10 | 0  0  0  0  0 |
+			     9 | 0  0  0  0  1 |
+		[A] matrix:  8 | 1  1  0  1  0 |
+			     7 | 1  0  0  0  1 |
+			     6 | 0  1  0  0  1 |
+			       +---------------+
+				 6  7  8  9 10 (i)
+
+		+---------------------------------------+
+   [l] vector:  | 1  2  3  4  5  6  7  8  9 10 11 12 13 |  (i)
+		| 1  1  1  1  1  N  N  1  2 -1  1  1  1 |  (level)
+		+---------------------------------------+
+
+So, tables 6 and 7 cause Referential Integrity hierarchy violations.

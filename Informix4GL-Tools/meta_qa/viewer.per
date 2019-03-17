@@ -1,0 +1,25 @@
+{#      @(#) viewer.per 1.1.1.4 95/11/02}
+{
+        Purpose:        Present a field for input.
+        Date:           07-1995
+        Author:         MB
+}
+
+database formonly
+
+screen
+{
+[x|t                   ]
+}
+end
+
+attributes
+x = formonly.dummy type char, autonext,comments=
+"  F1-help F2-Menu F3-Cncl F4-Prnt F5-Lft F6-Rht F7-Up F8-Dn F10-Accept";
+t = formonly.title,reverse,comments=
+"  F1-help F2-Menu F3-Cncl F4-Prnt F5-Lft F6-Rht F7-Up F8-Dn F10-Accept";
+end
+
+instructions
+ delimiters "  ";
+end

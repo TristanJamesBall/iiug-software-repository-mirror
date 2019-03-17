@@ -1,0 +1,365 @@
+#!/bin/sh
+#
+#   save   Save a timestamped version of a file
+#
+#
+#   Usage:  save {-lls_args | [-enst] [-m mode] files | -r days | -k copies}
+#
+#
+#   Options:
+#
+#      -e   list files already in Save directory with expanded pathnames
+#      -k   keep (copies) most recent copies of each file and remove the rest
+#      -l   list files already in Save directory
+#      -m   set mode of saved file
+#      -n   list commands only without executing them
+#      -r   remove files from Save directory older than (days) old
+#      -s   operate silently
+#      -t   do not timestamp files
+#
+#
+#   Notes:
+#
+#   This command provides a simple way of saving timestamped copies of files
+#   without having to implement SCCS or RCS.  It can also be used as part of
+#   a local "rm" command that saves a copy of the removed file for back-up.
+#
+#   If the first argument starts with "-l", the command will cd to the Save
+#   directory and perform an "ls" command using the save arguments as the
+#   arguments on the "ls" command line.
+#
+#   The initial "l" will be stripped out of the initial option argument.
+#   Thus, "save -l" will do an "ls" on the Save directory, while "save -ll"
+#   or "save -l -l" will do an "ls -l".
+#
+#   Note that the shell will attempt to expand any command line wild cards
+#   in the current directory when invoking the "save" command, so any such
+#   "ls" file name or wild card arguments should be enclosed in quotes.
+#
+#
+#   SCCS ID: @(#) save 1.19 09/17/02 14:38:13
+#
+#   @(#) (c) Copyright 1996-2002 by Walt Hultgren.  All rights reserved.
+#
+#
+
+
+USAGE='usage: save {-lls_args | [-enst] [-m mode] files | -r days | -k copies}'
+
+
+if [ $# -le 0 ]
+then
+    echo
+    echo "$USAGE"
+    echo '
+       -e   list files already in Save directory with expanded pathnames
+       -k   keep (copies) most recent copies of each file and remove the rest
+       -l   list files already in Save directory
+       -m   set mode of saved file
+       -n   list commands only without executing them
+       -r   remove files from Save directory older than (days) old
+       -s   operate silently
+       -t   do not timestamp files
+'
+    exit 1
+fi
+
+
+#
+#   Check Save directory
+#
+
+if [ -n "$SAVEDIR" ]
+then
+    if [ ! -d "$SAVEDIR" ]
+    then
+        echo "save:  Cannot find Save directory $SAVEDIR" 1>&2
+        exit 1
+    fi
+else
+    if [ -d "$HOME/priv/Save" ]
+    then
+        SAVEDIR="$HOME/priv/Save"
+    else
+        echo 'save:  Save directory not defined' 1>&2
+        exit 1
+    fi
+fi
+
+
+#
+#   If an explicit pathname stripping sed file is set, make sure it
+#   exists.
+#
+#   If no explicit pathname stripping command or sed file is set,
+#   default to the name of the Save directory with ".sed" appended
+#   if that file exists.
+#
+
+if [ -n "$SAVESTRIP" ]
+then
+    case "$SAVESTRIP" in
+        */* )
+            if [ ! -r "$SAVESTRIP" ]
+            then
+                echo "save: cannot open sed file '$SAVESTRIP'" 2>&1
+                exit 1
+            fi
+            ;;
+    esac
+
+elif [ -r "${SAVEDIR}.sed" ]
+then
+    SAVESTRIP="${SAVEDIR}.sed"
+fi
+
+
+#
+#   Check first for directory listing request
+#
+
+case  "$1" in
+
+    -e )
+        shift
+        cd $SAVEDIR
+        for FILE in `ls $*`
+        do
+            echo $SAVEDIR/$FILE
+        done
+        exit
+        ;;
+
+    -e* )
+        echo "$USAGE" 1>&2
+        exit 1
+        ;;
+
+    -l* )
+        OPTS=`echo "$1" | sed 's/l//'`
+        if [ "$OPTS" = "-" ]
+        then
+            OPTS=''
+        fi
+        shift
+        cd $SAVEDIR
+        ls $OPTS $*
+        exit
+        ;;
+esac
+
+
+#
+#   Not a listing request - Get arguments
+#
+
+set -- `getopt 'k:m:nr:st' $*`
+
+if [ $? -ne 0 ]
+then
+    echo "$USAGE" 1>&2
+    exit 1
+fi
+
+KEEP=""     # (-k)
+MODE="400"  # (-m)
+DO_IT="Y"   # (-n)
+REMOVE=""   # (-r)
+SILENT=""   # (-s)
+TIME="Y"    # (-t)
+FILES=""
+
+for ARG in "$@"
+do
+    case $ARG in
+        -k )  KEEP="$2"   ; shift 2 ;;
+        -m )  MODE="$2"   ; shift 2 ;;
+        -n )  DO_IT="N"   ; shift   ;;
+        -r )  REMOVE="$2" ; shift 2 ;;
+        -s )  SILENT="Y"  ; shift   ;;
+        -t )  TIME="N"    ; shift   ;;
+        -- )  shift ; break ;;
+    esac
+done
+
+
+#
+#   Keep n most recent copies of timestamped files in Save directory
+#
+
+if [ -n "$KEEP" ]
+then
+    case "$KEEP" in
+      [1-9] | [1-9][0-9] ) ;;
+      * )
+        echo "save: 'keep' (-k) copies must 1-99" 1>&2
+        echo "$USAGE" 1>&2
+        exit 1
+        ;;
+    esac
+
+    cd $SAVEDIR
+
+    # might need to add "2>/dev/null" to end of ls command
+
+    NAMES=`ls *.[0-9][0-9][0-9][0-9][0-9][0-9]_* |
+           nawk -F. '{for (i=1;i<NF;++i) printf( "%s.", $i);print ""}' | uniq`
+
+    if [ -z "$NAMES" ]
+    then
+        exit
+    fi
+
+    KEEP=`expr $KEEP + 1`
+
+    for NAME in $NAMES
+    do
+        for FILE in `ls -t ${NAME}* | tail +$KEEP`
+        do
+            if [ -f "$FILE" ]
+            then
+                if [ -z "$SILENT" ]
+                then
+                    echo "rm -f $FILE"
+                fi
+
+                if [ "$DO_IT" = "Y" ]
+                then
+                    rm -f $FILE
+                fi
+            fi
+        done
+    done
+
+    exit
+fi
+
+
+#
+#   Remove files from Save directory
+#
+
+if [ -n "$REMOVE" ]
+then
+    cd $SAVEDIR
+
+    FILES=`find . -type f -mtime +$REMOVE -print | sed 's/\.\///' | sort`
+
+    for FILE in $FILES
+    do
+        if [ "$DO_IT" = "Y" ]
+        then
+            if [ -z "$SILENT" ]
+            then
+                echo "rm -f $FILE"
+            fi
+
+            rm -f $FILE
+            STATUS="$?"
+
+            if [ "$STATUS" -ne 0 ]
+            then
+                exit $STATUS
+            fi
+        else
+            echo $FILE
+        fi
+    done
+
+    exit
+fi
+
+
+#
+#   Make sure at least one file specified
+#
+
+if [ $# -le 0 ]
+then
+    echo "$USAGE" 1>&2
+    exit 1
+fi
+
+#
+#   Check files
+#
+
+for FILE in $*
+do
+    if [ ! -f "$FILE" -o ! -r "$FILE" ]
+    then
+        echo "save:  cannot read '$FILE'" 1>&2
+        exit 1
+    else
+        if [ -d "$FILE" ]
+        then
+            echo "save:  '$FILE' is a directory" 1>&2
+            echo "$USAGE" 1>&2
+            exit 1
+        fi
+    fi
+done
+
+
+#
+#   Set timestamp
+#
+#   Use an argument to the date command that SCCS won't expand.
+#
+
+if [ "$TIME" = "Y" ]
+then
+    TIMESTAMP=`date +.\%\y\%\m\%\d_\%\H\%\M\%\S`
+else
+    TIMESTAMP=''
+fi
+
+
+#
+#   Attempt to copy file(s)
+#
+
+for FILE in $*
+do
+
+    case "$FILE" in
+        /* )  SRC_PATH="$FILE" ;;
+        * )   SRC_PATH=`pwd` ; SRC_PATH="$SRC_PATH/$FILE" ;;
+    esac
+
+    SRC_PATH=`echo $SRC_PATH | sed 's/\/\.\//\//g'`
+    DEST_FILE=`echo $SRC_PATH | sed 's/\//_/g'`
+
+    if [ -n "$SAVESTRIP" ]
+    then
+        case "$SAVESTRIP" in
+            */* )  DEST_FILE=`echo $DEST_FILE | sed -f $SAVESTRIP` ;;
+            * )    DEST_FILE=`echo $DEST_FILE | sed "s/$SAVESTRIP//"` ;;
+        esac
+    fi
+
+    if [ -z "$SILENT" ]
+    then
+        echo cp $FILE $SAVEDIR/${DEST_FILE}${TIMESTAMP}
+        echo chmod $MODE $SAVEDIR/${DEST_FILE}${TIMESTAMP}
+    fi
+
+    if [ "$DO_IT" = "Y" ]
+    then
+        cp $FILE $SAVEDIR/${DEST_FILE}${TIMESTAMP}
+        STATUS="$?"
+
+        if [ "$STATUS" -ne 0 ]
+        then
+            exit $STATUS
+        fi
+
+        chmod $MODE $SAVEDIR/${DEST_FILE}${TIMESTAMP}
+        STATUS="$?"
+
+        if [ "$STATUS" -ne 0 ]
+        then
+            exit $STATUS
+        fi
+    fi
+done

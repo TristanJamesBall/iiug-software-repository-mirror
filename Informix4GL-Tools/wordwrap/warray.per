@@ -1,0 +1,49 @@
+{*
+   warray.per; screen for the INPUT ARRAY. When the user enters field f003,
+   the window in ww.per will pop to allow array input
+*}
+DATABASE FORMONLY
+
+SCREEN
+{
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+[f001    |f002|f003                                                        |n  ]
+ ==============================================================================
+
+}
+
+ATTRIBUTES
+f001 = FORMONLY.sdate TYPE DATE, FORMAT = "mm/dd/yy", COMMENTS =
+    "Date of status entry";
+f002 =  FORMONLY.catid TYPE CHAR, UPSHIFT, COMMENTS =
+    "Category ID";
+f003 = FORMONLY.sdetl TYPE CHAR;
+n    = FORMONLY.ne TYPE CHAR, NOENTRY;
+
+INSTRUCTIONS
+
+DELIMITERS "  "
+
+SCREEN RECORD s_warray[20] (FORMONLY.sdate, FORMONLY.catid, FORMONLY.sdetl,
+                            FORMONLY.ne)
+
+END
+

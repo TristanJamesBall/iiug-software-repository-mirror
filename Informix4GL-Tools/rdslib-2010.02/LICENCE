@@ -1,0 +1,24 @@
+RDSLIB Version 2010.02 (2010-09-04)
+
+This product is released under the GNU General Public Licence version 2.
+You can obtain copies of this licence from the Free Software Foundation,
+Inc at 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA, or at
+their web site (http://www.gnu.org/).
+
+Note that programs linked with this software are not affected by the
+licence of this software.  The licence is only an issue if you plan to
+release your own version of the linker and librarian to other people.
+
+If there is a good reason why this licence is too onerous for you,
+contact the author for alternative versions of the source code which can
+be released under less stringent licences.
+
+The primary reason for adopting GPL instead of a modified BSD licence is
+the code in getopt.c -- the code uses some of the GNU-specific features
+of (a derivative of) GNU getopt that was licenced under the GPL.
+Current versions of GNU getopt are licenced under the LGPL (Lesser
+General Public Licence, previously known as the Library General Public
+Licence).
+
+Jonathan Leffler <jleffler@earthlink.net>
+18th February 2003

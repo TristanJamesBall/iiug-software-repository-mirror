@@ -1,0 +1,23 @@
+
+database formonly
+
+screen
+{
+
+             Yes(Y) / No(N)? [a]
+}
+end
+
+attributes
+
+  a = formonly.Antwort type char, include=("D","N","D","N","d","n","d","n"),
+      reverse;
+
+end
+
+instructions
+
+  delimiters "  "
+
+end 
+

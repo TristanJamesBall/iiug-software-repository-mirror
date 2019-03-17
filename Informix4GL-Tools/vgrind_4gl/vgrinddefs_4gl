@@ -1,0 +1,60 @@
+# A vgrindef file for INFORMIX products
+# see vgrind(1) vgrindefs(5)
+#
+# id = @(#)vgrindef_4gl	1.1 8/24/88
+#
+# Copyright (c) 1988 Brian Colfer
+# San Francisco, California
+#
+# Copyright (c) 1988 Regents of the University of California.
+# All rights reserved. 
+#
+
+informix|4gl|4GL|4:\
+		:pb=^\d?((function|report)\d\p\d?\(\a?\)):\
+		:bb=\d?(menu|function|report|main|foreach|globals|while|if|for)\d:\
+		:be=\d?(end)\d\*:\
+		:cb=#:ce=$:\
+		:ab={:ae=}:\
+		:lb=':le=':\
+		:sb=":se=":\
+		:oc:\
+		:kw=define at let call for foreach while continue\
+		help file exit else if then case sleep run menu message\
+		prompt open window current close display form\
+		construct array input scroll start output to finish\
+		function main command whenever defer \
+		interrupt quit acsii clipped column spaces today using\
+		screen money serial database row column\
+		smallint integer money char date decimal float\
+		where cursor declare from true int_flag quit_flag status\
+		notfound false set_count scr_line view \
+		before after on key next field print into error \
+		null update delete insert select\
+		group by order between matches exists not\
+		next first last previous prior relative absolute fetch execute\
+		arr_count arr_curr prepare thru flush lock recover\
+		attribute set or and values return record\
+		end
+
+perform |per|p4gl:\
+		:pb=^\d?a?form:\d?\p\d?\a?:\
+		:bb=\d?(screen|attributes|instructions|tables|{)\d:\
+		:be=\d?(end|})\d\*:\
+		:cb=#:ce=$:\
+		:ab={*:ae=*}:\
+		:lb=':le=':\
+		:sb=":se=":\
+		:oc:\
+		:kw=screen database tables attributes instructions  \
+		autonext downshift comments format default include \
+		lookup joining noentry reverse noupdate right picture \
+		upshift verify queryclear verify required zerofill \
+		master of composites delimiters before after editadd \
+		editupdate record formonly displayonly allowing input type \
+		bell reverse let nextfield char date smallint integer money \
+		decimal ( ) \
+		end 
+
+
+

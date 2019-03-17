@@ -1,0 +1,35 @@
+#! /bin/sh
+
+# $Id: runrix,v 1.3 2002/11/24 10:20:00 rix Exp $
+
+if test ! -z "$RIX_DEBUG"
+then
+	echo $*
+fi
+
+while test $# -gt 1
+do
+	if	test $1 = "RIX"
+	then
+		shift
+		COMMAND=$*
+		break
+	fi
+
+	eval $1=$2
+	export $1
+
+	shift
+	shift
+done
+
+if test ! -z "$RIX_DEBUG"
+then
+	env
+	echo "Command: $COMMAND"
+fi
+
+$COMMAND 2>&1
+
+exit $?
+

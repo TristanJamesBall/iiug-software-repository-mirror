@@ -1,0 +1,99 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Coserver Information </h3></font>
+<p> 
+The <font color="0000CC"> Coserver</font> page displays information
+about queries that are managed by the Resource Grant
+Manager (RGM) and about the flow of data between coservers.
+
+ </p>
+
+<p> <A name=#xplan> <b>XPlans </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g xmp</font> to display
+ information about the query segments and SQL operators that are 
+currently executing.
+</p>
+<p>You see the following segment information:</p>
+<ul>
+<li>The ID the segment within the query execution plan</li>
+<li>The number of instances for this branch for the entire plan</li>
+<li>The branch ID within the segment</li>
+<li>The plan ID</li>
+<li>The global session ID for the user</li>
+<li>The processing flags for the segment</li>
+<li>The sequence number, which represents the order 
+in which the segment within the plan was activated</li>
+</ul>
+<p>You also see information about each SQL operator.</p>
+
+<p> <A name=#dataflow> <b>Dataflow </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g dfm</font>  to display
+information about data flow between coservers.
+</p>
+<p>
+In the <font color="0000CC"> Sender</font>  section, 
+the <font color="0000CC">cred av</font>  field 
+shows the current number of available credits for this
+ coserver to send messages. A value of 0 in this 
+ field indicates that the sender can no longer
+ send packets until a receiver returns credits after 
+processing the sent data. Although the value 0 might 
+appear momentarily, the last
+ credit is always returned to prevent deadlocks.
+A low value in the sender cred av field indicates 
+that the receivers are not processing data and 
+returning credits quickly, which might be a 
+sign of data skew in the query.
+
+High values in the <font color="0000CC"> rsnd q</font>,
+<font color="0000CC">  rsnd tot</font>, or
+<font color="0000CC">  rsnd pend</font> fields indicate DFM communications problems
+ that might result from a receiver problem, such as 
+ poor fragmentation strategy  or data skew 
+resulting from many duplicate values in the join column.
+ </p>
+<p>
+In the <font color="0000CC"> Receiver</font>  section,
+the first number in the <font color="0000CC"> q empty</font>  field  in 
+the field shows how often the queue was empty 
+when the message was queued. The second number in the 
+field shows the number of times the receiver checked 
+for a message and had to wait for one. If numbers
+appear in these fields, the consumer could have processed more 
+work but did not, perhaps because the sender is slow.
+</p>
+
+<p> <A name=#message> <b>Messaging </A></b>
+<BR> 
+Uses the output of <font color="0000CC">onstat -g xmf</font>  to display
+information about the high-speed interconnect between coserver nodes.
+</p>
+<p>
+The <font color="0000CC">Coserver Information</font> section displays 
+ statistics by coserver. The values in these fields
+ indicate whether or not traffic between coservers 
+is balanced.
+</p>
+<p>
+In the <font color="0000CC"> Poll Information</font>  section, 
+the values in the <font color="0000CC"> Average</font>, <font color="0000CC"> Cycle</font>, and
+<font color="0000CC"> Wk_Cycles</font> fields indicate
+ how often the database server checks the 
+interconnect without finding any work to do.
+Divide  <font color="0000CC">Wk_Cycles</font> 
+ by <font color="0000CC"> Cycle</font> 
+to calculate the percentage of useful work that is
+occuring.
+
+A low percentage by itself does not indicate a problem. 
+However, if a query is taking a long time to complete,
+ but the percentage of poll time that results in work is 
+low, a problem exists somewhere. The problem might be that a 
+coserver is down, data skew exists,
+ or the table fragmentation strategy is inappropriate. 
+ </p>
+</TD></TR></TABLE>

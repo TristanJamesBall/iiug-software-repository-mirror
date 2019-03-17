@@ -1,0 +1,6 @@
+XTbLoad.input:				false
+XTbLoad*Label*Justify:			left
+XTbLoad*JumpScroll:			1
+XTbLoad*internalBorderWidth:		0
+XTbLoad*showGrip:				FALSE
+

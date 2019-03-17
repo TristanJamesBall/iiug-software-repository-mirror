@@ -1,0 +1,125 @@
+#   Makefile.I4GL
+#
+#
+#                       (c) Copyright 1987 - 2002
+#
+#                          All Rights Reserved.
+#
+#
+#   This Makefile contains suffix and general creation rules common to files
+#   related to Informix-4GL.  It is meant to be "included" by the Makefile
+#   used in your application.
+#
+#   If you need to add arguments to the c4gl command line, set the variable
+#   MAKE4GLFLAGS in your application's Makefile.
+#
+#   Typical lines in your Makefile might look like:
+#
+#      #
+#      #   Set c4gl compiler flags
+#      #
+#
+#      MAKE4GLFLAGS=-lspc1 -lspc2
+#
+#      #
+#      #   Include general Informix Makefile
+#      #
+#
+#      include $(INFORMIXDIR)/Makefile.I4GL
+#
+#   Note that there are no quotation marks used to set MAKE4GLFLAGS.  If you do
+#   put quotation marks to the right of the "=", they will be included on the
+#   command line used when you run make.
+#
+#   Suffixes and rules are also included to compile Ace reports into their
+#   associated report control files.  While Ace is not strictly a part of
+#   I4GL, Ace rules are included in this file as a convience for applications
+#   that are primarily I4GL-based, but that also contain Ace reports.
+#
+#   Since I4GL screen files and ISQL sperform files have the same source and
+#   object suffixes, there is no simple general way distinguish between the
+#   two types of files.  This must be done within the application's Makefile.
+#
+
+
+#
+#   Informix-4GL suffix rules
+#
+#      .4ge   standard I4GL executable binary file
+#      .4gl   I4GL source file
+#      .ace   Ace report source file
+#      .arc   compiled Ace report control file
+#      .frm   compiled screen form file
+#      .hlp   help source file
+#      .hx    compiled help file
+#      .msg   compiled help file
+#      .per   screen from source file
+#      .x     executable binary file
+#
+
+.SUFFIXES : .4ge .4gl .ace .arc .frm .hlp .hx .msg .per .x
+
+
+#
+#   Use GNU C compiler
+#
+
+CC=gcc
+
+
+#
+#   Create progname.4ge from progname.4gl
+#
+
+%.4ge : %.4gl
+	c4gl $< $(MAKE4GLFLAGS) -o $@
+
+#
+#   Create progname.o from progname.4gl - if progname.c is present,
+#   it will take precedence
+#
+
+%.o : %.4gl
+	c4gl -c $< $(MAKE4GLFLAGS)
+
+#
+#   Create progname.x from progname.4gl
+#
+
+%.x : %.4gl
+	c4gl $< $(MAKE4GLFLAGS) -o $@
+
+#
+#   Create progname from progname.4gl
+#
+
+% : %.4gl
+	c4gl $< $(MAKE4GLFLAGS) -o $@
+
+#
+#   Create formname.frm from formname.per
+#
+
+%.frm : %.per
+	form4gl $*
+
+#
+#   Create helpfile.hx from helpfile.hlp
+#
+
+%.hx : %.hlp
+	mkmessage $< $@
+
+#
+#   Create helpfile.msg from helpfile.hlp
+#
+
+%.msg : %.hlp
+	mkmessage $< $@
+
+#
+#   Create reportname.arc from reportname.ace
+#
+
+%.arc : %.ace
+	saceprep $*

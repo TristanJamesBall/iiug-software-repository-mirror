@@ -1,0 +1,116 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Buffers </h3></font>
+<p>The <font color="0000CC"> Buffers</font> page displays
+information about the buffer pool in the database server.
+ Because the pool of
+ buffers uses the largest amount of resident shared memory,
+it is important to monitor how efficiently this space is being used.
+ </p>
+<p>You specify the number of buffers in the buffer pool with the 
+BUFFERS parameter in the ONCONFIG file. The default value is 1000 buffers.</p>
+<p> <A name=#lruq> <b>LRU Queues </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -R</font> to display information about
+the LRU queues.
+</p>
+<p>The LRU queue is made up of two queues, the FLRU queue and the MLRU
+ queue.
+The free or unmodified page list is referred to as the 
+FLRU queu. The modified page list is referred to as the MLRU queue.
+The number of LRU queues and some aspects of their behavior are
+specified by  parameters in the ONCONFIG file.
+For detailed information about  these queues, refer to the 
+<I>Administrator's Guide</I>.
+ </p>
+<p>If you find that the percent of dirty LRU queues consistently exceeds the
+value of the LRU_MAX_DIRTY parameter, add more LRU queues by increasing
+the value of the LRUS configuration parameter.
+<p> <A name=#inuse> <b>In Use </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -b</font>  to display information about buffers 
+that are currently used by sessions as well as the total number of buffers and the 
+buffer size.
+The following information appears for each buffer in use:
+</p>
+<ul>
+<li style="margin-bottom:5"> The address of each buffer currently held by a thread</li>
+<li style="margin-bottom:5">  Page numbers for the page held in the buffer</li>
+<li style="margin-bottom:5"> The type of page held in the buffer, such as data page,
+ tblspace page, and so on</li>
+<li style="margin-bottom:5"> The type of lock placed on the buffer (exclusive or shared)</li>
+<li style="margin-bottom:5"> The address of the thread that is currently holding 
+the buffer</li>
+<li style="margin-bottom:5"> The address of the first thread that is waiting for 
+the buffer</li>
+</ul>
+<p>To jump to information on the
+<font color="0000CC"> Users</font> page about the session that
+is holding the buffer, click the user thread address.
+ </p>
+<p> <A name=#all> <b>All </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -B</font>  to display information about all
+buffers by address.
+</p>
+<p>This page displays information about all buffers listed in
+ the <font color="0000CC">Btree Cleaners</font>, <font color="0000CC">
+ Page Flushers</font>, 
+<font color="0000CC">Sharers/Waiters</font>, and <font color="0000CC">In
+Use</font> pages. To see information about buffers for specific functions,
+use the page that displays only that information.
+ </p>
+
+<p> <A name=#hashch> <b>Hash Chain </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -h</font>  to display information about
+hash-chained buffers.
+
+ </p>
+<p> <A name=#partitions> <b>Partitions </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -P</font>  to display the partition number and the
+pages that belong to the partition in use in the buffer pool.
+ </p>
+<p> <A name=#btreecl> <b>B-Tree Cleaners </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -C</font>  to display B-tree cleaner requests
+and how the b-tree cleaners are using buffer pools.
+</p>Because the database server does not delete an index entry
+associated with a delete table row until the delete operation has
+been committed, the database server uses a b-tree request thread to clean
+up the index after the table row is deleted. A b-tree  request consists of the
+tblspace number, the page number of the index page, and the index number
+for the key to be deleted. The requests in the list are read by the
+ b-tree cleaner either at one-minute intervals or when the number of 
+requests in the list exceeds 100, whichever occurs first.
+<p>
+ </p>
+<p> <A name=#pgflush> <b>Page Flushers </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -F</font>  to display how many times each 
+type of write has flushed pages
+to disk.
+</p>
+<p>This information includes the number of times foreground, LRU, and
+chunk writes have occurred, and the address and state of each thread
+that manages these writes. 
+</p>
+<p>Foreground writes should be eliminated or kept to a minimum.
+ To reduce the frequency of foreground writes, increase the number
+ of page cleaners or decrease the threshold for triggering a page 
+cleaning.  At checkpoints, the page cleaners indicated by the flusher field should be writing to chunks. Usually  higher numbers should appear in the  LRU writes column
+for OLTP database servers and higher numbers in the chunk writes column 
+for DSS database servers.
+
+ </p>
+<p> <A name=#sh_wait> <b>Sharers/Waiters </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -X</font>  to display a list of
+threads that are waiting for buffers.
+</p>
+<p>
+ </p>
+</TD></TR></TABLE>

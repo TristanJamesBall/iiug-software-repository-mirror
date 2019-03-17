@@ -1,0 +1,351 @@
+#
+#**************************************************************************
+#
+#			                INFORMIX SOFTWARE, INC.
+#			                   PROPRIETARY DATA
+#
+#	THIS DOCUMENT CONTAINS TRADE SECRET DATA WHICH IS THE PROPERTY OF 
+#	INFORMIX SOFTWARE, INC.  THIS DOCUMENT IS SUBMITTED TO RECIPIENT IN
+#	CONFIDENCE.  INFORMATION CONTAINED HEREIN MAY NOT BE USED, COPIED OR 
+#	DISCLOSED IN WHOLE OR IN PART EXCEPT AS PERMITTED BY WRITTEN AGREEMENT 
+#	SIGNED BY AN OFFICER OF INFORMIX SOFTWARE, INC.
+#
+#	THIS MATERIAL IS PROTECTED BY COPYRIGHT AS AN UNPUBLISHED WORK UNDER
+#	SECTIONS 104 AND 408 OF TITLE 17 OF THE UNITED STATES CODE. UNAUTHORIZED
+#	USE, COPYING OR OTHER REPRODUCTION IS PROHIBITED BY LAW, AND MAY GIVE
+#	RISE TO CIVIL AND CRIMINAL LIABLILTIES.
+# 
+#         Title: cgi_rds.mak
+#        SCCSid: @(#)cgi_rds.mak	1.8	06/22/95	U% (c) Informix MIS/STG
+#   Description: Informix 4GL CGI Interface Functions
+#        Author: William H Grant, Systems Technology Group, MIS
+#       Created: Jun  6, 1995
+# 
+#***************************************************************************
+#
+SHELL=/bin/sh
+
+.SUFFIXES: .ec .c .o .ic .4gl .4ec .4ic .std .mak
+
+# Rule for making a machine specific makefile from this makefile
+.std.mak: 
+	@$(ECHO) Making makefile $@ from $< ; \
+	osName=`${MAKE} -f $< osname` ; \
+	case "$$osName" in \
+		$(ERROR)*) \
+			$(ECHO) "Making default makefile for $@" ; \
+			$(ECHO) "" ; \
+			osName=DFLT ;; \
+	esac ; \
+	sh_path=`which sh` ; \
+	$(SED) -e "s/^\( *$$osName *=\).*$$/\1/" \
+	       -e "s/^\( *OSNAME=\).*$$/\1$$osName/" $< > $@ 
+
+.SCCS_GET:
+	@$(GET) -G$@ $(GFLAGS) $(SCCSDIR)/s.$@ 1> /dev/null
+
+.4gl.o:
+	@/bin/rm -f $*.ic $*.c $*.o $*.ec $*.4ic $*.4ec
+	@echo "Compiling:  $<"
+	@$(CC4GL) $(CCFLAGS) -I$(IFXINCL) -I$(IFXESQLINCL) -I$(CINCL) $*.ec
+	@/bin/rm -f $*.c $*.ic $*.ec $*.4ic $*.4ec
+
+.ec.o:
+	@/bin/rm -f $*.ic $*.c $*.o
+	@echo "Compiling:  $<"
+	@$(ESQL) $(ESQLFLAGS) $(CCFLAGS) -I$(IFXINCL) -I$(CINCL) $*.ec
+	@/bin/rm -f $*.c $*.ic
+
+.ic.o:
+	@/bin/rm -f $*.c $*.o
+	@echo "Compiling:  $<"
+	@$(CC4GL) $(CCFLAGS) -I$(IFXINCL) -I$(IFXESQLINCL) -I$(CINCL) $*.ic
+	@/bin/rm -f $*.c
+
+.c.o:
+	@/bin/rm -f $*.o
+	@echo "Compiling:  $<"
+	@$(CC) $(CCFLAGS) -I$(IFXINCL) -I$(IFXESQLINCL) -I$(CINCL) $*.c
+
+# Used in making machine dependent makefile 
+
+# The following  derivatives of UNIX names are tailored to match the algorithm
+# for make product osname.  When an O/S is selected during makefile  creation,
+# the  corresponding  macro is made null.  For unkown  systems, the default is
+# DFLT.
+DFLT   = DFLT
+AIX    = AIX
+HPUX   = HPUX
+SunOS  = SunOS
+IRIX   = IRIX
+# supported systems:  
+OSLIST= SunOS HP-UX IRIX AIX
+# OSNAME to be set when makefile is made.  For use in platform dependent rules.
+OSNAME=
+
+# Flag to avoid removing locally installed programs
+NO_REMOVE=.noRmInstalls
+
+# macros for compiliers, etc.
+
+# Informix bin
+INFORMIXBIN = $$INFORMIXDIR/bin
+
+# Compilers
+#CC = /bin/cc
+CC4GL = $(INFORMIXBIN)/c4gl
+C4GL = $(INFORMIXDIR)/bin/c4gl
+CESQL = $(INFORMIXBIN)/esql
+ESQL = $(INFORMIXBIN)/esql
+CFGLDB = $(INFORMIXBIN)/cfgldb
+CFGLGO = $(INFORMIXBIN)/cfglgo
+
+# Commands
+ECHO = echo
+GET = get
+LINK = ln
+UNAME = `uname`
+ERROR = ++++
+SED = sed
+CAN_INSTALL =  ( [ X$(HTTP_PATH) != X  ] && [ -d $(HTTP_PATH) ] )
+
+# Flags
+C4GLFLAGS = -I$(INFORMIXDIR)/incl -I$(INFORMIXDIR)/incl/tools -O -s
+$(HPUX)C4GLFLAGS = -I$(INFORMIXDIR)/incl -I$(INFORMIXDIR)/incl/tools -O -s -n
+
+ESQLFLAGS = -I$(INFORMIXDIR)/incl -I$(INFORMIXDIR)/incl/esql -O -s
+$(HPUX)ESQLFLAGS = -I$(INFORMIXDIR)/incl -I$(INFORMIXDIR)/incl/esql -O -s -n
+
+CCFLAGS = -c
+GFLAGS =
+LINKFLAGS = -s
+
+# Include files
+IFXINCL = $$INFORMIXDIR/incl
+IFXESQLINCL = $$INFORMIXDIR/incl/esql
+CINCL = .
+
+# Define shorthand for source and compiled objects 
+
+# Directory of cgi utility functions common to 4GL and esql libraries
+CGIU_DIR=../../cgiutil
+
+# Source files
+
+#    Utility Files
+CGIU_HFILES = cgiusr.h
+
+CGIU_CFILES = cgidecode.c \
+	cgiencode.c \
+	cgifree.c \
+	cgigetenv.c \
+	cgigetfrment.c \
+	cgigetstdin.c \
+	cgimethod.c \
+	cgimimetype.c \
+	cgiparse.c \
+	cgiprinttext.c \
+	cgisetcgienv.c \
+	cgisetenv.c \
+	cgisetuid.c \
+	cgistart.c \
+	cgitrim.c 
+
+#    lib4glcgi specific Files
+ICFILES = i4glaccess.c \
+	i4glcd.c \
+	i4glchmod.c \
+	i4glpid.c \
+	i4glpwd.c \
+	i4glrm.c \
+	i4glsetenv.c \
+	i4glsetuid.c \
+	i4gltmpfile.c \
+	icgiconstruct.c \
+	icgifree.c \
+	icgiprinttext.c \
+	icgisetenv.c \
+	icgistart.c \
+	icgiusr.c 
+
+CFILES = $(CGIU_CFILES) $(ICFILES)
+
+CGIU_ECFILES = cgiprintblob.ec 
+
+IECFILES = \
+	icgidecode.ec \
+	icgiencode.ec \
+	icgigetvalue.ec \
+	icgimimetype.ec \
+	icgiprintblob.ec
+
+ECFILES = $(CGIU_ECFILES) $(IECFILES)
+
+ALLSRC = $(CFILES) $(ECFILES) $(INCL_DEP)
+
+# Code Objects
+UCOBJ = $(CGIU_CFILES:.c=.o)
+ICOBJ = $(ICFILES:.c=.o) 
+COBJ = $(UCOBJ) $(ICOBJ)
+UEOBJ = $(CGIU_ECFILES:.ec=.o)
+IEOBJ = $(IECFILES:.ec=.o)
+EOBJ = $(UEOBJ) $(IEOBJ)
+UCECFILES=$(CGIU_ECFILES:.ec=.c)
+ICECFILES=$(IECFILES:.ec=.c)
+EC_CFILES = $(UCECFILES) $(ICECFILES)
+
+ALLSRC = $(CFILES) $(ECFILES) $(INCL_DEP)
+
+# path to copy to http test server
+#HTTP_HOST = grimmy:
+#HTTP_PATH = $(HTTP_HOST)/usr/local/www/cgi-bin
+
+# RDS Runner Targets
+RUNNER = cgi_runner
+DEBUGGER = cgi_debug
+INSTALLS = $(RUNNER) $(DEBUGGER)
+
+# Include dependencies
+INCLUDE = cgiusr.h
+
+# All files for SCCS get
+FILES = $(CFILES) $(ECFILES) $(INCLUDE)
+
+cgiufiles: $(CGIU_CFILES) $(CGIU_ECFILES)
+
+
+$(CGIU_ECFILES): $(CGIU_HFILES)
+	@if [ ! -f $@ ] ; then \
+	    $(LINK) $(LINKFLAGS) $(CGIU_DIR)/$@ $@ ; \
+	fi
+
+$(CGIU_CFILES): $(CGIU_HFILES)
+	@if [ ! -f $@ ] ; then \
+	    $(LINK) $(LINKFLAGS) $(CGIU_DIR)/$@ $@ ; \
+	fi
+
+$(CGIU_HFILES):
+	@if [ ! -f $@ ] ; then \
+	   $(LINK) $(LINKFLAGS) $(CGIU_DIR)/$@ $@ ; \
+	fi
+
+rds: cgiufiles $(COBJ) $(EOBJ)
+	@echo " "
+	@echo "creating custom runner " $(RUNNER) "..."
+	@rm -f  $(RUNNER)
+	@$(CFGLGO) -o $(RUNNER) $(COBJ) $(EOBJ)
+	@chmod 755 $(RUNNER)
+	@touch made_$(RUNNER)
+	@echo $(RUNNER) " complete"
+
+debug: cgiufiles $(COBJ) $(EOBJ)
+	@echo " "
+	@echo "creating custom debug " $(DEBUGGER) "..."
+	@rm -f  $(DEBUGGER)
+	@$(CFGLDB) -o $(DEBUGGER) $(COBJ) $(EOBJ)
+	@chmod 755 $(DEBUGGER)
+	@touch made_$(DEBUGGER)
+	@echo $(DEBUGGER) " complete"
+
+
+all: rds debug install cleanup
+$(RUNNER): rds noRemove cleanup
+$(DEBUGGER): debug noRemove cleanup
+
+# miscellaneous
+
+install: noRemove removeLocalInstalls
+	@$(ECHO) Installing products...
+	@if $(CAN_INSTALL) ; then \
+		rcp $(INSTALLS) $(HTTP_PATH); \
+	else \
+		$(ECHO) \
+		"--> httpd installation path not supplied or doesn't exist...using" ;\
+		$(ECHO) \
+		"    local directory." ; \
+	fi
+
+noRemove:
+	@touch $(NO_REMOVE)
+
+# In a make in which an installation is made ( $(NO_REMOVE)  exists),  prevent
+# cleanup from removing locally installed products ( $(CAN_INSTALL) is false).
+removeLocalInstalls:
+	@if [ ! -f  $(NO_REMOVE) ] ; then \
+		/bin/rm -f $(INSTALLS)  ; \
+	else \
+		/bin/rm -f $(NO_REMOVE) ; \
+	fi 
+
+cleanup: removeLocalInstalls
+	@-/bin/rm -f $(COBJ)
+	@-/bin/rm -f $(EOBJ)
+	@-/bin/rm -f $(EC_CFILES)
+	@if $(CAN_INSTALL) ; then \
+		for file in $(INSTALLS) ; \
+		do \
+			if [ -f $$file ] ; then \
+				/bin/rm -f $$file ; \
+			fi ; \
+		done ; \
+	fi
+
+grab:
+	@-for f in ${FILES} ; do \
+		echo "getting without edit $$f..";\
+		${GET} ${SCCSDIR}/s.$$f ; \
+	done
+
+osname: 
+	@-osName=${UNAME} && $(ECHO) ${OSLIST} | grep $$osName 1> /dev/null 2>&1 ; \
+	if [ $$? -ne 0 ] ; then \
+	   $(ECHO) "" 1>&2; \
+	   $(ECHO) "$(ERROR) Don't know how to make for your O/S:  $$osName $(ERROR)" 1>&2; \
+	   $(ECHO) "" 1>&2; \
+	   $(ECHO) "$(ERROR)" "Filtered O/S name:" ; \
+	fi ; \
+	# Edit $osName to make it palatable as a macro to your make utility;\
+	$(ECHO) $$osName | $(SED) -e "s/[- 	]*//g"
+
+# object dependencies
+
+cgidecode.o: $(INCLUDE)
+cgiencode.o: $(INCLUDE)
+cgifree.o: $(INCLUDE)
+cgigetenv.o: $(INCLUDE)
+cgigetfrment.o: $(INCLUDE)
+cgigetstdin.o: $(INCLUDE)
+cgimimetype.o: $(INCLUDE)
+cgimethod.o: $(INCLUDE)
+cgiparse.o: $(INCLUDE)
+cgiprinttext.o: $(INCLUDE)
+cgiprintblob.o: $(INCLUDE)
+cgisetcgienv.o: $(INCLUDE)
+cgisetenv.o: $(INCLUDE)
+cgisetuid.o: $(INCLUDE)
+cgistart.o: $(INCLUDE)
+cgitrim.o: $(INCLUDE)
+i4glaccess.o: $(INCLUDE)
+i4glcd.o: $(INCLUDE)
+i4glchmod.o: $(INCLUDE)
+i4glpid.o: $(INCLUDE)
+i4glpwd.o: $(INCLUDE)
+i4glrm.o: $(INCLUDE)
+i4glsetenv.o: $(INCLUDE)
+i4glsetuid.o: $(INCLUDE)
+i4gltmpfile.o: $(INCLUDE)
+icgiconstruct.o: $(INCLUDE)
+icgidecode.o: $(INCLUDE)
+icgiencode.o: $(INCLUDE)
+icgifree.o: $(INCLUDE)
+icgigetvalue.o: $(INCLUDE)
+icgimimetype.o: $(INCLUDE)
+icgiprinttext.o: $(INCLUDE)
+icgiprintblob.o: $(INCLUDE)
+icgisetcgienv.o: $(INCLUDE)
+icgisetenv.o: $(INCLUDE)
+icgistart.o: $(INCLUDE)
+icgiusr.o: $(INCLUDE)
+
+#------------------------ end of 4glcgi.mak --------------------------------#
+

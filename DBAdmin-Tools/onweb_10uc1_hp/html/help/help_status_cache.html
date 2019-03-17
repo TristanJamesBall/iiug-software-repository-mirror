@@ -1,0 +1,39 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Cache Information </h3></font>
+<p> The <font color="0000CC"> Cache</font> page  displays
+information about the stored-procedure cache for all database servers
+and about the statement and user-defined-aggregate caches 
+</p>
+<p>Stored-procedure cache information appears when you open
+the <font color="0000CC"> Cache</font> page. This is the
+only information available for IDS with AD and XP Options
+and EDS database servers.    For 
+IDS, IDS with UD Options, and IDS2000 database servers, 
+click one of the other cache-information options.
+<p><b>Stored Procedure Cache</B><BR>
+Uses the output of <font color="0000CC"> onstat -g prc</FONT>
+to display 
+the number of lists, poolsize, and number of current 
+stored procedure entries. Detailed
+information about each entry  also appears.
+</p>
+<p><b>Statement Cache</B><BR>
+Uses the output of <font color="0000CC"> 
+onstat&nbsp;-g&nbsp;cac&nbsp;stmt</font> to display the number of lrus
+and poolsize of the statement cache. Detailed information about
+each cache entry also appears. This information includes the
+text of the statement.
+</p> 
+<p><b>User-Defined-Aggregate Cache</B><BR>
+Uses the output of <font color="0000CC"> 
+onstat&nbsp;-g&nbsp;cac&nbsp;agg</font> to display the number of
+lists and poolsize for the user-defined-aggregate cache. 
+Detailed information about
+each cache entry also appears. This information includes the
+item definition.
+</p>
+
+</TD></TR></TABLE>

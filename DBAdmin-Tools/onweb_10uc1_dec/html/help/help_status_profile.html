@@ -1,0 +1,36 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Profile Information </h3></font>
+<p> The <font color="0000CC"> Profile</font> page uses the 
+output of <font color="0000CC"> onstat -p</font>  to display
+general information about the database server.
+ </p>
+
+<p>Summary statistics appear in the following categories:
+ </p>
+<ul>
+<li style="margin-bottom:5"> Disk<BR>
+Shows disk reads and writes, page reads and writes, buffer reads and
+writes, and cache read and write percent.</li>
+<li style="margin-bottom:5"> ISAM<br>
+Shows open, start, read, write, delete, rewrite, commit, and
+rollback actions. </li>
+<li style="margin-bottom:5"> Resources<br>
+Shows user and system CPU usage as a percent, checkpoints,
+flushes to disk, and lock, user, and buffer overflows. </li>
+<li style="margin-bottom:5"> Miscellaneous<br>
+Shows lock, buffer, and checkpoint waits, lock requests,
+deadlocks, and other information. </li>
+<li style="margin-bottom:5"> Read Ahead<br>
+Shows index page, data page, and index to data read-ahead
+information as well as pages used and shared memory waits. </li>
+</ul>
+<p>
+These statistics are cumulative, and show activity since
+the last time the database server memory was initialized. To reset
+the statistics, click <font color="0000CC"> Reset Statistics</font>.
+The Reset Statistics button executes the <font color="0000CC"> onstat -z</font>  command.
+</p>
+</TD></TR></TABLE>

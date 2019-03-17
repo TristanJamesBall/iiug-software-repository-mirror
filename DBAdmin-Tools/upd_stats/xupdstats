@@ -1,0 +1,298 @@
+#!/usr/bin/perl -w
+#
+# Execute output of dbstats
+#
+# Author: Douglas Wilson
+# Date: 22 Mar 2005
+# Version: 1.33
+
+use strict;
+use Getopt::Long;
+use IO::Socket;
+use IO::Select;
+use DBI;
+
+# Set defaults
+my $dflt_db='standard';
+# Number of simultaneous connections to make
+my $num_sqls = 5;
+
+(my $me=$0) =~ s-.*/--;		# a name I call myself
+my $exit=0;			# eventual program exit status
+
+my %opts;
+my $ret=GetOptions(\%opts,'d=s','n=i','t=s@');
+
+my $usage_str=<<"EOT";
+Usage: $me [-d database(dflt='$dflt_db')]
+          [-n <# of subprocesses>]
+          [-t parallelize every statement for these tables]
+  -d To change default database
+  -n Spawn this many subprocesses
+  -t Normally all statements for a table are sent to a subprocess to
+     be executed sequentially.  But if theres a large table that
+     still is not finished by the time every thing else finishes you
+     can execute every statement for it in parallel using this option.
+     You may have more than one '-t' option or use '-t all' for all tables.
+  Note: There must be space between all options and their arguments.
+EOT
+
+die $usage_str unless $ret;
+
+# Get table names which may be in multiple '-t' arguments
+my %tables=();
+for my $tabs (@{$opts{t}}) {
+ for (split(/[\s,]+/, $tabs)) {
+  $tables{$_}=1;
+  last if /^all$/;
+ }
+}
+
+$dflt_db = $opts{d} if $opts{d};
+$num_sqls = $opts{n} if $opts{n};
+
+# Lets see the output in (almost) real time
+$|=1;
+
+# Spawn some sql children
+# Save all sockets in one select object
+# and save each separately in a separate select object
+my %pids;
+my %curr_db;
+my @sockets;
+my $sel = IO::Select->new;
+for (1..$num_sqls) {
+ my ($parent, $child) = IO::Socket->socketpair(AF_UNIX, SOCK_STREAM, PF_UNSPEC)
+  or die "$me: socketpair failed: $!\n";
+ my $pid=spawn($parent, $child);
+
+ # Save all sockets here
+ $sel->add($child);
+
+ # Save each socket here
+ my $sock = IO::Select->new;
+ $sock->add($child);
+ push(@sockets, $sock);
+
+ # Initialize current database array for each child
+ $curr_db{$child}="";
+ # Save the pid and socket handle
+ $pids{$pid}=$child;
+}
+
+# Trap and clean up interrupts
+# If any child process terminates early, we'll
+# abort the whole thing.
+sub REAPER {
+ my $signame = shift;
+ $SIG{CHLD}='DEFAULT';
+ my $pid = $signame eq "CHLD"? wait : "";
+ for (keys %pids) {
+  close $pids{$_};
+ }
+ 1 while wait >= 0;
+ my $msg=$pid?"Received SIGCHLD from $pid\n":"Received SIG$signame\n";
+ die "$me: $msg";
+}
+# Nohup this process
+$SIG{HUP}='IGNORE';
+$SIG{TERM}=\&REAPER;
+$SIG{CHLD}=\&REAPER;
+$SIG{PIPE}=\&REAPER;
+
+# Read statements and start sending to the children
+my $curr_db = "";
+my $next_db;
+my $old_tabproc;
+my $old_tabname = "";
+my $buffer = '';
+my $termed = 0;
+my @fh_list;
+while (<>) {
+ # Keep track of current database name so we can tell children
+ # on a 'need to know' basis
+ $next_db = $1, next if /^database\s+([\w@]+)/i;
+ next unless my ($tabproc,$tabname)=
+  /^update\s+statistics\s+(?:(?:high|medium|low)\s+)?
+    for\s+(table|procedure)\s+(\w+)
+  /ix;
+ $tabname=lc($tabname); $tabproc=lc($tabproc);
+ if ($old_tabname eq $tabname and $old_tabproc eq $tabproc) {
+  $buffer .= $_;
+ } else {
+  if ($buffer) {
+   # Do we send each statement separately or send the whole batch?
+   my @buflist=$tables{all} || $tables{$old_tabname}
+    ? split /(?<=\n)/,$buffer
+    : ($buffer);
+   for my $buffer (@buflist) {
+    # Wait for a child process
+    my $msg;
+    @fh_list = $sel->can_read unless @fh_list;
+    my $fh = shift @fh_list;
+    sysread($fh, $msg, 10);
+    $buffer .= "EOT\n";
+    # If database has changed, say so
+    if ($curr_db{$fh} ne $curr_db) {
+     syswrite($fh, "DATABASE $curr_db\n", 64);
+     $curr_db{$fh} = $curr_db;
+    }
+    print "Working on $old_tabproc $curr_db:$old_tabname\n";
+    syswrite($fh, $buffer, length($buffer));
+   }
+
+   # If we're going to start procedures wait for all tables to finish
+   if ($tabproc =~ ?^proc?i) {
+    print "Waiting for tables to finish before starting procedures\n";
+    for my $sock (@sockets) {
+     $sock->can_read;
+    }
+   }
+  }
+  $buffer = $_;
+  $old_tabname = $tabname;
+  $old_tabproc = $tabproc;
+  $curr_db = $next_db, reset if $curr_db ne $next_db;
+ }
+}
+
+# Send the last batch of statements
+if ($buffer) {
+ my @buflist=$tables{all} || $tables{$old_tabname}
+ ? split /(?<=\n)/,$buffer
+ : ($buffer);
+ for my $buffer (@buflist) {
+  @fh_list = $sel->can_read unless @fh_list;
+  my $fh = shift @fh_list;
+  if ($curr_db{$fh} ne $curr_db) {
+   syswrite($fh, "DATABASE $curr_db\n", 64);
+   $curr_db{$fh} = $curr_db;
+  }
+
+  $buffer .= "EOT\n";
+  print "Working on $old_tabproc $curr_db:$old_tabname\n";
+  syswrite($fh, $buffer, length($buffer));
+ }
+}
+
+$SIG{CHLD}='DEFAULT';
+
+# Send final string
+for my $fh ($sel->handles) {
+ syswrite($fh, "DONE\n", 5);
+}
+
+print "Waiting for processes to finish\n";
+
+while ((my $pid=wait) > 0) {
+ if (my $status=$?) {
+  print "Abnormal termination for $pid status=$status\n";
+  $exit ||= 1;
+ } else {
+  print "Process $pid finished\n";
+ }
+ my $fh=$pids{$pid};
+ $sel->remove($fh);
+ close $fh;
+}
+
+print "All done!\n";
+
+exit $exit;
+
+# Child procedure wrapper
+sub read_sql
+{
+ my ($fh,$ppid) = @_;
+
+ #
+ # Nohup the child
+ $SIG{HUP}='IGNORE';
+
+ my $dbh;
+ $SIG{PIPE}=$SIG{TERM}=sub { $termed = 1 };
+
+ my $sel=IO::Select->new;
+ $sel->add($fh);
+
+ # Tell the parent we're ready to start
+ syswrite($fh,"OK\n",3);
+
+ # Wait for data
+ my $buffer="";
+ my $dbname;
+ WAITLOOP:
+ while ($sel->can_read) {
+  sysread($fh, $buffer, 2048, length($buffer));
+  if ($termed) {
+   $dbh->disconnect if $dbh;
+   die "$me\[$$]: terminated\n";
+  }
+  if (!$buffer) {
+   $dbh->disconnect if $dbh;
+   die "$me\[$$]: nothing in buffer\n";
+  }
+  next unless $buffer =~ /^(EOT|DONE)$/m;
+  # Execute the statements
+  for ( $buffer =~ /.+\n/g ) {
+   if ($termed) {
+    $dbh->disconnect if $dbh;
+    die "$me\[$$]: terminated\n";
+   }
+   # See if we're done with this group of statements
+   $buffer='', next if /^EOT/;
+
+   # We're all done so tell the parent and pack up
+   if ( /^DONE/ ) {
+    close $fh;
+    $dbh->disconnect if $dbh;
+    last WAITLOOP;
+   }
+
+   $0 = "$me " . (defined $dbname ? $dbname : '(no db)') . " $_";
+   if ( my ($db) = /^database\s+([\w@]+)/i or !defined($dbh)) {
+    $dbh->disconnect if $dbh;
+    $dbname = $db || $dflt_db;
+    $dbh=DBI->connect("dbi:Informix:$dbname",'','',
+                      {RaiseError=>0, PrintError=>0})
+     or die "$me: Error connecting to $dbname:".$DBI::errstr;
+    $dbh->{RaiseError}=0;
+    $dbh->{PrintError}=0;
+    $dbh->do("set lock mode to wait")
+     or die "$me: Error setting lock mode in $dbname\n".$dbh->errstr;
+    next;
+   }
+   # We'll assume its a sql statement to execute
+   unless ( $dbh->do($_) ){
+    warn "$me: error executing the following stmt in $dbname\n".$dbh->errstr.$_;
+    $exit ||= 1;
+   }
+  }
+
+  # If the buffer is incomplete we'll save the unmatched part
+  $buffer = $' || '';
+  # Tell the parent we're ready for more
+  syswrite($fh,"OK\n",3);
+ }
+
+ return 0;
+}
+ 
+# This is how we spawn
+sub spawn {
+ my ($p_fh, $ch_fh) = @_;
+ 
+ my $pid;
+ my $ppid=$$;
+ 
+ if (!defined($pid = fork)) {
+   die "$me: cannot fork: $!\n";
+ } elsif ($pid) {
+   # This is the parent
+   close $p_fh;
+   return $pid;
+ }
+ # else I'm the child, start reading data
+ close $ch_fh;
+ exit(read_sql($p_fh,$ppid) || $exit);
+}

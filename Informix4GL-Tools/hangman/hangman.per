@@ -1,0 +1,37 @@
+{#####################################################################
+# Copyright (C) 1994 Rankin Technology Group Inc. Phoenix, AZ
+# All rights reserved.
+# Use, modification, duplication, and/or distribution of this
+# software is limited by the software license agreement.
+# Sccsid:  %Z%  %M%  %I%  Delta: %G%
+######################################################################
+# Screen Generator version: 4.10.UC1 }
+
+DATABASE formonly
+
+SCREEN
+{
+---------------------------------------------
+
+                      -------
+                     |      |
+                            |
+                            |
+                            |
+                            |
+                            |
+                    ----------------
+
+  Letter:[A]
+---------------------------------------------
+}
+
+ATTRIBUTES
+A = formonly.guess, upshift,
+     comments = "Enter a letter to guess.";
+
+INSTRUCTIONS
+screen record s_screen (formonly.guess)
+
+delimiters "  "
+

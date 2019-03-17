@@ -1,0 +1,52 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Mutexes </h3></font>
+
+<p>A mutex (<i>mut</i>ually <i>ex</i>clusive) is a kind of
+semaphore that the database
+server uses as a latching mechanism to synchronize access by multiple threads to shared resources.
+Each mutex is associated with a shared resource, such as a
+buffer. A thread must acquire a mutex for a resource before it can access the
+resource. Other threads are excluded from accessing the resource until the owner
+of the mutex releases it.
+</p>
+<p> When a mutex becomes available, a thread
+ acquires it by setting it to an in-use state. The synchronization that mutexes
+provide ensures that only one thread at a time writes to an area of shared
+memory.
+</p>
+<p> <A name=#locked> <b>Locked </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g lmx</font>  to
+display a list of locked  mutexes.
+</p>
+<p>This information includes the address of the thread that is holding
+the mutex, the address of the first waiting thread, and how long it has 
+been waiting. 
+ </p>
+<p> <A name=#waiters> <b>Waiters </A></b>
+<BR>
+Uses the output of <font color="0000CC"> onstat -g wmx</font>  to
+display a list of mutexes with waiting threads.
+
+</p>
+<p>
+This page   displays the number of mutexes on the
+VP free lists as well as the mutex ID and address and the waiting thread
+address and its wait time.
+ </p>
+<p> <A name=#cond> <b>Conditions</b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g con</font>  to
+display a list of conditions with  waiting threads.
+
+</p>
+
+<p> <A name=#rd_wr> <b>Read/Write </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g rwm</font>  to
+display read/write mutexes. This information is available only for
+EDS database servers.
+</TD></TR></TABLE>

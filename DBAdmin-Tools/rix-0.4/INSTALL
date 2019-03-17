@@ -1,0 +1,70 @@
+RIX - Remote Informix
+=====================
+
+Installation Instructions
+-------------------------
+
+1.  Login as informix
+
+    Because, configure needs read-access to your onconfig files.
+
+2   ./configure
+
+    This will ask if you want to create the config-files -  typically you do.
+
+3.  make
+
+4.  su -c "make install"
+
+5.   Add "rix/tcp" to /etc/services.
+
+    All of your hosts must define the same port number.
+
+    It probably makes sense to choose an unused port close to your
+    informix ones.
+
+    Don't use a port <1024.
+
+6.  Create a configutation file and copy it to /usr/local/etc.
+
+    ./configure should create a main configuration file, called rix.rix,
+    and one file per host, called hostname.rix - which are copied to
+    /usr/local/etc when you install.
+
+    If you asked configure not to ...  please see the file "example.rix".
+
+    The permissions for a instance/command/user are checked against the host
+    defined in the RIXHOST environment variable (or localhost, if not defined)
+    first.  If the target instance is on another host, then that host is called
+    and the permissions will be checked again.
+    You could set very lax permissions for any remote instances, but it's
+    probably better to use the same configuration file on all hosts.
+
+    If you want to execute commands other than onstat, then you must create
+    the command definitions by hand and make a symbolic link for ronstat, eg:
+        cd /usr/local/bin
+        ln -s ronstat ronmode
+
+7.  Start the rixd daemon on each host.
+
+    /usr/local/sbin/rixd config-file
+
+    if you had configure create the files, then use rix.rix as the config-file.
+    
+    If you want to execute onmode-like commands then rixd must be started as
+    user "informix".  Otherwise you'll only get "Must be DBSA ..." errors.
+
+8.  That's it. Enjoy.
+
+    Please report problems to Richard Harnden <rh@oninit.com>
+
+Trouble Shooting
+----------------
+
+/usr/local/bin must be in your PATH
+
+/usr/local/lib must be in your LD_LIBRARY_PATH
+
+A service "rix" must be defined in your /etc/services,
+    eg: rix        5000/tcp
+    

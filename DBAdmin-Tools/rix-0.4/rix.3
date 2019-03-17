@@ -1,0 +1,141 @@
+\" Man page for rix api
+\" $Id: rix.3,v 1.1 2002/10/31 18:39:54 rix Exp $
+.TH RIX 3 2002 "Oninit" "Remote Informix"
+.SH NAME
+rix_connect, rix_disconnect, rix_set_user, rix_new_command, rix_get_host, rix_free_command, rix_check_command, rix_execute_command, rix_get_output, rix_get_exitcode, rix_get_hosts, rix_get_instances
+
+.SH SYNOPSIS
+.BI "gcc ... -l" "rix"
+.sp
+.B #include <rix.h>
+.sp
+.BI "int rix_connect(const char *" "hostname" ");"
+.br
+.BI "void rix_disconnect(int" " rix_id" ");"
+.sp
+.BI "int rix_set_user(int" " rix_id" ", const char *" "username" ", const char *" "passwd" ");"
+.sp
+.BI "int rix_new_command(int" " rix_id" ", const char *" "instance" ", const char *" "command" ");"
+.sp
+.BI "char *rix_get_host(int " "rix_id" ", int " "cmd_id" ");"
+.sp
+.BI "void rix_free_command(int " "rix_id" ", int " "cmd_id" ");"
+.sp
+.BI "int rix_check_command(int " "rix_id" ", int " "cmd_id" ");"
+.br
+.BI "int rix_execute_command(int " "rix_id" ", int " "cmd_id" ");"
+.sp
+.BI "int rix_get_output(int " "rix_id" ", int " "cmd_id" ");"
+.br
+.BI "unsigned short rix_get_exitcode(int " "rix_id" ", int " "cmd_id" ");"
+.sp
+.BI "int rix_get_hosts(int " "rix_id" ");"
+.br
+.BI "int rix_get_instances(int " "rix_id" ", const char *" "host" ");"
+.SH DESCRIPTION
+.TP
+.B rix_connect
+creates a new connection to the \fBrixd\fR(8) service running on host \fIhostname\fR.  Returns a \fIrix_id\fR (+ve) on success or -ve on error.
+.TP
+.B rix_disconnect
+closes the connection for \fIrix_id\fR.
+.TP
+.B rix_set_user
+This function is not implemented.
+.TP
+.B rix_new_command
+Creates a new command \fIcmd_id\fR on the connection \fIrix_id\fR.
+.TP
+.B rix_get_host
+This function returns the hostname on which the \fIinstance\fR used in a previous call to \fBrix_new_command\fR is defined.  Useful if \fBrix_check_command\fR or \fBrix_execute_command\fR return \fIRIX_REFER\fR.
+.TP
+.B rix_free_command
+Frees memory allocated by \fBrix_new_command\fR.
+.TP
+.B rix_check_command
+Verifies that the command \fIcmd_id\fR can be executed on connection \fIrix_id\fR.
+.TP
+.B rix_execute_command
+Executes the command \fIcmd_id\fR for connection \fIrix_id\fR.
+.TP
+.B rix_get_output
+Returns a \fBvector\fR(3) of the output of \fIcmd_id\fR.  Call \fBrix_execute_command\fR first.
+.TP
+.B rix_get_exitcode
+Returns the exitcode ($?) of \fIcmd_id\fR.  Call \fBrix_execute_command\fR first.
+.TP
+.B rix_get_hosts
+Returns a \fBvector\fR(3) of char*s of all the hosts defined.
+.TP
+.B rix_get_instances
+Returns a \fBvector\fR(3) of char*s of all the instances defined for \fIhostname\fR.
+
+.SH RETURNS
+.TP
+.B rix_connect
+returns a positive integer (\fIrix_id\fR) if the call was successful, otherwise the result will be negative and one of:
+.sp
+\fIRIX_UNKNOWN_HOST\fR \- if \fIhostname\fR is invalid.
+.sp
+\fIRIX_NO_SERVICE\fR \- if rix/tcp is not defined in /etc/services, see \fBservices\fR(5)
+.sp
+\fIRIX_SOCKET\fR or \fIRIX_CONNECT\fR \- if a socket cannot be created or connected to (usually because \fBrixd\fR(8) is not running on \fIhostname\fR). errno may also be set.
+.TP
+.B rix_set_user
+This function is not implemented, and always returns \fIENOSYS\fR.
+.TP
+.B rix_new_command
+Returns a positive integer (\fIcmd_id\fR) on success, or \fIRIX_ERROR\fR (and sets errno) on failure.
+.TP
+.B rix_get_host
+Returns the hostname on which \fIinstance\fR specified in a previous call to \fBrix_new_command\fR resides.
+.TP
+.B rix_free_command
+Returns no value.
+.TP
+.BR "rix_check_command" " and " "rix_execute_command"
+Returns 0 on success, or one of:
+.sp
+\fIRIX_REFER\fR \- \fIinstance\fR is not on host \fIhostname\fR.  see \fBrix_get_host\fR.
+.sp
+\fIRIX_PERMISSION\fR \- The current user does not have permission to execute \fIcommand\fR on \fIinstance\fR.
+.sp
+\fIRIX_COMMAND\fR \- \fIcommand\fR is not defined, see \fBrixd\fR(5).
+.sp
+\fIRIX_INSTANCE\fR \- \fIinstance\fR is not defined, see \fBrixd\fR(5).
+.sp
+\fIRIX_NO_CONNECTION\fR \- \fIrix_id\fR is invalid.
+.sp
+\fIRIX_NO_COMMAND\fR \- \fIrix_id\fR and \fIcmd_id\fR are invalid.
+.sp
+\fIRIX_ERROR\fR - cannot send over network, check errno.
+.TP
+.B rix_get_output
+Returns a positive integer, which is a \fIvector_id\fR for a \fBvector\fR(3) of char*s, or one of on error:
+.sp
+\fIRIX_NO_COMMAND\fR \- if \fIrix_new_command\fR has not been called.
+.sp
+\fIRIX_NOT_EXECUTED\fR \- if \fIrix_execute_command\fR has either not been called, or returned non-zero.
+.TP
+.B rix_get_exitcode
+Returns the exit status for the command, or 256 if \fIrix_execute_command\fR has not been called.
+.TP
+.B rix_get_hosts
+Returns a vector of char*s for each hostname defined, or -1 on error.
+.TP
+.B rix_get_instances
+Returns a vector of char*s for each instance defined for the specified host, or -1 on error.
+
+.SH BUGS
+Probably.
+
+.SH AUTHOR
+Richard Harnden <rh@oninit.com>
+.br
+Oninit
+
+.SH "SEE ALSO"
+.BR vector (3),
+.BR rixd (8),
+ronstat.c and wotsup.c
+

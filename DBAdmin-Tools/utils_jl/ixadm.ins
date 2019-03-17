@@ -1,0 +1,54 @@
+#	"@(#)$Id: ixadm.ins,v 1.2 1997/05/12 09:46:37 johnl Exp $"
+#
+#	JLSS Informix Administration Tools Version 2 (1997-05-12)
+#
+#	Installation configuration file
+
+envdir=IXADMDIR
+defdir=/usr/informix
+envusr=IXADMUSR
+defusr=bin
+envgrp=IXADMGRP
+defgrp=bin
+envtmp=IXADMTMP
+deftmp=${TMPDIR:-/tmp}/ixadm
+
+FILELIST=etc/ixadm.lst
+PRODUCT="JLSS Informix Administration Tools Version 2 (1997-05-12)"
+
+#################################################
+
+IN_MSG='
+echo "   Base Directory: $envdir = $DIR"
+echo "   Owner:          $envusr = $USR"
+echo "   Group:          $envgrp = $GRP"
+echo ""
+echo "The executables   will go in $envdir/bin"
+echo "The documentation will go in $envdir/man/man1"
+echo "The other files   will go in $envdir/etc"
+'
+
+IN_TRAP="
+echo 'Set: $envdir to define the location of the programs'
+echo '     $envusr to define the owner'
+echo '     $envgrp to define the group'
+trap 0
+exit 1"
+
+RM_MSG='
+echo "   Base Directory: $envdir = $DIR"
+echo "   Owner:          $envusr = $USR"
+echo "   Group:          $envgrp = $GRP"
+echo ""
+echo "The executables   were placed in $envdir/bin"
+echo "The documentation were placed in $envdir/man/man1"
+echo "The other files   were placed in $envdir/etc"
+'
+
+RM_TRAP="
+echo 'Set: $envdir to define the location of the programs'
+echo '     $envusr to define the owner'
+echo '     $envgrp to define the group'
+echo '     $envtmp to define where the files are to be moved to'
+trap 0
+exit 1"

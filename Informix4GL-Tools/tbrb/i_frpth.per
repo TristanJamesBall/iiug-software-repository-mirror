@@ -1,0 +1,31 @@
+database formonly
+screen
+{
+[f1					]
+<F1>	        izwikwa towa opisanieto 
+<ESC>		izhod ot brauzera
+strelka nadolu  edin red nadolu w sprawkata
+strelka nagore  edin red nagore w sprawkata
+strelka nadqsno 30 simwola nadqsno w sprawkata
+strelka nalqwo  30 simwola nalqwo w sprawkata
+<Ctrl-N,Ctrl-P> edin simwol nadqsno/nalqwo 	
+<Ctrl-B,Ctrl-V> pyrwiq/posledniq simwol 
+<PgUp,PgDown>	edna stranica nagore/nadolu w sprawkata
+<F6,F7>		na~alo/kraj na sprawkata
+<F5>		prehwyrlqne na sprawkata wyw vi redaktora
+<Ctrl-O>	pe~at na sprawkata
+<Ctrl-W>	zapazwane na sprawkata wyw fajl
+<F2>		smqna na fajla za kopirane i pe~at
+<Ctrl-U>	izhod w UNIX prompt (obratno s exit)
+<Ctrl-T,C,F,G>  razcepwane na sprawkata syotwetno ot gore,
+		ot dolu, ot lqwo ili ot dqsno na ekrana
+<Ctrl-Y>	wyzstanowqwane na sprawkata sled razcepwane
+<F8>		parametrizirano razcepwane
+}
+
+attributes
+f1 = formonly.nadp type char;
+
+instructions
+delimiters " "
+screen record sa_r(nadp)

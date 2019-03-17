@@ -1,0 +1,152 @@
+INFORMIX LICENSE AGREEMENT
+
+A.  LICENSE: 
+
+1. Subject to the terms and conditions set forth below, Informix
+Software, Inc. ("Informix") hereby grants to You a non-exclusive right
+to use and distribute, with or without modification, the Product made
+available by Informix in accordance with the provisions of this
+Agreement. As used herein, the term "Product" means, in source code
+form, the Informix software identified and referred to as ONWeb.
+
+2.  Along with the Product, you will also receive the following: (a) a
+binary distribution of Perl and (b) a binary distribution of the
+Apache HTTP server.  Informix is not licensing the foregoing products
+to You. However, for source code and licensing inquiries, please go to
+http://www.perl.com and http://www.apache.org/.
+
+When redistributing the Product, You shall redistribute it with the
+same limitations and restrictions set forth in this Agreement plus the
+following: (a) redistributed Product must retain the following (i)
+copyright: "Copyright (c) 1999 Informix Software, Inc. All rights
+reserved." and (ii) "This Product includes software developed by
+Informix Software, Inc. for use in the Informix database
+administration tool, ONWeb; (b) all advertising materials mentioning
+the features or use of the Product must display "This Product includes
+software developed by the Apache Group for use in the Apache HTTP
+server project (http://www.apache/org/); (c) products derived from the
+Product shall not be called ONWeb nor shall ONWeb be a part of their
+name in any form whatsoever without the prior written consent from
+Informix (d) the names ONWeb and Informix Software shall not be used
+to endorse or promote products derived from the Product without
+Informix's written permission.  
+
+3. By submitting any of your scripts to Informix, You are allowing
+Informix to use such script.
+
+4. Technical support for the Product is not provided to You under this
+Agreement.  However, you may purchase technical support from Informix
+for a fee by contacting Informix Tech Support.
+
+B.  LIMITATIONS:
+
+1. Except as expressly licensed to You in Section A above, Informix
+retains all right, title and interest, including intellectual property
+rights, in and to the licensed Product and all rights not expressly
+granted herein are reserved by Informix. You do not have any rights of
+ownership in the Product and shall not claim that You have any rights
+in or to the Product other than as specifically granted by this
+Agreement.
+
+2. Products acquired with United States Federal Government funds or
+intended for use within or for any United States federal agency are
+provided with "Restricted Rights" as defined in DFARS
+252.227-7013(c)(1)(ii) or FAR 52.227-19.
+
+C.  EXPORT RESTRICTIONS:
+
+The Product, including associated technical data, is subject to United
+States export control laws and may be subject to export or import
+regulations in other countries. You shall strictly comply with all
+such laws and regulations and acknowledge that none of the Products,
+underlying information or technology, or any direct products may not
+be downloaded or otherwise exported, directly or indirectly, (i) to a
+national resident of Cuba, Libya, Iraq, Sudan, Syria, North Korea, or
+Iran or any other country to which the U.S. has embargoes in effect or
+(ii) in violation of U.S.  export laws and You are solely responsible
+for obtaining any appropriate licenses to export, re-export or import
+the Products. may not export or re-export the Product or programs
+generated therefrom to any country which is the subject of an embargo
+by the United States as set forth the then current U.S. Export
+Administration Regulations, or to anyone listed on the then current
+U.S. Treasury Department's list of Specially Designated Nationals or
+blocked entities, or the U.S. Commerce Department-Bureau of Export
+Administration's Denied Persons List.
+
+D. NO WARRANTY OR REMEDY: 
+
+1. INFORMIX PROVIDES THE PRODUCT AND ANY RELATED DESCRIPTIONS OR
+DOCUMENTATION "AS IS" AND WITHOUT WARRANTY OF ANY KIND. INFORMIX
+DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, OR CONDITIONS OF ANY
+KIND, INCLUDING BUT NOT LIMITED TO, WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. YOU
+ASSUME THE ENTIRE RISK AS TO THE QUALITY, PERFORMANCE AND RESULTS OF
+THE PRODUCT. SHOULD THE PRODUCT PROVE DEFECTIVE, YOU ASSUME THE COST
+OF ALL NECESSARY SERVICING, REPAIR OR CORRECTION RELATED IN ANY WAY TO
+SUCH DEFECTS. NO SUPPORT IS OFFERED TO YOU OR ANY OTHER THIRD PARTY BY
+INFORMIX FOR THE PRODUCT AND YOU ARE NOT ENTITLED TO ANY INFORMIX
+TECHNICAL SUPPORT OR MAINTENANCE SERVICES. YOU HEREBY CONFIRM THAT
+THIS DISCLAIMER OF ALL WARRANTIES AND OTHER LIMITATIONS ARE REASONABLE
+UNDER ALL CIRCUMSTANCES.
+
+2. IN ADDITION TO THE DISCLAIMER OF WARRANTIES CONTAINED IN THIS
+AGREEMENT, YOU SHALL NOT, AND ACKNOWLEDGE AND AGREE THAT NEITHER YOU
+NOR YOUR EMPLOYEES, AGENTS, END USERS OR OTHER THIRD PARTIES ACTING ON
+YOUR BEHALF SHALL HAVE ANY RIGHT TO, MAKE ANY REPRESENTATION, WARRANTY
+OR PROMISE ON BEHALF OF INFORMIX.
+
+3. INFORMIX SHALL NOT BE LIABLE TO YOU OR ANY THIRD PARTY FOR ANY
+MODIFICATION TO THE PRODUCT MADE BY YOU, YOUR EMPLOYEES, YOUR AGENTS
+OR THIRD PARTIES.
+
+E. LIMITATION OF LIABILITY:
+
+IN NO EVENT SHALL INFORMIX BE LIABLE FOR ANY DAMAGES WHATSOEVER
+(INCLUDING, WITHOUT LIMITATION, ANY DIRECT, INDIRECT, GENERAL,
+SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES) ARISING OUT OF THE USE
+OF OR INABILITY TO USE THE PRODUCT OR IN ANY WAY RELATED TO THE USE OR
+ATTEMPTED USE OF ANY INFORMATION POSTED ON OR MADE AVAILABLE AT AN
+INFORMIX WEB SITE OR ANY OTHER WEB SITE TO WHICH A LINK MAY BE
+PROVIDED, INCLUDING BUT NOT LIMITED TO DAMAGES RESULTING FROM (A) LOSS
+OF DATA OR DATA USE OR DATA BEING RENDERED INACCURATE, OR (B) LOSSES
+SUSTAINED BY YOU OR THIRD PARTIES, OR (C) FAILURE OF THE PRODUCT TO
+OPERATE WITH ANY OTHER PROGRAMS OR PRODUCT, OR (D) LOSS OF REVENUES OR
+PROFITS, OR (E) WORK STOPPAGE, OR (F) COMPUTER FAILURE OR MALFUNCTION,
+EVEN IF INFORMIX HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES
+AND REGARDLESS OF THE LEGAL THEORY ON WHICH SUCH DAMAGES ARE BASED.
+
+F. INDEMNIFICATION: 
+
+You shall, at your expense, indemnify, defend, save and hold Informix
+harmless from any claim brought or filed by a third-party against
+Informix due to any modification to the Product, or failure by You,
+your employees, your agents or third parties to act in accordance with
+the terms of this Agreement.
+
+G. TERM / TERMINATION: 
+
+This Agreement shall become effective upon installation of the
+Product. The rights granted herein shall be perpetual unless this
+Agreement is terminated by Informix for a breach by You of the terms
+of this Agreement. Informix may immediately terminate this Agreement
+if You breach your obligations under this Agreement. Upon termination
+of this Agreement, all license rights shall cease and the Product
+shall be returned immediately to Informix.
+
+H. GENERAL: 
+
+This Agreement is governed by the laws of California and the United
+Nations Convention on Contracts for the International Sale of Goods
+will not apply to this Agreement. Informix may seek to specifically
+enforce or prevent a breach of any term of this Agreement in the
+appropriate courts of any state or country in which the Product is
+used or in which You reside or maintain an office. No action,
+regardless of form, arising out of the transactions under this
+Agreement may be brought more than one (1) year after the occurrence
+of the events which give rise to the cause of action. This Agreement
+is the sole and exclusive statement between You and Informix regarding
+the transactions contemplated herein and supersedes any prior
+understanding, whether written or oral. Nothing in this Agreement
+shall be deemed a waiver by either party of any and all available
+legal or equitable remedies. Any rights not expressly granted herein
+are reserved.

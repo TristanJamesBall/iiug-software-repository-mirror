@@ -1,0 +1,81 @@
+From: loudelon@ViaNet.on.ca (Louis DeLongchamp)
+Subject: English Source for Easter calculation
+Date: Thu, 14 Mar 1996 08:05:53 -0500
+
+Here is the 'english' version as requested.
+
+And I received the following comment which I did not verify:
+
+>BTW consider the year 2000 in this.
+>
+>-------------------------------------------------------------------
+>    /\ \ \                            |               Albert Dekker
+>   /  \ \ \              \            |               taurus@glo.be
+>  /____\ \ \____  ___  ___\_          |           AD@te6.siemens.be
+> /      \ \ \   \ \__\ \   \          |      Nijlen/Antwerp-Belgium
+>/        \ \ \___\ \___ \   \__       | www2.cyberkafee.be/~adekker
+>-------------------------------------------------------------------
+>
+
+ begin
+   ! This program calculates the Easter date. The algorithm
+   ! can be found in Kirkerud, page 64, problem 3.11.6;
+ 
+   integer year, a, b, c, d, e, x, y, t ;
+ 
+   outimage ;
+   outtext ("Program corrected by V. Godin and G. Bourque") ;
+   outtext ("We hope you appreciate our intense labor") ;
+   outimage ;
+   outimage ;
+ 
+   outtext ("Which year (Enter 0 to stop) ? ") ;
+   breakoutimage ;
+   year := inint ;
+ 
+   while year <> 0 do begin
+ 
+     a := rem (year, 19) ;
+     b := rem (year, 4) ;
+     c := rem (year, 7) ;
+ 
+     if      year < 1700 then error ("Year too small")
+     else if year < 1800 then begin x := 23 ; y := 3 end
+     else if year < 1900 then begin x := 23 ; y := 4 end
+     else if year < 2100 then begin x := 24 ; y := 5 end
+     else if year < 2200 then begin x := 24 ; y := 6 end
+     else if year < 2300 then begin x := 25 ; y := 0 end
+     else error ("Year too big") ;
+ 
+     d := rem (19 * a + x, 30) ;
+     e := rem (2 * b + 4 * c + 6 * d + y, 7) ;
+     t := d + e + 22 ;
+ 
+     outtext ("In ") ; outint (year, 0) ;
+     outtext (" Easter is on ") ;
+ 
+     if t <= 31 then begin                           ! we are in March ;
+       outint (t, 0) ; outtext (" March")
+     end
+     else begin                                      ! we are in April ;
+       t := t - 31 ;
+       if t = 26 then t := 19 ;                      ! first exception ;
+       if t = 25 and d = 28 and e = 6 and a > 10     ! second exception ;
+         then t := 18 ;
+       outint (t, 0) ; outtext (" April")
+     end ;
+     outimage ; outimage ;
+ 
+     outtext ("Which year ? ") ;
+     breakoutimage ;
+     year := inint
+ 
+   end of the while loop
+ 
+ end
+Louis DeLongchamp
+165 Tanguay Ave.
+Sudbury, Ontario P3C 5G4
+(705)675-5895
+loudelon@vianet.on.ca
+

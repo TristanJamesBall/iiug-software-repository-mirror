@@ -1,0 +1,29 @@
+database formonly
+screen
+{
+   [f008][f009 ]      [f008][f009 ]      [f008][f009 ]      [f008][f009 ]
+   [f002][f005 ]      [f002][f005 ]      [f002][f005 ]      [f002][f005 ]
+ 
+   [f001  ]           [f001  ]           [f001  ]           [f001  ]
+    [f000     ]        [f000     ]        [f000     ]        [f000     ]  [a]
+
+}
+attributes
+a = formonly.dummy type char, noentry;
+f000 = formonly.player_name type char, noentry;
+f001 = formonly.curr_funds type money, noentry;
+
+f002 = formonly.curr_bet type money,
+  include = (0 to 100), comments =
+  "Enter the amount to bet for this player (0 to 100, ENTER = 1)";
+f005 = formonly.p_stat type char, noentry;
+
+f008 = formonly.supp_bet type money, noentry;
+f009 = formonly.s_stat type char, noentry;
+instructions
+delimiters "  "
+screen record sa_player[4] (curr_funds, player_name)
+screen record sa_bet[4] (curr_bet)
+screen record sa_pstat[4] (p_stat)
+screen record sa_sbet[4] (supp_bet)
+screen record sa_sstat[4] (s_stat)

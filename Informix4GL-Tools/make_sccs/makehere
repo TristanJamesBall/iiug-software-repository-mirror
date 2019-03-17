@@ -1,0 +1,27 @@
+#!/bin/sh
+#
+#   makehere   See if a Makefile exists
+#
+#
+#   Usage:  if makehere
+#           then
+#               ... process with make command
+#           else
+#               ... process without make command
+#           fi
+#
+#
+#   SCCS ID:  @(#) makehere 1.3 11/19/01 09:32:23
+#             @(#) (c) Copyright 2001.  All rights reserved.
+#
+
+
+for NAME in Makefile makefile
+do
+    if [ -f $NAME -o -f SCCS/s.$NAME ]
+    then
+        exit 0
+    fi
+done
+
+exit 1

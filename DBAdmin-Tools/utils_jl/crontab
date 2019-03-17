@@ -1,0 +1,10 @@
+#       @(#)$Id: crontab,v 1.1 1991/08/20 12:06:23 johnl Exp $
+#       CRONTAB for Informix
+###################################################################
+# Restart system, saving logs (Sundays, 12:03)
+3       12      *       *       0       /usr/informix/bin/ixweekly
+# Compress TBSTAT statistics for yesterday (Daily, 00:37)
+37      0       *       *       *       /usr/informix/bin/ixdaily
+# Record TBSTAT statistics (Weekdays, hourly; Weekends, 6-hourly)
+1       *       *       *       1-5     /usr/informix/bin/ixhourly
+1   0,6,12,18   *       *       0,6     /usr/informix/bin/ixhourly

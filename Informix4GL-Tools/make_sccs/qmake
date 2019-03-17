@@ -1,0 +1,31 @@
+#!/bin/sh
+#
+#   qmake   Quiet make
+#
+#
+#   SCCS ID: @(#) qmake 1.2 11/13/01 10:51:23
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+#if [ $# -le 0 ]
+#then
+#    echo "usage:  qmake make_args"
+#    exit 1
+#fi
+
+
+PROC=$$
+OUT_FILE="Qmake.$PROC"
+
+
+echo "make $* > $OUT_FILE"
+
+echo make $* > $OUT_FILE
+date >>  $OUT_FILE
+echo >>  $OUT_FILE
+
+
+nohup /usr/bin/time make $* >> $OUT_FILE 2>&1 &
+
+echo $!

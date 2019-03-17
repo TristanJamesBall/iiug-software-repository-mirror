@@ -1,0 +1,36 @@
+database formonly
+screen
+{
+      [fn					      ]	
+      [fsnm					      ]
+DB[fb			] table[ft		      ]
+DB name                     name in the report            length 
+----------------------------------------------------------------
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+[f0                        |f1			         |f2   ]
+		               sum of length(width=72)[fs      ]
+}
+
+attributes
+ fn = formonly.nadp type char;
+ fsnm = formonly.sname type char, reverse;
+ fb = formonly.db type char, REQUIRED; 
+ ft = formonly.tbl type char, REQUIRED; 
+ f0 = formonly.dime type char, REQUIRED;
+ f1 = formonly.sime type char, REQUIRED;
+ f2 = formonly.len type smallint;
+ fs = formonly.suma type smallint;
+
+instructions
+ delimiters " "
+ screen record sa_scon[11] (dime,sime, len)
+ screen record sa_snm[1] (sname)

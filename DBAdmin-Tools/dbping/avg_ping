@@ -1,0 +1,10 @@
+# dbping     : shell script that uses dbaccess to time database response
+# Written by : Obnoxio The Clown
+# Date       : 15 February 2000
+
+# note to myself: I really must comment this one day...
+
+cat $1 | sed 's/[a-z]/ /g' | awk 'BEGIN { min = 999 }
+{ num = $1*60+$2; s += num ; if (num > max) max = num ; if (num < min) min = num }
+END { print "Response time (min/avg/max) (", min, "/", s/NR, "/", max, ") seconds" }'
+

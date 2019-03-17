@@ -1,0 +1,18 @@
+DATABASE formonly
+SCREEN
+{
+
+[f01            ][f02                                ] 
+[f01            ][f03                                ]  
+
+}
+
+ATTRIBUTES
+f01 = formonly.keyname;
+f02 = formonly.keyqbe1;
+f03 = formonly.keyqbe2;
+
+INSTRUCTIONS
+    DELIMITERS " "
+    SCREEN RECORD anyqbe[2](formonly.keyname)
+    SCREEN RECORD scrrr(formonly.keyqbe1 THRU formonly.keyqbe2)

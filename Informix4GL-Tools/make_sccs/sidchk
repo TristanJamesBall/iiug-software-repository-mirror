@@ -1,0 +1,81 @@
+#!/bin/sh
+#
+#   sidchk   Check for presence of a valid unexpanded SCCS ID
+#
+#
+#   Usage:  sidchk [files]
+#
+#
+#   This script will check for the presence of a valid unexpanded SCCS ID.
+#   To do this, the awk script looks for a line that contains the string
+#   consisting of the characters "%", "Z" and "%", followed by a string
+#   of the form "% capital-letter %".
+#
+#   Note that an awk "exit" statement in a non-END section causes the END
+#   section to be executed immediately.
+#
+#
+#   SCCS ID:  @(#) sidchk 1.4 11/13/01 10:51:27
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+USAGE='usage:  sidchk [files]'
+
+
+if [ $# -gt 0 ]
+then
+    ARGS="$*"
+else
+    ARGS="-"
+fi
+
+
+ERRORS=''
+
+for FILE in $ARGS
+do
+    if [ "$FILE" != "-" ]
+    then
+        if [ ! -f "$FILE" -o ! -r "$FILE" ]
+        then
+            echo "sidchk:  cannot read file '$FILE'" 1>&2
+            ERRORS='Y'
+        fi
+    fi
+
+    nawk '
+        BEGIN { exit_status = 1 }
+
+        /\%\Z\%/ {
+            if ( match( substr( $0, index( $0, "@(#)" ) + 3 ), "%[A-Z]%" ) )
+              {
+                exit_status = 0
+                exit             # go immediately to END processing
+              }
+            }
+
+        END { exit exit_status }
+
+        ' $FILE
+
+    if [ $? -ne 0 ]
+    then
+        if [ "$FILE" = "-" ]
+        then
+            echo "sidchk:  no unexpanded SCCS-ID in standard input" 1>&2
+        else
+            echo "sidchk:  no unexpanded SCCS-ID in '$FILE'" 1>&2
+        fi
+
+        ERRORS='Y'
+    fi
+done
+
+if [ -n "$ERRORS" ]
+then
+    exit 1
+else
+    exit 0
+fi

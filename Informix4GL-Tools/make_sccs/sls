@@ -1,0 +1,31 @@
+#!/bin/sh
+#
+#   sls   Perform an ls in the SCCS directory
+#
+#
+#   SCCS ID: @(#) sls 1.3 11/13/01 10:51:27
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'sls:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+if [ ! -d SCCS ]
+then
+    echo "sls:  no directory ./SCCS" 1>&2
+    exit 1
+fi
+
+cd SCCS
+
+ls $*

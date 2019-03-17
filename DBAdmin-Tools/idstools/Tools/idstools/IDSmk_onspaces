@@ -1,0 +1,310 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSmk_onspaces
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:55 $
+#     $Locker:  $
+#        $Log: IDSmk_onspaces,v $
+#        Revision 1.1  2000/06/24 16:42:55  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+#   USAGE: IDSmk_onspaces 1-or-2 [ > output-file ]
+#
+#          where
+#
+#          1 - order onspaces statements by disk
+#          2 - order onspaces statements by dbspace
+#
+#   NOTES: First set your $INFORMIXDIR, $INFORMIXSERVER, $ONCONFIG
+#          Then run this program.
+#
+################################################################################
+AWK=awk
+BUFF_SIZE=`onstat -b | grep "buffer size" | awk '
+BEGIN {
+      tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+
+	{ if ( tok_arr[i] == "buffer" )
+		{
+		buffer_size=tok_arr[i-1]
+      		{ printf ("%s", buffer_size ) }
+		}
+	}
+      }
+}
+}
+'`
+page_size=$BUFF_SIZE
+# echo $BUFF_SIZE
+
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+################################################################################
+
+gen_spaces()
+{
+${AWK} -F"|" ' BEGIN { run_flag='$RUN_FLAG' ; 
+		  page_size='$page_size' ;
+                  fname="" ; chknum="" ; dbsnum="" ; name="" ; chksize="" ; 
+                  offset="" ; nfree="" ; last_name="O";
+		  temp_flag=""; dbs_flag=""; mirror_flag="";
+     		  mirror_offset = ""; last_file=""; last_db="" ;
+                  }
+{
+
+ dbsnum=$1
+   name=$2
+ chknum=$3
+  fname=$4
+act_chk_size=$5
+
+{ if ( page_size == 2048 )
+   {
+   chksize=$5*2
+   offset=$6*2
+   }
+}
+
+{ if ( page_size == 4096 )
+     {
+     chksize=$5*4
+     offset=$6*2
+     }
+}
+
+# chksize=$5*page_size
+# act_chk_size=chksize/1024
+# act_chk_size=chksize*1.024
+# offset=($6*page_size)
+# offset=$6
+nfree=$7
+
+{ if ( $8 == 1 )
+     {
+     mirror_flag = "-m"
+     mirror_path = $11
+     #mirror_offset = ( $12*page_size )/1000
+     mirror_offset = $12
+     }
+}
+{ if ( $8 == 0 )
+     {
+     mirror_flag = ""
+     mirror_path = ""
+     mirror_offset = ""
+     }
+}
+
+{ if ( $9 == 1 )
+     {
+     dbs_flag = "-g"
+     }
+}
+{ if ( $9 == 0 )
+     {
+
+	{ if ( last_db == $2 )
+		{
+		dbs_flag = "-a" ;
+		}
+	  else
+		{
+     		dbs_flag = "-d"
+		}
+	}
+     }
+}
+
+{ if ( $10 == 1 )
+     {
+     temp_flag = "-t"
+     }
+}
+{ if ( $10 == 0 )
+     {
+     temp_flag = ""
+     }
+}
+
+################################################################################
+
+{ if ( run_flag == 1 )
+     {
+	{ if ( $4 != last_file )
+     	     {
+     	     { printf("#\n") }
+     	     }
+	}
+     }
+}
+
+{ if ( run_flag == 2 )
+     {
+	{ if ( $2 != last_db )
+     	     {
+     	     { printf("#\n") }
+     	     }
+	}
+     }
+}
+
+{ printf("onspaces -c %s %s %-10s -p %-30s -o %s -s %d %s %s %s\n", temp_flag, \
+dbs_flag, name, fname, offset, chksize, mirror_flag, mirror_path, mirror_offset ) } 
+
+last_file=$4
+last_db=$2
+} 
+' $FILE_NAME
+}
+
+################################################################################
+get_sp_data_1()
+{
+
+dbaccess sysmaster 2>/dev/null <<-+
+unload to $FILE_NAME
+select unique
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chknum, 
+       syschktab.fname, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree ,
+       sysdbspaces.is_mirrored ,
+       sysdbspaces.is_blobspace ,
+       sysdbspaces.is_temp ,
+       syschunks.mfname,
+       syschunks.moffset
+  from syschktab, sysdbspaces, syschunks
+ where sysdbspaces.dbsnum = syschktab.dbsnum
+   and syschunks.dbsnum = syschktab.dbsnum
+   and sysdbspaces.name not matches "rootdbs*"
+   order by syschktab.dbsnum, syschktab.chknum, syschktab.fname , syschktab.offset
++
+
+}
+
+################################################################################
+
+get_sp_data_2()
+{
+dbaccess sysmaster 2>/dev/null <<-+
+unload to $FILE_NAME
+select unique
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chknum, 
+       syschktab.fname, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree ,
+       sysdbspaces.is_mirrored ,
+       sysdbspaces.is_blobspace ,
+       sysdbspaces.is_temp ,
+       syschunks.mfname,
+       syschunks.moffset
+  from syschktab, sysdbspaces, syschunks
+ where sysdbspaces.dbsnum = syschktab.dbsnum
+   and syschunks.dbsnum = syschktab.dbsnum
+   and sysdbspaces.name not matches "rootdbs*"
+   order by syschktab.dbsnum, syschktab.chknum, syschktab.fname , syschktab.offset
++
+
+}
+
+################################################################################
+disp_usage()
+{
+echo "
+    USAGE: IDSmk_onspaces 1-or-2 [ > output-file ]
+ 
+           where
+ 
+           1 - order onspaces statements by disk
+           2 - order onspaces statements by dbspace
+"
+ 
+}
+
+################################################################################
+
+disp_header()
+{
+echo "#!/bin/sh "
+echo "################################################################################"
+echo "# `uname -a` "
+echo "# Make Data Base Spaces        `date` "
+echo "# ONCONFIG: $INFORMIXDIR/etc/$ONCONFIG"
+echo "# BUFFSIZE: $BUFF_SIZE "
+echo "################################################################################"
+}
+
+################################################################################
+
+AWK=awk
+FILE_NAME=/tmp/IDSmk_onspaces.dat
+RUN_FLAG=$1
+
+case $RUN_FLAG in
+1)
+get_sp_data_1
+disp_header
+gen_spaces
+rm -f $FILE_NAME
+;;
+
+2)
+get_sp_data_2
+disp_header
+gen_spaces
+rm -f $FILE_NAME
+;;
+*)
+disp_usage
+;;
+esac
+

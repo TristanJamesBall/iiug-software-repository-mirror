@@ -1,0 +1,106 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Spaces Information</h3></font>
+<p> The <font color="0000CC"> Spaces</font> page displays
+information about  all storage spaces used by the database
+server that you are monitoring, including information about
+how they are related to chunks. 
+ </p>
+
+<p><b> The Space Summary Page</b><BR>
+
+Space information includes:
+<ul>
+<li style="margin-bottom:4"> Whether the space is mirrored </li>
+<li style="margin-bottom:4"> Whether the space is a TEMP dbspace </li>
+<li style="margin-bottom:4">  Whether the space is a smart-large-object 
+space or a blobspace</li>
+<li style="margin-bottom:4">  How many chunks the space contains </li>
+<li style="margin-bottom:4">  Who the space owner is</li>
+<li style="margin-bottom:4"> What the space status is </li>
+</ul>
+<p><b>Backing Up or Restoring Spaces</b><BR>
+In the <font color="0000CC"> Dbspaces </font> summary page, click <font color="0000CC"> Level 0 Backup</font> to create a level 0 backup of all listed spaces. To restore all spaces from the backup, click 
+<font color="0000CC"> Restore</font>.
+</p>
+
+<p><b>Adding Spaces</b></p>
+<ul>
+<li style="margin-bottom:4">  To use the <font color="0000CC"> onspaces</font> or
+<font color="0000CC">  onutil </font> utility to add a dbspace on any database server,
+click <font color="0000CC"> Add Dbspace</font> and
+enter the following information in the page that appears:
+<UL>
+<li> A name for the dbspace</li>
+<li> The path, size, and offset of the primary chunk</li>
+<li> Whether this dbspace is for temporary files</li>
+<li> Path and offset information for an optional
+mirror chunk.</li>
+</li>
+</ul>
+<li style="margin-bottom:4"> 
+To use the <font color="0000CC">  onspaces </font> utility to add a blobspace or smart-large-object space for IDS, IDS with the UD Option, and IDS2000 database servers,
+ click <font color="0000CC"> Add Blobspace</FONT> 
+or click  <font color="0000CC"> Add Sbspace</font>.
+
+In addition to the information that 
+you enter for a conventional dbspace, enter the following 
+ information:
+</li>
+<ul>
+<li>Page size: (Blobspace only) <BR>
+The number of database server pages in each blobspace page.</li>
+<li> Metadata partition size information:  (Smart-large-object spaces only) <BR>
+This information is optional. If you do not enter metadata size information, 
+the database server uses the default average-large-object size of 64 kilobytes.</li>
+</ul>
+<li style="margin-bottom:4"> After you create a new dbslice or a database space
+of any kind, you must use ON-Bar to back up the root dbspace, which
+contains critical database server information. 
+You should also back up the new space to provide a baseline
+backup, but you can use the space without backing it up.
+In EDS database servers, the next time you start ON-Bar it
+ automatically performs
+this backup. In other database servers, you must explicitly
+perform the backup.</li>
+
+</ul>
+
+<p><b>Setting ONDBSPDOWN</B><BR>
+For IDS with AD and XP Options and IEDS database servers, you can override the
+setting of the ONDBSPDOWN configuration parameter.
+Click <font color="0000CC"> Override 
+ONDPSPDOWN</font> in the following circumstances:</li>
+<ul>
+<li style="margin-bottom:4"> ONDBSPDOWN is set to WAIT in the ONCONFIG file</li>
+<li style="margin-bottom:4"> A disabling I/O error
+has occurred,  causing the database sever to block all updating threads.
+</li>
+<li style="margin-bottom:4"> You cannot or do not want to correct the problem that caused the
+disabling I/O error.</li>
+<li style="margin-bottom:4"> You want the database server to mark the disabled dbspace as down
+and continue processing.</li>
+</ul>
+
+<p><b> The Space Details Page</b><BR>
+If you click the underlined dbspace name in the <font color="0000CC"> Name
+</font> column of the <font color="0000CC"> Dbspaces</font> page, you
+can examine detailed information about the dbspace and click a button to
+perform each of the following tasks:</p>
+<ul>
+<li style="margin-bottom:4"> Add a chunk.<br>
+When you add a chunk you enter the path and size of the chunk, and its offset if 
+necessary. You can also add path and offset information for a mirror
+chunk.</li>
+<li style="margin-bottom:4"> Drop the dbspace.<BR>
+You can drop a dbspace only if it is empty.</li>
+<li style="margin-bottom:4"> Perform a level 0 backup or a restore of the dbspace.</li>
+<li style="margin-bottom:4"> Start or stop mirroring of the dbspace if it is a member of
+a mirrored pair.</li> 
+<li style="margin-bottom:4"> Change the default specifications of the space on an IDS
+with the UD Option or IDS 2000
+database server. 
+</ul>
+</TD></TR></TABLE>

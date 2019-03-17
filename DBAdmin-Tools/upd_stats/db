@@ -1,0 +1,32 @@
+#!/usr/bin/perl
+#
+# In a Fourgen program directory,
+# correctly set DBSRC to libraries in Makefile
+# then start the debugger on 4gi file
+# in current directory
+#
+
+use strict;
+use warnings;
+use Env qw($fg @DBSRC);
+
+my @fgi_file = <*.4gi>;
+die "No 4gi file in directory\n" unless @fgi_file > 0;
+die "Too many 4gi files in directory\n" if @fgi_file > 1;
+
+open(FH, "Makefile") or die "Can't open Makefile: $!";
+my @libs;
+while (<FH>) {
+  # From the "LIBFILES =" line to the first line that
+  # doesn't end in a backslash,
+  # collect library directory names
+  if (my $status = s/^\s*LIBFILES\s*=// .. !s/\\$//) {
+    push @libs, split;
+    last if $status =~ /E0/; # Last line, no backslash
+  }
+}
+close FH;
+s/\$\(fg\)/$fg/, s/a$/RDS/ for @libs;
+@DBSRC = @libs;
+exec "fgldb", @fgi_file;
+die "Couldn't exec fgldb.\n";

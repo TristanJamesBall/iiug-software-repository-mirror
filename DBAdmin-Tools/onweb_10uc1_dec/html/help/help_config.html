@@ -1,0 +1,100 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Configuration Information </h3></font>
+<p> The <font color="0000CC"> Configuration</font> pages display
+ information about the current database server
+ configuration parameters and the client/server connectivity
+ protocols that are in effect. Use these pages to examine
+these settings and to change them.
+ </p>
+
+<p> <A name=#DSS> <b>DSS</b></A>
+<BR>
+Displays the current value of the configuration
+parameters that are important in controlling execution
+of decision-support queries in the database server.
+<font color="0000CC"> ONWeb</font> uses the
+<font
+color="#0000CC">onmode</font> utility
+to change these configuration parameters.
+</p>
+<p>Parameter values that you change with the <font color="0000CC">onmode</font>
+command are in effect immediately but remain in effect only until you
+reinitialize shared memory by restarting the database server.
+ When shared memory is reinitialized the
+values are read from the ONCONFIG file.</p>
+<p>
+You might specify temporary values from the <font color="0000CC"> DSS </font> page  either to test new values or
+to set values for a period of the day when you perform specfic
+tasks that require different values.
+ </p>
+
+
+<p> <A name=#Effective> <b>Effective </b> </A><BR>
+Displays the current value of all configuration
+parameters, whether they are explicitly set in your ONCONFIG file or
+not. 
+ </p>
+<p> <A name=#infos> <b>.infos File Contents</b> </A><BR>
+Displays the contents of the <b>.infos.</b><i>dbservername</i> 
+file.
+The database server uses information from this file when
+it accesses utilities. 
+This file is in the <b>etc</b> subdirectory of the directory
+specified by the INFORMIXDIR environment variable.</P>
+<p> The database server
+creates and manages this file. You should never need to do anything to it.
+Nevertheless, if the  <b>.infos.</b><i>dbservername</i> file is accidentally deleted,
+ you must either re-create the file or re-initialize shared memory.</p>
+
+<p> <A name=#onconfig> <b>ONCONFIG</b> </A><BR>
+Displays the text of the ONCONFIG file for this database
+ server instance. 
+ </p>
+<ul>
+<li>To edit the file, scroll to the bottom of the screen and click
+<font color="0000CC">Edit</font>. The ONCONFIG file is opened in an edit
+window. After you have made changes, click <font color="0000CC">Save</font> to write changes to the disk. No changes
+are saved unless you click <font color="0000CC">Save</font>.</li>
+</ul>
+<p>Changes do not take effect until you restart the database server.</p>
+
+<p> <A name=#sqlhosts> <b>SQLHOSTS</b> </A><BR>
+Displays the text of the SQLHOSTS file for this database
+server instance. </p>
+<ul>
+<li>To edit the file, scroll to the bottom of the screen and click
+<font color="0000CC">Edit</font>. The SQLHOSTS file is opened in an edit
+window. After you have made changes, click <font color="0000CC">Save</font> to write changes to the disk. No changes
+are saved unless you click <font color="0000CC">Save</font>.</li>
+</ul>
+<p>Changes do not take effect until you restart the database server.</p>
+<p> <A name=#replication> <b>Replication</b> </A><BR>
+Uses the output of <font color="0000CC"> onstat -g dri</font> to display 
+the Data Replication information. 
+Available only for Informix Dynamic Server,  Informix
+Dynamic Server with the UD Option and IDS 2000. </p>
+<p>To change the data replication type or to specify a primary or secondary
+database server, click <font color="0000CC"> Change Data Replication Type</font> 
+and make changes in the screen that appears. You can change data replication
+type in the following database server modes:</p>
+<ul>
+<li style="margin-bottom:4"> In Quiescent mode you can turn data replication off
+or specify that the current database server is the primary server.</li>
+<li style="margin-bottom:4"> In Fast Recovery mode after a level-0 backup you
+can specify that the current database server is the secondary server.</li>
+</ul>
+</p>
+<p> <A name=#dlls> <b>Datablades</b> </A><BR>
+Uses the output of
+<font color="0000CC"> onstat -g dll</font> to list the
+shared-object libraries
+that contain user-defined routines. These
+libraries are used by IDS with the UD Option
+and IDS 2000 database servers only. 
+</p>
+
+</TD></TR></TABLE>
+

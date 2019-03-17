@@ -1,0 +1,462 @@
+
+
+        Varying Informix Database Permissions by Application Under Unix
+
+
+                                 Walt Hultgren
+
+                            Yerkes Research Center
+                               Emory University
+
+
+           ---------------------------------------------------------
+
+ABSTRACT:  It is often desirable for a Unix user to have different permissions
+within an Informix database under different circumstances.  One solution to
+this problem is to run each Informix application setuid to an alternate
+user-ID.  The alternate user-ID is granted permissions appropriate for the user
+in that application.  This approach provides each user with a unique set of
+permissions for each of several Informix applications, all of which may be run
+from a single login-ID.  Such a scheme may be implemented using standard Unix
+authentication routines, which allows it to be added to existing applications
+without requiring additional programming or database operations.
+
+           ---------------------------------------------------------
+
+
+
+    1.  Introduction
+
+Informix provides a mechanism for granting a Unix user access permissions
+within a database.  However, it is often desirable for a user to have different
+sets of permissions within the same database under different circumstances.
+
+A common example is a site where users update a database using an Informix-4GL
+(I4GL) application, but want to perform SQL queries against the same database
+using Informix-SQL (ISQL).  Users who are permitted to update tables under the
+control of I4GL programs should not have update permission in the less restric-
+tive ISQL environment.
+
+In some situations, user access can be controlled by creating different views
+of the database.  However, this scheme may be difficult to administer, and may
+reduce performance.  Assigning each user a separate login-ID for each applica-
+tion is another possible approach, but is cumbersome for end-users.
+
+One solution is to run each Informix application setuid to an alternate
+user-ID.  The alternate user-ID is granted permissions appropriate for the user
+in that application.  For this scheme to be most effective, each user must have
+individualized database permissions for each of the applications involved.
+
+Simply installing application programs with setuid permission will not suffice
+for several reasons.  Foremost is the fact that setuid permission changes only
+the effective user-ID when a file is executed.  Informix uses the login name
+derived from the real user-ID to assign permissions.
+
+Thus, a facility is required that determines an alternate login name based on
+the invoking login name and the application being run.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    2.  Terms and Definitions
+
+In this text, the term "login name" refers to the string of characters entered
+to log into the system.  The term "user-ID" means the integer used internally
+by Unix to identify the user.
+
+The "invoking" user-ID is the one under which a user is running when an appli-
+cation is invoked, usually from the shell.  The "application" user-ID is the
+alternate user-ID under which the application is ultimately run.
+
+All other terms are used in accordance with standard Unix definitions.
+
+
+
+    3.  Overview
+
+Informix allows one set of permissions in a database for each login name on the
+system.  When an application attempts to access an Informix database, the login
+name under which the process is running determines the permissions granted to
+the program.
+
+It is unreasonable to expect the DBA to grant new permissions each time a user
+wants to run a particular application against the database.  An alternate
+approach is to make the user appear to Informix to have a different login name
+during the application run.  The DBA may then grant the required permissions to
+the login name under which the application will be run.
+
+Since Informix grants user permissions based on the login name rather than the
+user-ID, the application login name must be entered in the passwd file.  When
+the user invokes the application, a small start-up program that is setuid to
+root may be run to set the real user-ID to the value that corresponds to the
+application login name, then pass control to the application.
+
+This technique allows a user to run one or more Informix applications from a
+single shell-level login while having individualized database permissions in
+each of those applications.  There are several benefits to this approach:
+
+  o  Different permission sets can be granted to a user for different applica-
+     tions run against the same or different databases from a single shell-
+     level login.
+
+  o  The start-up processing doesn't directly interact with the Informix appli-
+     cation itself and can be retrofit into existing systems fairly easily.
+
+  o  The executable that is setuid to root is a small C program for which
+     source code is maintained locally.  It isn't necessary to make any of the
+     application programs setuid.
+
+  o  Native Unix user validation routines are used.  This automatically extends
+     the facility across a networked environment such as NIS/YP.
+
+
+
+
+
+
+
+Varying Informix Permissions                                                  2
+
+
+
+
+
+
+
+
+    4.  The Start-Up Program
+
+The application start-up program must perform several functions.  It must set
+the required application user-ID, initialize the execution environment, and
+finally pass control to the application.
+
+Such a program will be described in this text and called "appstart" for discus-
+sion purposes.  A complete source listing of appstart will not be provided.
+However, the functional elements of the program will be discussed, and sample C
+code and file fragments will be presented that are designed to operate under a
+version of Unix based on BSD 4.x.
+
+A separate copy of appstart is tailored and compiled for each application.  The
+resulting executable is then installed setuid to root.  It is situated so that
+when a user invokes the application, it is appstart that is first run.
+
+When appstart is run, it obtains the invoking user's login name based on the
+real user-ID.  From this, the program generates the login name under which to
+run the application for that user.  This is done by adding a prefix string to
+the invoking login name.  The prefix is different for each application on the
+system.
+
+The program next retrieves the passwd entry for the generated application login
+name.  The real and effective group and user ID's are set to those found in the
+passwd entry for the application login name.
+
+The C code fragment shown in Figure 1 will perform these steps.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Varying Informix Permissions                                                  3
+
+
+
+
+
+
+
+
+
+    struct passwd *pwentry;  /* pointer to a passwd entry */
+    char app_login[9];       /* application login name - 8 chars + NULL */
+
+
+    /*   Get passwd entry for invoking user-ID   */
+
+    if ( ! ( pwentry = getpwuid ( getuid() ) ) )  exit(1);
+
+
+    /*   Construct application login name from invoking login name   */
+
+    strcpy ( app_login, "a_" );
+    strncat ( app_login, pwentry->pw_name, 6 );
+    app_login[8] = ' ';  /* just in case */
+
+
+    /*   Get passwd entry for application login name   *
+
+    if ( ! ( pwentry = getpwnam ( app_login ) ) )  exit(1);
+
+
+    /*   Insure password entry for application login name is "*"   */
+
+    if ( strcmp ( pwentry->pw_passwd, "*" ) )  exit(1);
+
+
+    /*   Set real and effective group-ID's required to run application   */
+
+    if ( setregid ( pwentry->pw_gid, pwentry->pw_gid ) )  exit(1);
+
+
+    /*   Set real and effective user-ID's required to run application   */
+
+    if ( setreuid ( pwentry->pw_uid, pwentry->pw_uid ) )  exit(1);
+
+
+Figure 1:  A code fragment that will perform setuid processing in appstart.
+
+
+
+After the call to setreuid(2), appstart is no longer running as root.  It
+should then initialize the environment required by the application.  Noncriti-
+cal environment variables may be set and exported at the shell level prior to
+running appstart.  These settings will carry across the setuid processing.
+
+Important variables such as PATH and SHELL should be set within appstart to
+guarantee that they have appropriate values for the application.  This is usu-
+ally done with a system library function such as putenv(3) or setenv(3).  The
+name of this routine and the arguments it requires are platform-dependent.
+
+The final task of appstart is to pass control to the application by executing
+the specified application program using one of the library function interfaces
+to the execve(2) system call such as execl(3) or execv(3).
+
+
+
+Varying Informix Permissions                                                  4
+
+
+
+
+
+
+
+
+    5.  passwd File Entries
+
+In addition to the usual passwd entries that grant system access to the various
+users, an entry must be created for each application login name.  These entries
+have the same form as a normal passwd entry, but several of the fields contain
+special values.
+
+In an application passwd entry, the login name should be generated by con-
+catenating the prefix string for the application and the invoking login name.
+The resulting string should be truncated to 8 characters.  This login name must
+be unique like any other on the system.
+
+The password field should be set to prevent direct login's to the application
+login name.  This is usually done by placing a string such as "*" or "no login"
+in the password field.
+
+The user-ID and group-ID should be set to the values to be used during the
+application run.  In most circumstances, the application user-ID should be
+unique like any other user-ID.  It is best to create a separate Unix group for
+the application to further control access.
+
+The GCOS field of the application passwd entry is not used by appstart, and may
+be set according to local procedures.
+
+Strictly speaking, the home directory field is also unused by appstart.  How-
+ever, since the application user-ID is a valid Unix ID, other utilities may
+expect it to have a home directory.  Some provision must be made for forwarding
+e-mail to the invoking user that is inadvertently addressed to the application
+login name.  This may involve placing a ".forward" file in a home directory
+created for the application login name if the system mailer operates in that
+manner.
+
+The seventh passwd field should contain the name of the application program to
+be started by appstart.  Typically, appstart will have the application bin
+directory pathname hard-coded into the executable for increased security.  The
+full pathname for the application program is built at run-time by combining the
+program name in the passwd entry with the hard-coded directory.
+
+Figure 2 shows sample passwd entries for a user's invoking and application
+login names.
+
+    walt:xxxxxxxxxx:201:101:Walt Hultgren:/users/walt:/bin/ksh
+    a_walt:*:202:201:Walt Hultgren:/apphome/a_walt:appmenu.4ge
+
+
+Figure 2:  Sample passwd entries for a user's invoking and application login
+           names.
+
+
+
+
+
+
+
+
+
+
+Varying Informix Permissions                                                  5
+
+
+
+
+
+
+
+
+    6.  Authorizing Application Users
+
+To grant a user access to an application, the system administrator must create
+the passwd entry for the user's application login name, and set up any required
+Unix directories.  The DBA must then grant the appropriate database permissions
+to the application login name.
+
+If the application allows users to capture reports to disk or otherwise create
+files, a potential conflict arises from the fact that such files must be viewed
+under the invoking user-ID and group-ID, which are different from the applica-
+tion ID's that created them.  Since such files may contain confidential infor-
+mation, simply giving them global read/write permission is unwise.
+
+To solve this problem, such files should be placed in a separate directory
+created specifically to hold output from the application for the user.  This
+directory must be in a parent directory that is searchable by the application.
+
+The holding directory is created so that it is owned by the invoking login
+name, and assigned to the application group-ID.  Permissions on the directory
+should be 730.  Note that this operation must be performed as root, since no
+shell-level users are allowed in the Unix group used by the application.
+
+The application should force all output files into the special holding direc-
+tory.  The permissions on such files should be 604.  This will allow the invok-
+ing user to read and remove the files from the shell level.
+
+
+
+    7.  Limitations and Other Considerations
+
+This method of controlling access to an Informix database is intended to be
+used with a relatively closed application system.  That is, the program that
+appstart runs should be the top-level menu program for the application.  That
+program may run other programs, but the user should always be "locked into" the
+application.
+
+The application may be comprised of a combination of user-compiled programs,
+shell scripts and standard Unix utilities.  However, the application's design
+should take into account the fact that it will be running setuid.
+
+Allowing escape to the shell from within the application is strongly
+discouraged.  If a utility is used that allows "banging-out" to the shell, that
+feature should be disabled by setting the value of the SHELL environment vari-
+able appropriately when that utility is invoked.
+
+The consideration that this technique involves running a collection of programs
+setuid should not be minimized.  Every effort must be made to insure that the
+application programs and utilities behave correctly in a setuid environment.
+
+Other aspects of this technique may limit the environments in which it may be
+successfully used.
+
+  o  Each application user-ID must be in the passwd file (or NIS/YP).  This
+     could be a problem for sites approaching the upper limit on the number of
+
+
+
+Varying Informix Permissions                                                  6
+
+
+
+
+
+
+
+
+     users.
+
+  o  Some of the set-up processing done to authorize each user for an applica-
+     tion must be done as root.  This includes changing the passwd file and
+     possibly creating some directories.
+
+  o  There may be additional design considerations for the application that
+     arise from the fact that it is running setuid from the shell.  Some areas
+     to consider are printer and process control, environment variables, and
+     utilities that allow escape to the shell.
+
+  o  The name of the application program is kept in the shell field of the
+     passwd record for the application user-ID, which means everyone can see
+     it.  This might be a problem in some situations.
+
+The technique of running setuid is not appropriate for every application, and
+it is certainly not advisable for inexperienced system support personnel.  How-
+ever, in a controlled environment it can be used effectively to allow multiple
+users to have individualized permissions in multiple applications run against a
+single Informix database.
+
+
+
+    Acknowledgments
+
+Harry Bochner, John R. Carter, Sr., Tony Heskett and Jonathan Leffler provided
+critical commentary on the implementation of this technique and the code and
+file fragments used to demonstrate it.  Acknowledgment is made of support from
+the Yerkes Research Center of Emory University, NIH Grant Number RR-00165.
+
+
+
+
+            Copyright 1992 by Walt Hultgren - All Rights Reserved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Varying Informix Permissions                                                  7
+
+

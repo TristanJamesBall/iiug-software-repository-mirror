@@ -1,0 +1,51 @@
+database formonly
+screen
+{
+                               Index Analysis
+
+ Table                      Rows              Size           Pages 
+[f000              ]       [f001       ]     [f002   ]      [f003       ]
+
+ Colname            Description          Hit    Type     Unique Possible
+                                         Src       Clust  Vals   Joins
+[f010              |f014                |f011   |a] [b]  [f015  |f016   ]
+[f010              |f014                |f011   |a] [b]  [f015  |f016   ]
+[f010              |f014                |f011   |a] [b]  [f015  |f016   ]
+[f010              |f014                |f011   |a] [b]  [f015  |f016   ]
+[f010              |f014                |f011   |a] [b]  [f015  |f016   ]
+
+idxname             T C Columns   
+[f020              |c|d|f021                                                 ]
+[f020              |c|d|f021                                                 ]
+[f020              |c|d|f021                                                 ]
+[f020              |c|d|f021                                                 ]
+}
+attributes
+f000 = formonly.s_tabname type char, reverse;
+f001 = formonly.s_nrows type integer, format = "###,###,###", reverse;
+f002 = formonly.s_rowsize type smallint, format = "###,###", reverse;
+f003 = formonly.s_page type integer, format = "###,###,###", reverse;
+
+f010 = formonly.colname type char, reverse;
+f014 = formonly.desc type char, reverse;
+f011 = formonly.occ_cnt type smallint, format = "###,###", reverse;
+a    = formonly.idxtype type char, reverse;
+b    = formonly.clustered type char, reverse;
+f015 = formonly.uniq_cnt type decimal, format = "###.##", reverse;
+f016 = formonly.joins type smallint, format = "###,###", reverse;
+
+f020 = formonly.idxname type char, reverse;
+c    = formonly.x_idxtype type char, reverse;
+d    = formonly.x_clustered type char, reverse;
+f021 = formonly.columns type char, reverse;
+
+end
+instructions
+DELIMITERS "  "
+SCREEN RECORD s_coldata[5](formonly.colname, formonly.desc, formonly.occ_cnt,
+			   formonly.idxtype, formonly.clustered,
+			   formonly.uniq_cnt, formonly.joins)
+
+SCREEN RECORD s_idxdata[4](formonly.idxname, formonly.x_idxtype, 
+                           formonly.x_clustered, formonly.columns)
+

@@ -1,0 +1,84 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3> <font color="#0000CC">
+About Logs</font> </h3>
+
+<p>The <font color="0000CC"> Logs</font> page lets you
+ examine information about the logical and 
+physical logs on the database server and 
+manipulate the log files.
+</P>
+
+<p> <A name=#logical> <b>Logical Logs </b> </A>
+<BR>Uses the output of  the
+ <font color="#0000CC">onstat -l</font> command to display 
+information about each logical log,
+including the buffer identifier, buffer size,
+ pages, records, and other information 
+summarized for the entire logical log system.
+</p>
+<p>
+This page displays the status of each logical log file, whether it has been
+backed up, and a bar graph that shows how much of the log is filled.
+To open the logical log detail page and choose to drop 
+the log file, click the underlined log file number in the <font color="0000CC"> Number</font> 
+column in the grid.</p>
+<p> Click one of the buttons in the logical log summary page to 
+choose one of the following actions:</p>
+<ul>
+<li style="margin-bottom:5">Add a log file.<br>
+This button opens a page that executes the <font color="0000CC">  onutil create log</font> command.
+ Specify the dbspace where the new log file
+ should be written and the size of the log file. Then click <font color="#0000CC">
+Add Log File </font> to create the new log file.<br>
+
+<p>Before you
+can use a new logical-log file ON-Bar must back up the root 
+dbspace, which
+contains critical database server information.
+If the logical-log file is not in the root dbspace, you must also
+ back up the dbspace that contains the new logical-log file.
+In EDS database servers, the next time  ON-Bar starts it
+ automatically performs
+this backup. In other servers, you
+must explicitly perform the backup.</p> </li>
+<li style="margin-bottom:5">Switch log files.<br>
+This button executes the <font color="#0000CC">onmode -l</font> command.<br>
+When you click <font color="#0000CC">Switch Log Files</font>, 
+the command output page appears to show 
+success or failure of the command.</li>
+<li style="margin-bottom:5">Force a checkpoint.<br>
+This button executes the  <font color="#0000CC">onmode -c</font> command.<br>
+You can force a checkpoint in the current log file. When you 
+click <font color="#0000CC">Force Checkpoint</font>, the command 
+output page appears to show 
+success or failure of the command. </li>
+<li style="margin-bottom:5">Back up logs.<br>
+This button executes the <font color="#0000CC">onbar -b -l</font> command to back up the
+current logical log.</li>
+<li style="margin-bottom:5">Restore logs.<br>
+This button executes the <font color="#0000CC">onbar -r -l</font> command to restore
+a logical log from the backup.</li>
+</ul>
+
+<p> <A name=#physical> <b>Physical Logs </A></b>
+<BR>
+Uses the output of the  <font color="#0000CC">onstat -l</font> command to 
+display the following information about the physical log.
+</p>
+<p>For IDS, IDS 2000, and IDS with the UD Option database severs you can move 
+the physical log to a different dbspace
+ with the the <font color="0000CC"> onparams </font> utility. Click <font color="#0000CC">Move Physical Log</font>. 
+In the page that appears, enter the parameter information required by the <font color="#0000CC">onparams -p -d -s</font> command.  Then click <font color="#0000CC">Move Physical Log </font> to execute the command.</p>
+
+<p>For IDS with AD and XP Options and EDS database servers, to  move
+the physical log you 
+create a dbslice to contain the physical logs and edit the ONCONFIG file to 
+change the  PHYSSLICE parameter setting to
+the  dbslice that you  created. The physical log is moved when you
+restart  the database server. </p>
+ 
+</TD></TR></TABLE>
+

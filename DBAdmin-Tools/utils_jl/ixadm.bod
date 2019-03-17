@@ -1,0 +1,75 @@
+#   @(#)$Id: ixadm.bod,v 1.4 1997/05/12 11:42:31 johnl Exp $
+#   @(#)IXADM -- JLSS Informix Adminstration Tools
+#   @(#)JLSS Informix Administration Tools Version 2 (1997-05-12)
+#   @(#)Definitive list of files -- Binary-Only Distribution
+#
+#   -- The Distributed file column contains the name of a file in
+#      the distribution directory.
+#   -- The Compiled file column contains the name of the file in the
+#      working directory.
+#
+#   -- Note that it is possible to rename files using this mechanism.
+#
+#   -- Note that it is possible to include variable definitions as in a
+#      shell script.  If necessary, these can include defaults such as
+#      ${JH:-/u/j/h} but not termination constructs such as: ${XYZ:?}
+#      Note that spaces are not allowed in definitions.
+#
+#   -- Comment lines start with a hash (#)
+#   -- Blank lines are ignored
+#   -- Tabs are non-preferred characters
+##################################################################
+
+##################################################################
+# Distributed file          Compiled file                        #
+##################################################################
+
+# Programs
+bin/cpinfxdir               cpinfxdir
+bin/fl                      fl
+bin/ixcheck                 ixcheck
+bin/ixchkperm               ixchkperm
+bin/ixclean                 ixclean
+bin/ixcomp                  ixcomp
+bin/ixconfig                ixconfig
+bin/ixcreate                ixcreate
+bin/ixcrontab               ixcrontab
+bin/ixdaily                 ixdaily
+bin/ixhourly                ixhourly
+bin/ixmail                  ixmail
+bin/ixmsgpath               ixmsgpath
+bin/ixremove                ixremove
+bin/ixrestart               ixrestart
+bin/ixrstmsg                ixrstmsg
+bin/ixsetperm               ixsetperm
+bin/ixstats                 ixstats
+bin/ixwarn                  ixwarn
+bin/ixweekly                ixweekly
+bin/ixzero                  ixzero
+bin/mkinfxdir               mkinfxdir
+bin/mkixcpio                mkixcpio
+bin/unixwarn                unixwarn
+
+etc/crontab                 crontab
+etc/ius.rc                  ius.rc
+etc/ixcheck-cD              ixcheck-cD
+etc/ixcheck-cI              ixcheck-cI
+etc/ixcheck-cc              ixcheck-cc
+etc/ixcheck-ce              ixcheck-ce
+etc/ixcheck-cr              ixcheck-cr
+etc/ods.rc                  ods.rc
+
+# Documentation
+man/man1/cpinfxdir.1        cpinfxdir.1
+man/man1/informix.1         informix.1
+man/man1/ixcreate.1         ixcreate.1
+man/man1/ixremove.1         ixremove.1
+man/man1/mkinfxdir.1        mkinfxdir.1
+man/man1/mkixcpio.1         mkixcpio.1
+
+# Distribution tools
+etc/instfile                instfile
+jlss                        jlss
+etc/mkpath                  mkpath
+etc/ixadm.lst               ixadm.lst
+etc/ixadm.ins               ixadm.ins

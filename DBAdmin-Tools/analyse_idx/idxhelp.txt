@@ -1,0 +1,236 @@
+.100
+
+About
+
+   analyse_idx is a program designed to give you information about your
+   indices.  
+
+Keys:
+
+	Help is CTRL-W
+	Next page is CTRL-N
+	Previous page is CTRL-P
+	Accept key is RETURN or CTRL-M
+
+
+
+
+
+
+                                                 [ Page 1 of 6 ]
+
+Displayed Data:
+
+   The Main form is split into three sections.  The first of these is a
+   'Table' section.  You must first select a table using the 'Table' option
+   for data to be displayed.  At this point the following information is
+   displayed:
+
+	Table:	The table name.
+
+	Rows:	The number of rows in the table based on the contents
+		of systables.  This value is updated whenever an update
+		statistics command is issued.  This program DOES NOT DO
+		THAT.  If you want current data then do it yourself.
+
+	Size:	This if the rowsize value from systables.  It does not
+		include the size of the indices.
+
+	Pages:	This is calculated by rows * (rowsize / pagesize).  Page
+		size is machine dependent.  You may change it at will
+		in the analyse source code (FUNCTION hskpng()).
+
+
+   Why do you care?  If the table is small enough there is little point
+   to having ANY indices on the table.  If the table is very large then
+   the program will limit the amount of reading it does against that table.
+   This threshold value can be adjusted in the Options sub-menu.
+
+
+   Column section
+
+   The data displayed herein is the contents of the index analysis table
+   (use Source or Catalogues for loading this table).  It is sorted with
+   the most frequently used column in joining at the top, followed by
+   the 'uniqueness' value for each field.  This is determined from reading 
+   your source files.  Uniquesness is determined by SELECT UNIQUE COLUMN
+   INTO TEMP and then using SQLCA.SQLERRD[3] as the value / nrows from
+   systables.  The following data is displayed.
+
+                                                 [ Page 3 of 6 ]
+
+	Colname:  The column name.
+
+	Description: The datatype of this column.  Integer keys are best.
+
+	Hit Src:  The number of references to this field in WHERE clauses
+                  found in your source.  A high number indicates that this
+		  field is used a lot in joins and would make a better index
+		  than, say, a field which is NOT used.  This value is not
+		  precisely accurate (See Source Help for it calculation).
+
+	Type:	  If this column is indexed then its index type will display
+		  here (D=Duplicate, U=Unique).  Note that since only the
+		  first part of a composite index is counted herein - you
+		  may wind up with some things that don't look right.  For
+		  further information on an index look in the index section.
+
+	Clust:	  This will be a 'C' if the index is clustered - or in other
+		  words if the data is in the table in the order of this index.
+                                                 [ Page 4 of 6 ]
+
+	Unique Vals: This is a percentage of the number of unique values in
+		  this column in this table over the number of rows (nrows).
+		  Since nrows may be out of date - it is possible to have a
+		  number higher than 100.  The point of this field is that
+		  low numbers of unique values make a poor index.  It is
+		  possible to have a 'U' under index type with less than 100
+		  in this column - this is because the index noted may be a
+		  composite.
+
+	Possible Joins: This is the number of other columns in this database
+		  that have the same name and length.  A high value here 
+		  indicates that this may be a common joining field.  
+
+   Look for your most important indices to show up at the top of this list.
+
+
+                                                 [ Page 5 of 6 ]
+
+   Index Section
+
+   The data displayed here is pretty much for reference only:
+
+   	Idxname:  The name of the index.
+
+	T:        Index type (Duplicate or Unique)
+
+	C:        Clustered
+
+	Columns:  The first, however many will fit, columns that make up this
+		  index.
+
+
+
+
+
+
+                                                 [ Page 6 of 6 ]
+.101 
+
+Source Scan
+
+   This option will scan all source files from a given point in your
+   directory tree (it will ask) searching for index use within your code.
+   It does this by doing a 'find' followed by a grep on each 'found' file
+   for the key words WHERE, AND and OR.  It is by no means exhaustive, but
+   the source references found should be indicative of index use.
+
+   You are given an opportunity to edit the list of files before the grep
+   process is started - this allows you to remove garbage files that are
+   in your source tree but are not used and to weight certain programs.
+
+   If a program is frequently run you may weight it twice as much as
+   other programs by duplicating its entry in the file list.
+
+
+                                                 [ Page 1 of 2 ]
+
+
+   This data will be counted and loaded into the analysis table (created
+   as needed).  It may take some time depending on the size of your source
+   tree and the speed of your machine - so be careful with its use.  It
+   takes about 15 min on our machine.
+
+   NOTE: Much of the time in source code the name of the table is left out
+   of the WHERE clause.  This is handled by pro-rating these references and
+   assigning their occurence to valid table/column pairs.  This method is
+   not very accurate - but should be indicative.  I would suggest ignoring
+   values under 5.
+
+
+
+
+
+
+
+                                                 [ Page 2 of 2 ]
+.102
+
+Load System Catalogues
+
+   This option will load the analysis table with a list of columns and
+   tables within your schema.  It should be run after the Source Scan to
+   fill in any gaps.  
+
+   NOTE:  Source Scan will remove all system catalog data from the analysis
+          table when it is run.  Therefore you should generally run this
+          option next.  It is not automatic because you may not wish to
+          see any indices but those mentioned in the source code.  It is
+          included in case you do not have access to the source code.
+
+.103
+
+Check Specific Table
+
+   This option will display the current analysis data for all columns
+   within a table.
+
+.105
+
+Options
+
+   This sub-menu allows you to update operating parameters.
+
+.106
+
+Report
+
+   This option will report all data collected to date to whatever your
+   default printer is.  Under unix this is reflected either in 'lpstat -d'
+   or in your environment variable LPDEST.  You are allowed to specify a 
+   tablename (standard wildcards accepted).  
+
+.107
+
+Clean up
+
+   This option will remove the analysis file from your database.  This is 
+   optional because retrieving that data in the first place is time
+   consuming and you may not wish to repeat it.
+
+.108
+
+Exit Program
+
+   This option will exit the program.
+
+.109
+
+Scroll
+
+   This option moves your cursor into the Column or Index array so you
+   can scroll through the data.  CTRL-N is Next Page, CTRL-P is Previous.
+
+.111
+
+Exit Menu
+
+   This option will return you to the previous menu.
+
+.120
+
+Specify size
+
+   One of the values retrieved for each column is a number of unique values
+   in that column expressed as a percentage.  For large tables this value
+   make take a while to retrieve.  This feature allows you to set a threshold
+   for table sizes above which this program will not attempt to retrieve this
+   value.
+
+.121
+
+Specify database
+   
+   Change the database which is currently selected for analysis.  This
+   option will recreate the analysis table in the new database as necessary.

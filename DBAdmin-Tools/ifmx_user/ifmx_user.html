@@ -1,0 +1,276 @@
+<HTML>
+<HEAD>
+<TITLE>ifmx_user - Count the number of B<concurrent> INFORMIX database-users</TITLE>
+<LINK REV="made" HREF="mailto:feedback@suse.de">
+</HEAD>
+
+<BODY>
+
+<A NAME="__index__"></A>
+<!-- INDEX BEGIN -->
+
+<UL>
+
+	<LI><A HREF="#name">NAME</A></LI>
+	<LI><A HREF="#synopsis">SYNOPSIS</A></LI>
+	<LI><A HREF="#description">DESCRIPTION</A></LI>
+	<LI><A HREF="#options">OPTIONS</A></LI>
+	<LI><A HREF="#possible configurations">POSSIBLE CONFIGURATIONS</A></LI>
+	<UL>
+
+		<LI><A HREF="#distributed db / distributed processes">Distributed DB / Distributed Processes</A></LI>
+		<LI><A HREF="#central db / distributed processes">Central DB / Distributed Processes</A></LI>
+		<LI><A HREF="#central db / central processes">Central DB / Central Processes</A></LI>
+	</UL>
+
+	<LI><A HREF="#databasestructure">DATABASE-STRUCTURE</A></LI>
+	<UL>
+
+		<LI><A HREF="#table 'user_id'">Table 'user_id'</A></LI>
+		<LI><A HREF="#table 'user_master'">Table 'user_master'</A></LI>
+		<LI><A HREF="#table 'user_detail'">Table 'user_detail'</A></LI>
+	</UL>
+
+	<LI><A HREF="#environment variables">ENVIRONMENT VARIABLES</A></LI>
+	<UL>
+
+		<LI><A HREF="#dbspace_ifmx_user">DBSPACE_IFMX_USER</A></LI>
+		<LI><A HREF="#debug_ifmx_user">DEBUG_IFMX_USER</A></LI>
+	</UL>
+
+	<LI><A HREF="#examples">EXAMPLES</A></LI>
+	<UL>
+
+		<LI><A HREF="#distributed db / distributed processes">Distributed DB / Distributed Processes</A></LI>
+		<LI><A HREF="#central db / distributed processes">Central DB / Distributed Processes</A></LI>
+		<LI><A HREF="#central db / central processes">Central DB / Central Processes</A></LI>
+	</UL>
+
+	<LI><A HREF="#returncodes">RETURNCODES</A></LI>
+	<LI><A HREF="#diagnostics">DIAGNOSTICS</A></LI>
+	<UL>
+
+		<LI><A HREF="#example:">Example:</A></LI>
+	</UL>
+
+	<LI><A HREF="#requires">REQUIRES</A></LI>
+	<LI><A HREF="#author">AUTHOR</A></LI>
+</UL>
+<!-- INDEX END -->
+
+<HR>
+<P>
+<HR>
+<H1><A NAME="name">NAME</A></H1>
+<P>ifmx_user - Count the number of <STRONG>concurrent</STRONG> INFORMIX database-users (sessions)</P>
+<P>
+<HR>
+<H1><A NAME="synopsis">SYNOPSIS</A></H1>
+<P>ifmx_user <STRONG>-i</STRONG> intvl_sec <STRONG>-h</STRONG> home_server <STRONG>-d</STRONG> destination_server <STRONG>-H</STRONG> hostname [<STRONG>-r</STRONG> retry_num]</P>
+<P>(see <A HREF="#examples">EXAMPLES</A>)</P>
+<P>
+<HR>
+<H1><A NAME="description">DESCRIPTION</A></H1>
+<P>The Esql/C-program <STRONG>ifmx_user</STRONG> counts the number of <STRONG>concurrent</STRONG> database-users (sessions) 
+and stores this information in a <STRONG>dedicated</STRONG> database with the <STRONG>same</STRONG> name (<STRONG>ifmx_user</STRONG>).</P>
+<P><STRONG>ifmx_user</STRONG> should be started under a <STRONG>dedicated</STRONG> user-account which needs <STRONG>not</STRONG> to be 
+<STRONG>root</STRONG> or <STRONG>informix</STRONG>.</P>
+<P>The goal of <STRONG>ifmx_user</STRONG> is to <STRONG>collect</STRONG> data and <STRONG>not</STRONG> to generate any reports.
+This issue has to be resolved by <STRONG>customer-written</STRONG> SQL-statements and reports <STRONG>based</STRONG>
+on the collected data (<A HREF="#databasestructure">DATABASE-STRUCTURE</A>).</P>
+<P>
+<HR>
+<H1><A NAME="options">OPTIONS</A></H1>
+<DL>
+<DT><STRONG><A NAME="item_%2Di_intvl_sec"><STRONG>-i</STRONG> intvl_sec</A></STRONG><BR>
+<DD>
+This option specifies in which <STRONG>intervals</STRONG> (seconds) <STRONG>ifmx_user</STRONG> should count the number
+of concurrent database-users (sessions).
+<P>The minimum allowd interval is <STRONG>60 seconds</STRONG>. If a smaller interval is specified, it will
+be automatically reset to the <STRONG>allowed minimum</STRONG>.</P>
+<P></P>
+<DT><STRONG><A NAME="item_%2Dh_home_server"><STRONG>-h</STRONG> home_server</A></STRONG><BR>
+<DD>
+This option specifies the name of the <STRONG>databaseserver</STRONG> where the <STRONG>ifmx_user</STRONG>-database 
+is located (or will be <STRONG>created</STRONG> if it does <STRONG>not</STRONG> exist).
+<P></P>
+<DT><STRONG><A NAME="item_%2Dd_destination_server"><STRONG>-d</STRONG> destination_server</A></STRONG><BR>
+<DD>
+This option specifies the name of the <STRONG>databaseserver</STRONG> where <STRONG>ifmx_user</STRONG> should count
+the number of concurrent database-users (sessions).
+<P></P>
+<DT><STRONG><A NAME="item_%2DH_hostname"><STRONG>-H</STRONG> hostname</A></STRONG><BR>
+<DD>
+This option specifies the <STRONG>hostname</STRONG> of the <STRONG>destination_server</STRONG> where <STRONG>ifmx_user</STRONG> 
+should count the number of concurrent database-users (sessions).
+<P></P>
+<DT><STRONG><A NAME="item_%2Dr_retry_num"><STRONG>-r</STRONG> retry_num</A></STRONG><BR>
+<DD>
+This option specifies the number of <STRONG>retries</STRONG> that <STRONG>ifmx_user</STRONG> should perform if a
+database-connection has been <STRONG>lost</STRONG>. A value of <STRONG>zero</STRONG> (<STRONG>-r 0</STRONG>) means an <STRONG>unlimited</STRONG>
+number of retries.
+<P>An attempt to <STRONG>re-connect</STRONG> will be made after the specified <STRONG>interval</STRONG> is reached.</P>
+<P>If this option is missing, <STRONG>ifmx_user</STRONG> will <STRONG>not</STRONG> perform any retries.</P>
+<P></P></DL>
+<P>
+<HR>
+<H1><A NAME="possible configurations">POSSIBLE CONFIGURATIONS</A></H1>
+<P><STRONG>ifmx_user</STRONG> could be started in different configuration-modes which results in more
+<STRONG>flexibility</STRONG>.</P>
+<P>In a <STRONG>distributed environment</STRONG> the user-account under which <STRONG>ifmx_user</STRONG> is started
+must be <STRONG>trusted</STRONG> (i.e. <STRONG>$HOME/.rhosts</STRONG>) across the individual servers.</P>
+<P>
+<H2><A NAME="distributed db / distributed processes">Distributed DB / Distributed Processes</A></H2>
+<P>In this configuration <STRONG>each</STRONG> databaseserver that should be observed stores his own
+<STRONG>ifmx_user-DB</STRONG> and runs his own <STRONG>ifmx_user</STRONG>-process. That means that the options
+<STRONG>-h home_server</STRONG> and <STRONG>-d destination_server</STRONG> use the <STRONG>same</STRONG> databaseserver-name.</P>
+<P>If <STRONG>-h home_server</STRONG> and <STRONG>-d destination_server</STRONG> are <STRONG>identical</STRONG>, the <STRONG>TCP-connection-name</STRONG>
+must have been specified. This is necessary because <STRONG>ifmx_user</STRONG> always establishes <STRONG>two</STRONG>
+distinct connections which is <STRONG>not</STRONG> possible over the <STRONG>SHM-protocol</STRONG>.</P>
+<P>The data from the individual <STRONG>ifmx_user-DB's</STRONG> needs to be <STRONG>unloaded</STRONG> and <STRONG>loaded</STRONG> 
+in a <STRONG>central-DB</STRONG> to analyze the collected data (reporting).</P>
+<P>A dedicated <STRONG>ifmx_user</STRONG>-binary must exist for the <STRONG>individual</STRONG> hardware-platforms.</P>
+<P>
+<H2><A NAME="central db / distributed processes">Central DB / Distributed Processes</A></H2>
+<P>The advantage of this configuration is that the data will be <STRONG>directly</STRONG> stored in
+a <STRONG>central-DB</STRONG> (<STRONG>-h homeserver</STRONG>.</P>
+<P>A dedicated <STRONG>ifmx_user</STRONG>-binary must exist for the <STRONG>individual</STRONG> hardware-platforms.</P>
+<P>On each <STRONG>monitored</STRONG> databaseserver an <STRONG>additional</STRONG> sqlhosts-entry must exist
+which points to the <STRONG>central-DB</STRONG> (<STRONG>-h homeserver</STRONG> so that <STRONG>ifmx_user</STRONG> could 
+write the data directly to that server.</P>
+<P>
+<H2><A NAME="central db / central processes">Central DB / Central Processes</A></H2>
+<P>This configuration <STRONG>eliminates</STRONG> the need of dedicated binaries for individual hardware-
+platforms.</P>
+<P>The <STRONG>imfx_user</STRONG>-processes are started from a central host (<STRONG>-h home_server</STRONG> and connect 
+to the distributed databaseservers (<STRONG>-d destinations_server</STRONG>. The <STRONG>ifmx_user-DB</STRONG> is
+also located on the central host.</P>
+<P><STRONG>Every</STRONG> databaseserver that should be <STRONG>monitored</STRONG> needs an <STRONG>sqlhosts-entry</STRONG> on the
+central host and a <STRONG>dedicated</STRONG> ifmx_user-process has to be started on the central 
+host.</P>
+<P>
+<HR>
+<H1><A NAME="databasestructure">DATABASE-STRUCTURE</A></H1>
+<P>The <STRONG>ifmx_user-DB</STRONG> is automatically created on the <STRONG>home_server</STRONG> (-h home_server) 
+if it does not exist.</P>
+<P>Normally the database will be created in the <STRONG>rootdbs</STRONG>. The environment variable
+<STRONG>DBSPACE_IFMX_USER</STRONG> could be set (<A HREF="#environment variables">ENVIRONMENT VARIABLES</A> to control the
+<STRONG>storage-location</STRONG> of the database.</P>
+<P><STRONG>ifmx_user-DB</STRONG> consists of <STRONG>three</STRONG> tables which are described below:</P>
+<P>
+<H2><A NAME="table 'user_id'">Table 'user_id'</A></H2>
+<P>This table stores only <STRONG>one</STRONG> row which is a counter that is <STRONG>increased</STRONG> during
+each measurement.</P>
+<PRE>
+ Schema:
+ -------
+ ui_id         INTEGER  
+               -&gt; counter that is increased</PRE>
+<P>This is an <STRONG>internal</STRONG> table, not needed for any reports.</P>
+<P>
+<H2><A NAME="table 'user_master'">Table 'user_master'</A></H2>
+<P>This table contains <STRONG>one row</STRONG> for <STRONG>each</STRONG> measurement taken.</P>
+<PRE>
+ Schema:
+ -------
+ um_id         VARCHAR(75,25) NOT NULL
+               -&gt; unique string which consists of hostname#dbservername#ID</PRE>
+<PRE>
+ um_date_time  DATETIME YEAR TO MINUTE NOT NULL
+               -&gt; timestamp of measurement</PRE>
+<PRE>
+ um_total_ses  INTEGER NOT NULL
+               -&gt; total number of concurrent database-users (sessions)</PRE>
+<PRE>
+ um_cpu_vps    SMALLINT NOT NULL
+               -&gt; number of configured CPU-VP's</PRE>
+<PRE>
+ um_boot_time  DATETIME YEAR TO MINUTE NOT NULL
+               -&gt; timestamp of databaseserver-startup</PRE>
+<P>The information in this table could be used to generate individual <STRONG>reports</STRONG> which
+display the number of concurrent database-users in certain timeframes.</P>
+<P>
+<H2><A NAME="table 'user_detail'">Table 'user_detail'</A></H2>
+<P>This table contains <STRONG>additonal</STRONG> information for each row from table 'user_master'.</P>
+<PRE>
+ Schema:
+ -------
+ ud_um_id      VARCHAR(75,25) NOT NULL
+               -&gt; foreign key referencing 't_master'-table</PRE>
+<PRE>
+ ud_user_name  VARCHAR(32,8) NOT NULL
+               -&gt; name of database-users</PRE>
+<PRE>
+ ud_user_ses   INTEGER NOT NULL
+               -&gt; number of database-sessions for this user</PRE>
+<P>The information in this table could be used in conjunction with table 'user_master'
+to provide detailed view about the number of database-sessions for individual
+users.</P>
+<P>
+<HR>
+<H1><A NAME="environment variables">ENVIRONMENT VARIABLES</A></H1>
+<P>The following environment variables can be set:</P>
+<P>
+<H2><A NAME="dbspace_ifmx_user">DBSPACE_IFMX_USER</A></H2>
+<P>This environment variable specifies the <STRONG>dbspace</STRONG> in which the <STRONG>ifmx_user-DB</STRONG>
+will be created. <STRONG>rootdbs</STRONG> is the default if not set.</P>
+<P>
+<H2><A NAME="debug_ifmx_user">DEBUG_IFMX_USER</A></H2>
+<P>This environment variable could be set to gather additonal debug-information
+(<A HREF="#diagnostics">DIAGNOSTICS</A>).</P>
+<P>
+<HR>
+<H1><A NAME="examples">EXAMPLES</A></H1>
+<P>
+<H2><A NAME="distributed db / distributed processes">Distributed DB / Distributed Processes</A></H2>
+<P>ifmx_user <STRONG>-i</STRONG> 3600 <STRONG>-h</STRONG> asterix_tcp <STRONG>-d</STRONG> asterix_tcp <STRONG>-H</STRONG> $(hostname)</P>
+<P>This will count the number of database-users <STRONG>every hour</STRONG> (<STRONG>-i 3600</STRONG>). The 
+server where the <STRONG>ifmx_user-DB</STRONG> is located (<STRONG>-h asterix_tcp</STRONG> and the
+the server where the number of concurrent database-users should be
+counted <STRONG>-d asterix_tcp</STRONG> is the same.</P>
+<P>
+<H2><A NAME="central db / distributed processes">Central DB / Distributed Processes</A></H2>
+<P>ifmx_user <STRONG>-i</STRONG> 600 <STRONG>-h</STRONG> idefix_tcp <STRONG>-d</STRONG> asterix_tcp <STRONG>-H</STRONG> $(hostname) <STRONG>-r</STRONG> 3</P>
+<P>This will count the number of database-users <STRONG>every ten minutes</STRONG> (<STRONG>-i 600</STRONG>). The 
+<STRONG>ifmx_user-DB</STRONG> is located on a central server <STRONG>-h idefix_tcp</STRONG> and the
+number of concurrent database-users will be counted for a different server
+<STRONG>-d asterix_tcp</STRONG>.</P>
+<P>In addition if a database-connection is lost, <STRONG>ifmx_user</STRONG> will try to
+re-connect <STRONG>three</STRONG> times (<STRONG>-r 3</STRONG>) before giving up.</P>
+<P>
+<H2><A NAME="central db / central processes">Central DB / Central Processes</A></H2>
+<P>ifmx_user <STRONG>-i</STRONG> 3600 <STRONG>-h</STRONG> idefix_tcp <STRONG>-d</STRONG> obelix_tcp <STRONG>-H</STRONG> obelix <STRONG>-r</STRONG> 3</P>
+<P>This will count the number of database-users <STRONG>every hour</STRONG> (<STRONG>-i 3600</STRONG>). The 
+server where the <STRONG>ifmx_user-DB</STRONG> is located (<STRONG>-h idefix_tcp</STRONG> and the
+the server where the number of concurrent database-users should be
+counted <STRONG>-d obelix_tcp</STRONG> are different.</P>
+<P>The <STRONG>ifmx_user-processes</STRONG> will be started on a central server, connecting
+to the distributed databaseservers (<STRONG>-d obelix_tcp</STRONG>.</P>
+<P>
+<HR>
+<H1><A NAME="returncodes">RETURNCODES</A></H1>
+<P><STRONG>ifmx_user</STRONG> delivers the following returncodes:</P>
+<P><STRONG>0=RET_OK</STRONG>             Program finished successfully</P>
+<P><STRONG>1=RET_ERR</STRONG>            Program encounters erros</P>
+<P><STRONG>2=RET_INVAL_USAGE</STRONG>    Invalid program usage</P>
+<P>
+<HR>
+<H1><A NAME="diagnostics">DIAGNOSTICS</A></H1>
+<P>Debugging can be turned on by setting the environment variables <STRONG>DEBUG_IFMX_USER</STRONG>
+before starting <STRONG>ifmx_user</STRONG>.</P>
+<P>The whole debug information can be saved to a file with the use of i/o-redirection.</P>
+<P>
+<H2><A NAME="example:">Example:</A></H2>
+<P>export DEBUG_IFMX_USER=1</P>
+<P>ifmx_user <STRONG>-i</STRONG> 60 <STRONG>-h</STRONG> asterix_tcp <STRONG>-d</STRONG> asterix_tcp <STRONG>-H</STRONG> $(hostname) &gt; /tmp/debug.out 2&gt;&amp;1</P>
+<P>
+<HR>
+<H1><A NAME="requires">REQUIRES</A></H1>
+<P>Esql/C-Runtime</P>
+<P>
+<HR>
+<H1><A NAME="author">AUTHOR</A></H1>
+<A TARGET="" HREF="mailto:eric@herber-consulting.de">eric@herber-consulting.de</A>
+</BODY>
+
+</HTML>

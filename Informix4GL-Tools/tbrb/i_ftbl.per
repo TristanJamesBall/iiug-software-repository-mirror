@@ -1,0 +1,32 @@
+
+database formonly
+screen
+{
+
+ code        table
+--------------------------------------------
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+[f00   ]   [f01                            ]
+}
+
+attributes
+ f00 = formonly.kod type char;
+ f01 = formonly.ime type char;
+
+instructions
+ delimiters " "
+ screen record sa_izb (kod,ime)
+

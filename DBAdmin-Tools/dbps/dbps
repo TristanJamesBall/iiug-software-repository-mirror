@@ -1,0 +1,113 @@
+#!/usr/local/bin/perl
+
+######################################################################
+# This program reads the result of onstat -g ses and merges it with a call
+# to ps -p. The result is a list of database processes, and their corresponding
+# UNIX process.
+# Output includes the following columns:
+#	sess-id,user,tty,pid,threads,mem alloc/used,s-time,elapsed-t,process
+#
+# Usage:
+#	dbps [-p]
+# Parameters:
+#	-p	Appends parent process information.  To keep output to 80 cols,
+#		mem alloc/used columns are dropped from output in this mode.
+#		This output is handy when SQL is embedded in shell scripts
+#		frequently, as they otherwise show up only as dbaccess sessions
+# Limitations:
+#	The Berkeley UNIX ps doesn't support passing multiple process ids as
+#	arguments to -p, so in its current form this program can only run on
+#	SysV Unix flavours, such as Solaris, OS/F etc.
+#
+# Suggested Usage:
+#	If using -p option frequently, create the following alias
+#	alias dbpp='dbps -p'
+#
+# Author:
+#	Richard Thomas <ret@mac.com>
+######################################################################
+$sccs_id = "dbps.pl 1.3 02/12/09 10:27:33";
+
+$pp = 1 if $ARGV[0] eq "-p" ;
+
+open(ONSTAT, "onstat -g ses |") || die "Cannot open onstat $!\n";
+
+while(<ONSTAT>){
+  @fields = /^(\d+) +(\w+) +(..) +(\d+) +\w+ +(\d+) +(\d+) +(\d+)/;
+  if(@fields){
+    push(@PIDS, $fields[3]) if ($fields[3] > 0);
+    if ($pp)
+    {
+      splice(@fields, -2);
+      $rwt = sprintf("%-5d %-8s %2s %5d %3d", @fields);
+    }
+    else
+    {
+      $rwt = sprintf("%-5d %-8s %2s %5d %3d %8d/%-8d", @fields);
+    }
+    push(@ROW, $rwt);
+    push(@RPD, $fields[3]);
+    }
+  }
+
+unless (@PIDS)
+{
+  print "No processes found for report!\n";
+  print `onstat -g ses`;
+  exit;
+}
+
+$psfp = "ps -fp ". join(",",@PIDS);
+open(PSFP, "$psfp |") || die "Cannot open ps -fp $!\n";
+
+while(<PSFP>){
+  @PS =/^ *\w+ +(\d+) +(\d+) +[0-9.]+ +([A-Za-z0-9:]+ ?\d*) \S+\s+([0-9:]+) (.*)\n$/;
+  if(@PS){
+    $pid = shift(@PS);
+    $pp{$pid} = shift(@PS);
+    $PS[2] =~ s/^\/.*\///g;
+    $ps{$pid} = substr(sprintf ("%8s %5s %s", @PS),0,33);
+    }
+  }
+if ($pp)
+{
+$ppfp = "ps -fp ". join(",",values %pp);
+open(PPFP, "$ppfp |") || die "Cannot open ps -fp $!\n";
+
+while(<PPFP>){
+  $string=$_;
+  chomp $string;
+  @PS =/^ *\w+ +(\d+) +.*\n$/;
+  if(@PS){
+    $pid = shift(@PS);
+    @string = split(/\//, substr($string,47));
+    $ppc{$pid} = substr($string[$#string],0,17);
+    $ppc{$pid} = "-" if($ppc{$pid} =~ /^init -/);
+    }
+  }
+  @HDR =
+    ("ses","user","tty"," pid","thr","s-time","e-t","process","parent");
+  $hdr2 = $hdr = sprintf "%-5s %-8s%3s %-5s %-3s %-8s %-6s %-17s %-17s", @HDR;
+}
+else
+{
+  @HDR =
+    ("ses","user","tty"," pid","thr","mem alloc/used","s-time","e-t","process");
+  $hdr2 = $hdr = sprintf "%-5s %-8s%3s %-5s %-3s  %-17s %-8s %-6s %s", @HDR;
+}
+$hdr2 =~ s/\w|\//-/g;
+print "$hdr\n$hdr2\n";
+
+foreach $line (0..$#RPD){
+  $row = $ROW[$line];
+  $pid = $RPD[$line];
+  if($pp)
+  {
+    $ppid=$pp{$pid};
+    printf "%s %-33s %s\n", $row, $ps{$pid}, $ppc{$ppid};
+  }
+  else
+  {
+    print "$row $ps{$pid}\n";
+  }
+}

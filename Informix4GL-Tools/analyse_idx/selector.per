@@ -1,0 +1,24 @@
+database formonly 
+screen
+{
+[f000              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+[f001              ]
+CTL-N Nxt, CTL-P=Prv
+}
+end
+attributes
+f000=formonly.s_title type character;
+f001=formonly.s_data type character;
+end
+instructions
+DELIMITERS "  "
+SCREEN RECORD s_selector[10](formonly.s_data)

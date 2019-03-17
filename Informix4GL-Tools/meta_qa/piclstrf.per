@@ -1,0 +1,29 @@
+database formonly
+screen 
+{
+ [b               ]
+\g-----------------
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+[c|d              ] 
+\g-----------------
+ [e               ]
+}
+end
+attributes
+b=formonly.title        type char,noentry;
+c=formonly.pict         type char, autonext;
+d=formonly.picstring    type char, noentry;
+e=formonly.msgline     ,reverse;
+end
+instructions
+delimiters " "
+screen record s_piclist[9] (pict,picstring)           
+end
+

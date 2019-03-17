@@ -1,0 +1,73 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Asynchronous I/O VP Activity </h3></font>
+<p>If your operating system does not support kernel asynchronous I/O
+(KAIO),  the database server uses AIO VPs to manage all database I/O requests. 
+The recommended number of AIO VPs depends on how many disks your
+configuration  supports. If KAIO is not implemented on your platform,
+ Informix recommends that you allocate one AIO VP for each disk that
+ contains database tables, and add an additional AIO VP for each chunk 
+that the database server accesses frequently. 
+ </p>
+
+<p> <A name=#byqueue> <b>Disk I/O by Queue </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g ioq</font>  to display information about 
+the asynchronous I/O queues.
+The goal is to provide enough AIO VPs to keep the I/O request queues
+short. When the I/O request queues remain consistently short, I/O
+requests are processed as fast as they occur.
+</p>
+<p>
+Monitor the <font color="0000CC"> len</font>  and <font color="0000CC">
+ maxlen</font> fields. 
+If <font color="0000CC"> len</font> is usually greater than 10 or
+ if <font color="0000CC"> maxlen</font>  is usually greater than 25, requests are not being
+ serviced fast enough. If the disks or controllers are not already saturated,
+ add more AIO VPs to improve request servicing.
+ </p>
+
+<p> <A name=#global> <b>Global Information </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g iog</font>  to provide summary information for
+ the AIO VP activity.
+For detailed information, click one of the <font color="0000CC">Disk I/O by...</font>
+options.
+ </p> 
+
+<p> <A name=#byvp> <b>Disk I/O by VP </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g iov</font>  to display asynchronous I/O statistics by
+virtual processor.
+</p>
+
+<p> <A name=#byfile> <b>Disk I/O by File </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g iof</font>  to display the number of reads from and writes to each chunk
+or file, as well as reads and writes to nonchunk files.
+ You see information about temporary
+ files and sort-work files.
+Use this page to monitor the distribution of I/O requests
+ for the different fragments of a table. If one chunk has a
+ disproportionate amount of I/O activity, it might indicate
+a system bottleneck. 
+</p>
+
+<p> <A name=#bigbuf> <b>Large Private Buffers </A></b>
+<BR> 
+Uses the output of <font color="0000CC"> onstat -g iob</font>  to provide information about large private buffer usage.
+</p>
+
+<p>
+The database server uses large private buffers whenever it writes to disk multiple
+pages that are physically contiguous. For example, the database server tries
+to use a large private buffer for TEXT or BYTE data that is stored in a dbspace
+when it performs a series of sequential reads or to read into
+shared memory. After disk
+pages are read into the large private buffer, they are immediately copied to buffers in
+the buffer pools. The database server also uses large private buffers in sorted writes
+and in chunk writes during checkpoints.
+ </p>
+</TD></TR></TABLE>

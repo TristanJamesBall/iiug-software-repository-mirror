@@ -1,0 +1,290 @@
+
+# Makefile.in generated automatically by automake 1.4 from Makefile.am
+
+# Copyright (C) 1994, 1995-8, 1999 Free Software Foundation, Inc.
+# This Makefile.in is free software; the Free Software Foundation
+# gives unlimited permission to copy and/or distribute it,
+# with or without modifications, as long as this notice is preserved.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY, to the extent permitted by law; without
+# even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+# PARTICULAR PURPOSE.
+
+
+SHELL = @SHELL@
+
+OFLAGS      = -g -DEBUG_MALLOC
+OFLAGS      = -O2
+XLLAGS      = -v
+XLLAGS      = 
+
+srcdir      = @srcdir@
+top_srcdir  = @top_srcdir@
+
+DESTDIR =
+
+top_builddir = .
+
+AUTOCONF = autoconf
+
+INSTALL = ./install-sh
+transform = @program_transform_name@
+
+host_alias = @host_alias@
+host_triplet = @host@
+AS = @AS@
+AWK = @AWK@
+CC = @CC@
+
+ESQLC_VERSION     = @ESQLC_VERSION@
+ESQLC_VERTEXT     = @ESQLC_VERTEXT@
+ESQLC_COMMAND     = @ESQLC_COMMAND@
+ESQLC_INCLDIR     = @ESQLC_INCLDIR@
+ESQLC_AIXLOCT     = @ESQLC_AIXLOCT@
+INFORMIXDIR       = @INFORMIXDIR@
+HAVE_CONFIG_H     = @DEFS@
+OFILES.o          = @MISSING_OBJECTS@
+LIBS              = @LIBS@
+UFLAGS      = # User flags for C compiler; always overridable on command line
+PFLAGS            = ${HAVE_CONFIG_H} ${ESQLC_AIXLOCT}
+INCDIRS           = -I. -I${ESQLC_INCLDIR}
+STRIP             = #-s
+LDFLAGS           = ${LIBSQLCMD} ${STRIP}
+CFLAGS      = ${UFLAGS} ${VERSION} ${INCDIRS} ${OFLAGS} ${XFLAGS} ${PFLAGS}
+DBW_INDENT        = @DBW_INDENT@
+DBW_NOINFORMIX    = @DBW_NOINFORMIX@
+DBW_NODBA         = @DBW_NODBA@
+DBW_TMP           = @DBW_TMP@
+DBW_ABSHTMLROOT   = @DBW_ABSHTMLROOT@
+DBW_HTMLROOT      = @DBW_HTMLROOT@
+DBW_ALARM         = @DBW_ALARM@
+DBW_PORT          = @DBW_PORT@
+DBW_EXPIRY        = @DBW_EXPIRY@
+DBW_MAXLINE       = @DBW_MAXLINE@
+DBW_TABFIXEDWIDTH = @DBW_TABFIXEDWIDTH@
+DBW_TABWIDTH      = @DBW_TABWIDTH@
+DBW_CGIBIN        = @DBW_CGIBIN@
+DBW_ABSCGIBIN     = @DBW_ABSCGIBIN@
+DBW_BINPATH       = @DBW_BINPATH@
+DBW_WEBOWNER      = @DBW_WEBOWNER@
+DBW_MONFILE       = @DBW_MONFILE@
+
+PACKAGE = @PACKAGE@
+VERSION = @VERSION@
+MX         = chmod a+x
+CP         = cp
+MV         = mv
+RM         = rm -f
+
+SUBDIRS = src 
+
+ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
+DIST_COMMON =  README Makefile.in aclocal.m4 config.guess html_src \
+config.sub configure configure.in install-sh dbweb.pl.in dbweb.dat dbwebd.sh.in
+
+CGIBIN_FILES = dbweb.pl 
+DBWEBD_FILES = dbwebd dbwebd.sh
+MON_FILES    = dbweb.dat 
+DIST_CLIENT	 = client/Makefile.in client/config.sub client/dbweb.dat \
+	client/dbwebd.sh.in client/aclocal.m4 client/configure client/dbweb.h \
+	client/esqlc.mk client/config.guess client/configure.in client/dbwebd.c \
+	client/esqlinfo.h client/config.h.in client/dbio.c client/dbwebd.h \
+	client/install-sh
+DISTFILES = $(DIST_COMMON) $(SOURCES) $(HEADERS) $(EXTRA_DIST) $(DIST_CLIENT)
+
+TAR = tar
+
+GZIP_ENV = --best
+# I hate it when this says there is nothing to be done
+all: all-redirect
+	@-ls -il 1>/dev/null 2>/dev/null
+
+.SUFFIXES:
+Makefile: $(srcdir)/Makefile.in  $(top_builddir)/config.status $(BUILT_SOURCES)
+	@cd $(top_builddir) \
+	  && CONFIG_FILES=$@ CONFIG_HEADERS= $(SHELL) ./config.status
+
+## On AIX, zapping the .SUFFIXES means that the null suffix rules
+## do not work after the suffix is restored.  So, define our own
+## null suffix rule for making shell scripts.
+.sh:
+	${RM} $@; 
+	${CP} $< $@; 
+	${MX} $@
+
+$(ACLOCAL_M4):  configure.in 
+	@cd $(srcdir) 
+
+config.status: $(srcdir)/configure 
+	$(SHELL) ./config.status --recheck
+$(srcdir)/configure: $(srcdir)/configure.in $(ACLOCAL_M4) 
+	@cd $(srcdir) && $(AUTOCONF)
+
+# This directory's subdirectories are mostly independent; you can cd
+# into them and run `make' without going through this Makefile.
+# To change the values of `make' variables: instead of editing Makefiles,
+# (1) if the variable is set in `config.status', edit `config.status'
+#     (which will cause the Makefiles to be regenerated when you run `make');
+# (2) otherwise, pass the desired values on the `make' command line.
+
+all-recursive client-recursive \
+install-recursive dbwebd-recursive :
+	@set fnord $(MAKEFLAGS); amf=$$2; \
+	dot_seen=no; \
+	target=`echo $@ | sed s/-recursive//`; \
+	list='$(SUBDIRS)'; for subdir in $$list; do \
+	  echo "Making $$target in $$subdir"; \
+	  if test "$$subdir" = "."; then \
+	    dot_seen=yes; \
+	    local_target="$$target-am"; \
+	  else \
+	    local_target="$$target"; \
+	  fi; \
+	  (cd $$subdir && $(MAKE) $$local_target) \
+	   || case "$$amf" in *=*) exit 1;; *k*) fail=yes;; *) exit 1;; esac; \
+	done; \
+	if test "$$dot_seen" = "no"; then \
+	  $(MAKE) "$$target-am" || exit 1; \
+	fi; test -z "$$fail"
+
+clean-recursive :
+	@set fnord $(MAKEFLAGS); amf=$$2; \
+	dot_seen=no; \
+	rev=''; list='$(SUBDIRS)'; for subdir in $$list; do \
+	  rev="$$subdir $$rev"; \
+	  test "$$subdir" = "." && dot_seen=yes; \
+	done; \
+	test "$$dot_seen" = "no" && rev=". $$rev"; \
+	target=`echo $@ | sed s/-recursive//`; \
+	for subdir in $$rev; do \
+	  echo "Making $$target in $$subdir"; \
+	  if test "$$subdir" = "."; then \
+	    local_target="$$target-am"; \
+	  else \
+	    local_target="$$target"; \
+	  fi; \
+	  (cd $$subdir && $(MAKE) $$local_target) \
+	   || case "$$amf" in *=*) exit 1;; *k*) fail=yes;; *) exit 1;; esac; \
+	done && test -z "$$fail"
+
+ID: $(HEADERS) $(SOURCES) $(LISP)
+	list='$(SOURCES) $(HEADERS)'; \
+	unique=`for i in $$list; do echo $$i; done | \
+	  awk '    { files[$$0] = 1; } \
+	       END { for (i in files) print i; }'`; \
+	here=`pwd` && cd $(srcdir) \
+	  && mkid -f$$here/ID $$unique $(LISP)
+
+distdir = $(PACKAGE)-$(VERSION)
+top_distdir = $(distdir)
+
+dist: distdir
+	@-chmod -R a+r $(distdir)
+	@ZIP=$(GZIP_ENV) $(TAR) chozf $(distdir).tar.gz ./$(distdir)
+	@-rm -rf $(distdir)
+dist-all: distdir
+	@-chmod -R a+r $(distdir)
+	@GZIP=$(GZIP_ENV) $(TAR) chozf $(distdir).tar.gz $(distdir)
+	@-rm -rf $(distdir)
+distdir: $(DISTFILES)
+	@-rm -rf $(distdir)
+	@mkdir $(distdir)
+	@-chmod 777 $(distdir)
+	@cd $(distdir) && mkdir client 
+	@-chmod 777 $(distdir)/client
+	@here=`cd $(top_builddir) && pwd`; \
+	top_distdir=`cd $(distdir) && pwd`; \
+	distdir=`cd $(distdir) && pwd`; \
+	cd $(distdir)
+	cd $(top_srcdir) 
+	@for file in $(DISTFILES); do \
+	  d=$(srcdir); \
+	  if test -d $$d/$$file; then \
+	    cp -pr $$d/$$file $(distdir)/$$file; \
+	  else \
+	    test -f $(distdir)/$$file \
+	    || ln $$d/$$file $(distdir)/$$file 2> /dev/null \
+	    || cp -p $$d/$$file $(distdir)/$$file || :; \
+	  fi; \
+	done
+	@for subdir in $(SUBDIRS); do \
+	  if test "$$subdir" = .; then :; else \
+	    test -d $(distdir)/$$subdir \
+	    || mkdir $(distdir)/$$subdir \
+	    || exit 1; \
+	    chmod 777 $(distdir)/$$subdir; \
+	    (cd $$subdir && $(MAKE) top_distdir=../$(distdir) distdir=../$(distdir)/$$subdir distdir) \
+	      || exit 1; \
+	  fi; \
+	done
+all-recursive-am: 
+	$(MAKE) all-recursive
+
+install-am: 
+	@$(MAKE) 
+
+# The permissions of the files may be inaccurate but these are what I 
+# think they should be.
+install_dbwebd: dbwebd
+	@echo "Copying dbwebd files to $(DBW_BINPATH) " 
+	@list='$(DBWEBD_FILES)'; for p in $$list; do \
+	  if test -f $$p; then \
+		echo " $(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 500 $(DBW_BINPATH) ";\
+		$(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 500 $(DBW_BINPATH) ;\
+	  fi; \
+	done
+
+# I hate it when this says there is nothing to be done
+install: install-recursive
+	@echo "Copying Monitoring file"
+	@list='$(MON_FILES)'; for p in $$list; do \
+	  if test -f $$p; then \
+		echo " $(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 644 $(DBW_MONFILE) "; \
+		$(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 644 $(DBW_MONFILE) ; \
+	  fi; \
+	done
+	@echo "Copying requrired files to $(DBW_ABSCGIBIN) " 
+	@list='$(CGIBIN_FILES)'; for p in $$list; do \
+	  if test -f $$p; then \
+		echo " $(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 500 $(DBW_ABSCGIBIN) ";\
+		$(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 500 $(DBW_ABSCGIBIN) ;\
+	  fi; \
+	done
+	@echo "Copying requrired files to $(DBW_HTMLROOT) " 
+	@(cd $(srcdir)/html_src/ && $(TAR) cf - *) |\
+		(cd $(DBW_ABSHTMLROOT)/ && $(TAR) -xf -); 
+
+# I hate it when this says there is nothing to be done
+all-am: Makefile 
+	@-ls -il 1>/dev/null 2>/dev/null
+
+# I hate it when this says there is nothing to be done
+all-redirect: all-recursive-am
+	@-ls -il 1>/dev/null 2>/dev/null
+
+client: client-recursive
+client-am:
+
+dbwebd: dbwebd-recursive
+dbwebd-am:
+
+clean-am:  
+
+clean: clean-recursive
+	@-rm -rf dbweb.sh
+	@-rm -rf dbweb
+
+.PHONY: all-recursive clean-recursive distdir all-recursive-am \
+install-am install all-redirect all-am all clean 
+
+
+# Tell versions [3.59,3.63) of GNU make to not export all variables.
+# Otherwise a system limit (for SysV at least) may be exceeded.
+.NOEXPORT:

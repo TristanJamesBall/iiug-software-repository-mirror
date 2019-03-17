@@ -1,0 +1,18 @@
+Name & description:
+  progress.4gl -- job progress bar for Informix 4GL
+Author:
+  Jan Kaluza <jetckalz@bigfoot.com>
+Ok. No fancy packaging, scripts or heavy licence agreements. You are free
+to use this code in your system with only the following two reservations:
+1. The code is supplied as-is and the author will in no way be liable for
+   any damages or data loss whatsoever.  Also, I have no control over how
+   you use this code, so it then becomes *your* problem.
+2. Give credit where credit is due. I do recommend you leave the original
+   file 'progress.4gl' as you received it.  It has been tested thoroughly
+   in a live environment for nearly a year.  Please do not remove my name
+   from the file!
+The above is not too much to ask, I hope. Implementation should be simple
+as the idea and code are simple.  Anyone with even rudimentary 4GL should
+be able to link this in and use it, so I'm not offering any support.
+If you find this program/module useful or you have an idea or suggestion,
+let me know.                                                J.Kaluza 1998

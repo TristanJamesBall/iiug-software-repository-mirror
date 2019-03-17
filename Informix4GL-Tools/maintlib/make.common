@@ -1,0 +1,209 @@
+
+BASE=/users
+
+#
+# IF YOU WANT TO FORCE THE COMPILE TO USE ALL THE LIBRARIES IN THE OASIS
+# BUILD AREA, INSTEAD OF ANY YOU HAVE DEFINED LOCALLY, CHANGE PROJECT TO
+# oasis1. YOU WILL NEED TO EDIT THE PATHNAME FOR YOUR GLOBALSFILE
+# ACCORDINGLY.
+#
+
+PROJECT=oasis1
+
+VERSION=
+
+GLOBALSFILE = 
+
+GLOBAL4GL = $(GLOBALSFILE)
+
+GLOBAL4GO = $(GLOBALSFILE:.4gl=.4go)
+
+DBNAME=
+
+CPP_OPTS = -E -C -P
+
+.PRECIOUS:
+
+.SUFFIXES:	.4go .4gl .4gp .ec .frm .per .pep .awk .sh .dat .h
+
+
+INC_DIRS=	\
+	-I. \
+	-I$(BASE)/$(PROJECT)/$(VERSION)/include/V2.0 \
+	-I$(BASE)/$(PROJECT)/$(VERSION)/include 
+
+
+
+LIB = libcomm.4go
+
+
+LIBS =	
+
+
+
+PER_SRC	=	
+
+
+PERS	=	$(PER_SRC:.pep=.per)
+
+
+
+FRMS	=	$(PER_SRC:.pep=.frm)
+
+
+OTH_SRC	=	\
+	actline.4gp \
+	disperr.4gp \
+	errlog.4gp \
+	frmtitle.4gp \
+	intract.4gp \
+	mainwin.4gp \
+	opendb.4gp \
+	popup.4gp \
+	sql_lock.4gp \
+	std_opts.4gp \
+	totrows.4gp \
+	trap_err.4gp \
+	windows.4gp 
+
+
+
+OTH_4GL =	$(OTH_SRC:.4gp=.4gl)
+
+
+
+
+OTH_4GO	=	$(OTH_SRC:.4gp=.4go)
+
+
+
+
+RELEASE=$(BASE)/$(PROJECT)/$(VERSION)/$(RELDIR)
+
+RELEASE_LIB=$(RELEASE)/libs/V2.0
+
+
+
+RELEASE_EXE=$(RELEASE)/bin
+
+RELEASE_FRM=$(RELEASE)/forms
+
+RELEASE_SH=$(RELEASE)/sh
+
+RELEASE_DAT=$(RELEASE)/dat
+
+RELEASE_ETC=$(RELEASE)/etc
+
+RELEASE_TXT=$(RELEASE)/sh
+
+RELEASE_AWK=$(RELEASE)/sh
+
+
+
+#
+#	RELEASE_TXT and RELEASE_AWK are not included in the REL_DIRS list because
+#	they are the same as RELEASE_SH. mkmake.sh will need to be modified if this
+#	situation changes to ensure that the new directory is created.
+#
+
+REL_DIRS= $(RELEASE) $(RELEASE_EXE) $(RELEASE_FRM) $(RELEASE_SH) \
+		  $(RELEASE_DAT) $(RELEASE_ETC) $(RELEASE_LIB) $(RELEASE_INC)
+
+
+all: $(RELEASE_LIB) $(RELEASE_INC) $(INCL) $(EXE) $(FRMS) $(LIB)
+	-@[ -n "$(INCL)" ]  && cpfiles.sh 444 $(RELEASE_INC) $(INCL)
+	-@[ -f "$(LIB)" ]   && cpfiles.sh 644 $(RELEASE_LIB) $(LIB)
+	-@[ -f "`basename $(GLOBAL4GL)`" -a -z "$(MAIN_SRC)" -a -z "$(OTH_SRC)" ] \
+			  && cpfiles.sh 644 $(RELEASE_LIB) $(GLOBAL4GL)
+	@echo "Made: $?"
+
+
+
+
+RELEASE: 
+	@${MAKE} -f makefile -$(MAKEFLAGS) RELDIR=release REL
+
+REL:	$(REL_DIRS) $(INCL) $(EXE) $(FRMS) $(LIB) $(SHELLS) $(AWKS) $(DATS) \
+		$(TXTS) $(ETCS)
+	-@[ -n "$(INCL)" ]	 && cpfiles.sh 444 $(RELEASE_INC)	$(INCL)
+	-@[ -n "$(EXE)" ]    && cpfiles.sh 644 $(RELEASE_EXE)	$(EXE) 
+	-@[ -n "$(FRMS)" ]   && cpfiles.sh 644 $(RELEASE_FRM)	$(FRMS)
+	-@[ -f "$(LIB)" ]	 && cpfiles.sh 644 $(RELEASE_LIB)	$(LIB)
+	-@[ -f "`basename $(GLOBAL4GL)`" -a -z "$(MAIN_SRC)" -a -z "$(OTH_SRC)" ] \
+			  && cpfiles.sh 644 $(RELEASE_LIB) $(GLOBAL4GL)
+	-@[ -n "$(SHELLS)" ] && cpfiles.sh 755 $(RELEASE_SH)	$(SHELLS)
+	-@[ -n "$(AWKS)" ]   && cpfiles.sh 644 $(RELEASE_AWK)	$(AWKS)
+	-@[ -n "$(DATS)" ]   && cpfiles.sh 644 $(RELEASE_DAT)	$(DATS)
+	-@[ -n "$(TXTS)" ]   && cpfiles.sh 644 $(RELEASE_TXT)	$(TXTS)
+	-@[ -n "$(ETCS)" ]   && cpfiles.sh 755 $(RELEASE_ETC)	$(ETCS)
+	@echo "Made: $?"
+
+
+
+
+$(REL_DIRS):
+	mkdir -p $@
+	@chmod 755 $@
+
+
+
+.4gp.4gl:
+	@echo "Pre-processing $< to create $*.4gl"
+	$(CC) $(CPP_OPTS) $(INC_DIRS) \
+		-DDBNAME=$(DBNAME) -DGLOBALSFILE=\"$(GLOBALSFILE)\" $< >$*.4gl
+
+.4gl.4go:
+	@echo "Compiling $<"
+	@echo fglpc $<
+	@fglpc $< || ( [ "4gp" != "4gl" ] && rm -f $<; exit 1 )
+
+.pep.per:
+	@echo "Pre-processing $< to create $*.per"
+	$(CC) $(CPP_OPTS) \
+		-DDBNAME=$(DBNAME) -DGLOBALSFILE=\"$(GLOBALSFILE)\" $< | \
+			grep -E -v "# [1-9]" >$*.per
+
+.per.frm:
+	@echo "Compiling $<"
+	@echo form4gl $<
+	@form4gl $< || ( [ "pep" != "per" ] && rm -f $<; exit 1 )
+
+
+
+$(LIB):	$(INCL) $(GLOBAL4GO) $(OTH_4GO)
+	cat $(GLOBAL4GO) $(OTH_4GO) >$@
+
+
+
+$(MAIN_4GL) $(OTH_4GL):: $$(@:.4gl=.4gp)
+
+
+
+#
+#	If the globals file you are using is in the current directory, then
+#	uncomment the GLOBAL4GL rule below.
+#	If the GLOBAL4GO file is somewhere else then uncomment the GLOBAL4GO rule.
+#	For the GLOBAL4GL rule, DO NOT REMOVE LEADING TAB from the line with a ':'.
+#	If you do not need a globals file at all, leave both lines commented.
+#
+
+#$(GLOBAL4GO): $(GLOBAL4GL)
+#	@:		# Dummy action, MUST remain!!!!
+
+#$(GLOBAL4GL): $(GLOBAL4GP)
+
+
+
+clean:
+	-rm -f $(EXE) $(LIB)
+	-rm -f $(MAIN_4GO) $(OTH_4GO) $(FRMS)
+	-[ -f "`basename $(GLOBAL4GO)`" ] && rm -f `basename $(GLOBAL4GO)`
+
+cleanall:
+	-rm -f $(GLOBALSFILE:.4gl=.err)
+	-rm -f $(MAIN_SRC:.4gp=.err)  $(OTH_SRC:.4gp=.err) $(PER_SRC:.pep=.err)
+	-rm -f $(OTH_4GL) $(MAIN_4GL) $(PERS)
+	-[ -f "`basename $(GLOBAL4GL)`" ] && rm -f `basename $(GLOBAL4GL)`
+	make clean
+
+

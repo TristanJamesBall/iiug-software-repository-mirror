@@ -1,0 +1,83 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About User Information </h3></font>
+<p> 
+The <font color="0000CC"> Users</font> pages display information about user sessions and the
+threads and transactions managed for each session.</p>
+<p> You can examine the threads and transactions of a session, and also examine
+detailed thread and transaction information. 
+<ul>
+<li>To switch back and forth between transaction and thread details, click the
+underlined addresses.
+ </li>
+</ul>
+
+<p> <A name=#sessions> <b>Sessions </b> </A>
+<BR> The <font color="0000CC"> Sessions</font> page uses
+the output of  <font color="0000CC"> onstat -g ses</font>
+to  display a list of all sessions running on the
+selected database server, including sessions run by user informix.
+</p>
+<p>
+ To view session details, click the
+<font color="0000CC"> Local ID</font> number if it is underlined. Not all sessions have session detail information available. 
+ The <font color="0000CC"> Session Detail</font> page displays the following
+information: 
+ </p>
+<ul>
+<li style="margin-bottom:5">All information shown in <font color="0000CC"> Sessions</font> page for this
+ session</li>
+<li style="margin-bottom:5"> Thread information</li>
+<li style="margin-bottom:5"> Memory pool information </li>
+<li style="margin-bottom:5"> Fragment information</li>
+<li style="margin-bottom:5"> SQL information, including the current SQL statement</li>
+<li style="margin-bottom:5"> The <font color="0000CC"> Kill Session </font> <i>session_ID</i> button.
+ To kill the session with <font color="0000CC"> onmode -z</font>, click this button.</li>
+</ul>
+<p>To view process details, click the underlined 
+<font color="0000CC"> PID</font>  number. In addition to information shown in the
+ <font color="0000CC"> Sessions</font> page,
+the <font color="0000CC"> Process Details</font> page shows the process start time, 
+TTY identifier, command, and cumulative processing time.</p>
+
+<p> <A name=#threads> <b>Threads</b> </A>
+<BR>
+The <font color="0000CC"> Threads</font> page uses the output 
+of <font color="0000CC"> onstat -u</font>
+to display a grid that contains information about 
+all threads running in the selected database server.
+The grid information includes 
+the thread address, session ID, username, TTY 
+identifier, flag codes, wait-on thread address, timeout, locks, reads, and writes.</p>
+<p> To see detailed thread information, click the underlined thread address. In addition
+to information displayed in the <font color="0000CC"> Threads</font>  page, 
+the <font color="0000CC"> Thread Details</font> page displays the following information:
+ </p>
+<ul>
+<li style="margin-bottom:5"> Flag detail interpretation, including the function of
+ the thread.</li>
+<li style="margin-bottom:5"> Transactions information for the thread.<br>
+In the transactions grid, click the underlined transaction address to see
+ transaction details.</li>
+</ul>
+
+<p> <A name=#transactions> <b>Transactions</b> </A>
+<BR>
+The <font color="0000CC">Transactions</font> page 
+uses the output of <font color="0000CC"> onstat -x</font>
+to display a grid that contains information about 
+all transactions running in the selected database server.
+The grid information 
+includes the transaction address, the user thread address, flag codes, locks, 
+log begin time, isolation level, retries, and coordinator information.
+ </p>
+<ul>
+<li style="margin-bottom:4"> To see detailed information about the thread associated with a transaction, click
+the underlined thread address.</li>
+<li style="margin-bottom:4"> To see detailed transaction information, click an underlined transaction address.
+In addition to the information in each transaction grid row, the
+ <font color="0000CC"> Transaction Details</font>  page displays detailed information about the flag codes.</li>
+</ul>
+</TD></TR></TABLE>

@@ -1,0 +1,28 @@
+{#	%Z% %M% %I% %D%}
+{
+	Form:		get_date.per
+	Date:		06-1992
+	Purpose:	get a string
+	Author:		KO
+}
+
+database formonly
+
+screen
+{
+[title                  |get_date]
+
+[m                                                                     ]
+
+}
+end
+
+attributes
+	title	=	formonly.title type char,noentry;
+	get_date=	formonly.get_date type date,reverse,format = "dd/mm/yy";
+	m   	=	formonly.msgline type char,reverse,noentry;
+end
+
+instructions
+	delimiters  "  "
+end

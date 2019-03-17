@@ -1,0 +1,13 @@
+0.4
+	Fixes to some of the man pages
+
+0.3
+	Socket problems with RedHat 6.x
+	(netinet/in.h isn't included by netdb.h)
+
+0.2
+	Mostly cosmetic
+
+0.1
+	Initial release
+

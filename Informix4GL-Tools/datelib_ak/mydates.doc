@@ -1,0 +1,132 @@
+    Mydates -  Functions for Informix, UNIX, and Mydate date formats.
+
+This document describes the functions provided and the datatypes
+manipulated by the Mydates.c and getdates.y modules.  These include
+functions to convert between Informix DATE, Informix DATETIME, various UNIX
+date and time formats, and some new date and time formats that these
+modules provide.
+
+_DD_aa_tt_aa  _TT_yy_pp_ee_ss_::
+
+Idate_t is a 'C' typedef of Informix's DATE data type which stores the
+number of days since December 31, 1899 (ie a value of 1 == 1/1/1900):
+
+This library describes four date formats which are useful for various
+sorting and processing dates and times, these are:
+
+   Mydate4_t	Date, stored in a long integer, as CCYYMMDD
+		(ie as CC*1000000 + YY*10000 + MM * 100 + DD)
+   Mydate6_t	Date stored as a structure containing 3 shorts MM, DD, & CCYY.
+   My_Datetime	Data structure, similar to timeval, which qstores date and time 
+		accurate to the nearest microsecond (1/10^6).  The
+		structure contains a Mydate4_t and two longs containing the
+		number of seconds since midnight and number of microseconds
+		since the last second.  The structure is kept normalized.
+   gdt_t        This is a struct tm plus a nanoseconds field and a timezone.  
+		Normally UTC/GMT is stored with the timesome set to local 
+		minutes west of UTC.  Defined in getdateandtime.h.
+
+
+_FF_uu_nn_cc_tt_ii_oo_nn_ss_::
+
+_SS_tt_rr_ii_nn_gg  _cc_oo_nn_vv_ee_rr_ss_ii_oo_nn  _ff_uu_nn_cc_tt_ii_oo_nn_ss_::
+getdateandtime	The underlying string to date function all the others
+		use.  Returns a success/error code and fills a gdt_t
+		structure. 
+
+strtodate4	Convert character string to a Mydate4_t date.  Accepts a
+		pointer to a char array and returns a Mydate4_t;
+
+strtodate6	Convert character string to a Mydate6_t date.  Accepts a 
+		pointer to a char array and a pointer to a Mydate6_t to
+		hold the result.
+
+strtoidate	Convert string in format to Informix DATE type.  Accepts a 
+		char array and returns a Idate_t.
+
+strtomydt	Convert string to My_Datetime structure.  Accepts a pointer
+		to a character string and a pointer to a My_Datetime_t to
+		hold the result.  Uses an enhanced version of the EMACS
+		getdate function, can convert anything sensible (like
+		"3 hours ago yesterday" or "1998-05-19 3:15:52.582347").
+
+_CC_oo_nn_vv_ee_rr_tt  _bb_ee_tt_ww_ee_ee_nn  _vv_aa_rr_ii_oo_uu_ss  _dd_aa_tt_ee_//_tt_ii_mm_ee  _ff_oo_rr_mm_aa_tt_ss
+_B_e_t_w_e_e_n _v_a_r_i_o_u_s _m_y_d_a_t_e_s _l_i_b_r_a_r_y _f_o_r_m_a_t_s
+gdttomydt	Convert gdt_t date/time to My_Datetime_t.
+
+Mydate4to6	Convert Mydate4_t date to a Mydate6_t date.  Accepts a 
+		pointer to a Mydate6_t to hold the result and a Mydate4_t. 
+
+Mydate6to4	Convert Mydate6_t date to Mydate4_t date.  Accepts a
+		Mydate6_t and returns a Mydate4_t.
+
+_B_e_t_w_e_e_n _v_a_r_i_o_u_s _m_y_d_a_t_e_s _f_o_r_m_a_t_s _a_n_d _I_n_f_o_r_m_i_x _d_a_t_e_/_t_i_m_e _f_o_r_m_a_t_s
+Mydate6toidate	Convert Mydate6_t date to Informix DATE type.  Accepts a 
+		Mydate6_t and returns an Idate_t.
+
+Mydate4toidate	Convert Mydate4_t date to Informix DATE type.  Accepts a 
+		Mydate4_t and returns an Idate_t.
+
+idatetoMydate6	Convert Informix DATE type to Mydate6_t date.  Accepts a 
+		pointer to a Mydate6_t to hold the result and an Idate_t.
+
+idatetoMydate4	Convert Informix DATE type toMydate4_t  date.  Accepts an
+		Idate_t and returns an Mydate4_t.
+
+idttomydt	Convert Informix DATETIME type to My_Datetime structure.
+		Accepts a dtime_t and a pointer to a My_Datetime_t to hold
+		the result.
+
+ivltomydt	Convert Informix INTERVAL type to My_Datetime structure.
+		Accepts an intrvl_t and a pointer to a My_Datetime_t to
+		hold the result.  My_Datetime_t is treated as holding an 
+		interval as a normalized number of centuries, years,
+		months, days, seconds, microseconds.  Not tested for
+		non-default precision of the starting range value.
+
+mydttoidt	Convert My_Datetime date to Informix DATETIME type.
+		Accepts a My_Datetime_t, a pointer to a dtime_t to hold the
+		result, and an integer containing the encoded precision for
+		the result.
+
+_C_o_n_v_e_r_t _b_e_t_w_e_e_n _v_a_r_i_o_u_s _I_n_f_o_r_m_i_x _a_n_d _U_N_I_X _d_a_t_e_/_t_i_m_e _f_o_r_m_a_t_s_.
+idatetotime	Convert Informix DATE to UNIX time_t based at midnight.
+		Accepts and Idate_t and returns a time_t.
+
+timetoidate	Convert Informix UNIX time_t to Informix DATE.  Accepts a
+		time_t and returns an Idate_t.
+
+_C_o_n_v_e_r_t _b_e_t_w_e_e_n _m_y_d_a_t_e_s _f_o_r_m_a_t_s _a_n_d _U_N_I_X _d_a_t_e_/_t_i_m_e _f_o_r_m_a_t_s_.
+    (Note that My_Datetime_t can hold dates after Jan 18, 2038 22:14:07 (UNIX
+     max time)
+
+timetomydt	Convert UNIX time_t to My_Datetime_t.  Accepts a time_t and
+		a pointer to a My_Datetime_t to hold the result.
+
+timevaltomydt	Convert UNIX timeval structure to My_Datetime structure.
+		Accepts a struct timeval and a pointer to a My_Datetime_t
+		to hold the result.
+
+mydttotime	Convert My_Datetime structure to UNIX time_t.  Accepts a
+		My_Datetime_t and a pointer to a time_t to hold the result.
+
+mydttotimeval	Convert My_Datetime structure to UNIX timeval structure.
+		Accepts a My_Datetime_t and a opinter to a struct timeval
+		to hold the result.
+
+_C_o_n_v_e_r_t _v_a_r_i_o_u_s _f_o_r_m_a_t_s _t_o _U_N_I_X _s_t_a_n_d_a_r_d _d_a_t_e_/_t_i_m_e _s_t_r_i_n_g_.
+mydttostr	Convert My_Datetime structure to a String assuming local time.
+
+mydttostrlcl	Convert My_Datetime structure to String assuming My_Datetime 
+		contains UTC, timezone can be specified. 
+
+*gdt_format	Format a gdt_t in UNIX standard string format as either UTC or
+		local time. 
+
+_U_t_i_l_i_t_y _f_u_n_c_t_i_o_n_s
+gdt_Validate_Tm Validate a tm structure for internal consistency.  (Structures 
+		produced by some UNIX library functions are not internally 
+		consistent neccessarily, this checks as mydates assumes the 
+		gdt_t structure is internally consistent.
+
+

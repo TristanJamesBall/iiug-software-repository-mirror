@@ -1,0 +1,15 @@
+database formonly
+screen
+{
+[f0                                             |f1]
+}
+
+attributes 
+f0 = formonly.sa_q type char;
+f1 = formonly.sa_a type char;
+
+instructions 
+ delimiters " "
+ screen record sa_qr (sa_q)
+ screen record sa_ar (sa_a)
+

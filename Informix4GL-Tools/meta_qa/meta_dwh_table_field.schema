@@ -1,0 +1,57 @@
+
+DBSCHEMA Schema Utility       INFORMIX-SQL Version 10.00.FC5    
+Copyright IBM Corporation 1996, 2004 All rights reserved
+Software Serial Number AAA#B000000
+{ TABLE "dwh".meta_dwh_table_field row size = 10198 number of columns = 37 index 
+              size = 116 }
+create table "dwh".meta_dwh_table_field 
+  (
+    table_field_no integer not null ,
+    table_no integer not null ,
+    table_name varchar(50),
+    design_sequence integer,
+    field_name varchar(50),
+    preferred_field_name varchar(75),
+    business_field_name varchar(75),
+    original_field_name varchar(75),
+    field_class varchar(35),
+    field_scope varchar(20),
+    primary_unique_key_ind char(1),
+    date_last_changed date,
+    design_status varchar(35),
+    query_status varchar(20),
+    field_comment char(2000),
+    field_description char(2000),
+    etl_comment char(2000),
+    source_system_no integer,
+    source_system_name varchar(100),
+    source_table_name varchar(200),
+    source_field_name varchar(200),
+    source_field_type varchar(120),
+    source_field_size varchar(120),
+    source_field_max_size varchar(10),
+    source_field_class varchar(120),
+    source_field_mandatory_ind varchar(120),
+    source_field_description char(2000),
+    etl_source_table_name varchar(200),
+    etl_source_field_name varchar(200),
+    etl_source_field_type varchar(120),
+    etl_source_field_size varchar(120),
+    ch_ldwh_table_field_no varchar(10),
+    fd_ldwh_table_field_no varchar(10),
+    fin_ldwh_table_field_no varchar(10),
+    interface_no varchar(50),
+    date_last_updated date,
+    time_last_updated datetime hour to minute
+  );
+revoke all on "dwh".meta_dwh_table_field from "public";
+
+
+
+create index "dwh".meta_dwh_table_field_i2 on "dwh".meta_dwh_table_field 
+    (table_name,field_name) using btree ;
+create unique index "dwh".meta_dwh_table_field_pk on "dwh".meta_dwh_table_field 
+    (table_field_no) using btree ;
+
+
+

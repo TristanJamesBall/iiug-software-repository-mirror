@@ -1,0 +1,402 @@
+#These are the command definitions for the onstat commands
+
+<COMMAND instance_status>
+	COMMAND onstat
+	<OPTIONS>-</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_none>
+	COMMAND onstat
+</COMMAND>
+
+<COMMAND onstat_version>
+	COMMAND onstat
+	<OPTIONS>-V</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_usage>
+	COMMAND onstat
+	<OPTIONS>--</OPTIONS>
+	<OPTIONS>-?</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_all>
+	COMMAND	onstat
+	<OPTIONS>-a</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_buffers>
+	COMMAND	onstat
+	<OPTIONS>-b</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_all_buffers>
+	COMMAND	onstat
+	<OPTIONS>-B</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_config>
+	COMMAND	onstat
+	<OPTIONS>-c</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_chunks>
+	COMMAND	onstat
+	<OPTIONS>-D</OPTIONS>
+	<OPTIONS>-d</OPTIONS>
+	<OPTIONS>-d update</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_dataskip>
+	COMMAND onstat
+	<OPTIONS>-f</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_buffer_hash>
+	COMMAND	onstat
+	<OPTIONS>-h</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_onpload>
+	COMMAND onstat
+	<OPTIONS>-j</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_locks>
+	COMMAND	onstat
+	<OPTIONS>-k</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_logging>
+	COMMAND	onstat
+	<OPTIONS>-l</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_messages>
+	COMMAND	onstat
+	<OPTIONS>-m</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_profile>
+	COMMAND	onstat
+	<OPTIONS>-p</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_latches>
+	COMMAND	onstat
+	<OPTIONS>-s</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_tblspaces>
+	COMMAND	onstat
+	<OPTIONS>-t</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_users>
+	COMMAND	onstat
+	<OPTIONS>-u</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_transactions>
+	COMMAND	onstat
+	<OPTIONS>-x</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_zero_counts>
+	COMMAND	onstat
+	<OPTIONS>-z</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_cleaners>
+	COMMAND	onstat
+	<OPTIONS>-C</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_page_flushers>
+	COMMAND	onstat
+	<OPTIONS>-F</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_glbtranids>
+	COMMAND	onstat
+	<OPTIONS>-G</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_partition_buffers>
+	COMMAND	onstat
+	<OPTIONS>-P</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_lru_queues>
+	COMMAND	onstat
+	<OPTIONS>-R</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_waiters>
+	COMMAND	onstat
+	<OPTIONS>-X</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_all>
+	COMMAND onstat
+	<OPTIONS>-g all</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_threads>
+	COMMAND onstat
+	<OPTIONS>-g ath</OPTIONS>
+	<OPTIONS>-g wai</OPTIONS>
+	<OPTIONS>-g act</OPTIONS>
+	<OPTIONS>-g rea</OPTIONS>
+	<OPTIONS>-g sle</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_long_spins>
+	COMMAND onstat
+	<OPTIONS>-g spi</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_vp_stats>
+	COMMAND onstat
+	<OPTIONS>-g sch</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_locked_mutex>
+	COMMAND onstat
+	<OPTIONS>-g lmx</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_mutex_waits>
+	COMMAND onstat
+	<OPTIONS>-g wmx</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_con_waits>
+	COMMAND onstat
+	<OPTIONS>-g con</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_print_stack>
+	COMMAND onstat
+	<OPTIONS>-g stk <tid></OPTIONS>
+	<OPTIONS>-g stk all</OPTIONS>
+</COMMAND>
+
+<COMMAND rashelp_onstat_print_stack>
+	COMMAND onstat
+	<OPTIONS>-g stk <tid> light</OPTIONS>
+	<OPTIONS>-g stk all light</OPTIONS>
+	<OPTIONS>-g stk <tid> block <seconds></OPTIONS>
+	<OPTIONS>-g stk all block <seconds></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_global_info>
+	COMMAND onstat
+	<OPTIONS>-g glo</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_seg>
+	COMMAND onstat
+	<OPTIONS>-g seg</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_block_map>
+	COMMAND onstat
+	<OPTIONS>-g rbm</OPTIONS>
+	<OPTIONS>-g nbm</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_pool>
+	COMMAND onstat
+	<OPTIONS>-g mem <pool_name></OPTIONS>
+	<OPTIONS>-g mem <session_id></OPTIONS>
+	<OPTIONS>-g afr <pool_name></OPTIONS>
+	<OPTIONS>-g afr <session_id></OPTIONS>
+	<OPTIONS>-g ffr <pool_name></OPTIONS>
+	<OPTIONS>-g ffr <session_id></OPTIONS>
+	<OPTIONS>-g ufr <pool_name></OPTIONS>
+	<OPTIONS>-g ufr <session_id></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_io>
+	COMMAND onstat
+	<OPTIONS>-g ioa</OPTIONS>
+	<OPTIONS>-g iov</OPTIONS>
+	<OPTIONS>-g iof</OPTIONS>
+	<OPTIONS>-g iog</OPTIONS>
+	<OPTIONS>-g iob</OPTIONS>
+	<OPTIONS>-g ioq</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_partition_profile>
+	COMMAND onstat
+	<OPTIONS>-g ppf</OPTIONS>
+	<OPTIONS>-g ppf 0</OPTIONS>
+	<OPTIONS>-g ppf <partition_number></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_print_generic_pages>
+	COMMAND onstat
+	<OPTIONS>-g pgp</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_thread_profile>
+	COMMAND onstat
+	<OPTIONS>-g tpf</OPTIONS>
+	<OPTIONS>-g tpf 0</OPTIONS>
+	<OPTIONS>-g tpf <tid></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_network>
+	COMMAND onstat
+	<OPTIONS>-g nta</OPTIONS>
+	<OPTIONS>-g ntu</OPTIONS>
+	<OPTIONS>-g ntt</OPTIONS>
+	<OPTIONS>-g ntm</OPTIONS>
+	<OPTIONS>-g ntd</OPTIONS>
+	<OPTIONS>-g nss</OPTIONS>
+	<OPTIONS>-g nss <session_id></OPTIONS>
+	<OPTIONS>-g nsc</OPTIONS>
+	<OPTIONS>-g nsc <client_id></OPTIONS>
+	<OPTIONS>-g nsd</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_stack_size>
+	COMMAND onstat
+	<OPTIONS>-g sts</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_dic_cache>
+	COMMAND onstat
+	<OPTIONS>-g dic</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_open_tables>
+	COMMAND onstat
+	<OPTIONS>-g opn</OPTIONS>
+	<OPTIONS>-g opn <tid></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_stats>
+	COMMAND onstat
+	<OPTIONS>-g qst</OPTIONS>
+	<OPTIONS>-g wst</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_rwm>
+	COMMAND onstat
+	<OPTIONS>-g rwm</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_ses>
+	COMMAND onstat
+	<OPTIONS>-g ses</OPTIONS>
+	<OPTIONS>-g ses <session_id></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_sql>
+	COMMAND onstat
+	<OPTIONS>-g sql</OPTIONS>
+	<OPTIONS>-g sql <session_id></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_stq>
+	COMMAND onstat
+	<OPTIONS>-g stq</OPTIONS>
+	<OPTIONS>-g stq <session_id></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_stm>
+	COMMAND onstat
+	<OPTIONS>-g stm</OPTIONS>
+	<OPTIONS>-g stm <session_id></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_smb>
+	COMMAND onstat
+	<OPTIONS>-g smb</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_dri>
+	COMMAND onstat
+	<OPTIONS>-g dri</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_pos>
+	COMMAND onstat
+	<OPTIONS>-g pos</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_mgm>
+	COMMAND onstat
+	<OPTIONS>-g mgm</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_lsc>
+	COMMAND onstat
+	<OPTIONS>-g lsc</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_lap>
+	COMMAND onstat
+	<OPTIONS>-g lap</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_ddr>
+	COMMAND onstat
+	<OPTIONS>-g ddr</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_dmp>
+	COMMAND onstat
+	<OPTIONS>-g dmp <address> <length></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_src>
+	COMMAND onstat
+	<OPTIONS>-g src <pattern> <mask></OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_dll>
+	COMMAND onstat
+	<OPTIONS>-g dll</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_ssc>
+	COMMAND onstat
+	<OPTIONS>-g ssc pool</OPTIONS>
+	<OPTIONS>-g ssc all</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_cache>
+	COMMAND onstat
+	<OPTIONS>-g cac</OPTIONS>
+	<OPTIONS>-g cac am</OPTIONS>
+	<OPTIONS>-g cac am <AM_name></OPTIONS>
+	<OPTIONS>-g cac cast</OPTIONS>
+	<OPTIONS>-g cac dst</OPTIONS>
+	<OPTIONS>-g cac opci</OPTIONS>
+	<OPTIONS>-g cac prc</OPTIONS>
+	<OPTIONS>-g cac typei</OPTIONS>
+	<OPTIONS>-g cac typei <xtype_id></OPTIONS>
+	<OPTIONS>-g cac typen</OPTIONS>
+	<OPTIONS>-g cac typen <xtype_name></OPTIONS>
+	<OPTIONS>-g cac agg</OPTIONS>
+	<OPTIONS>-g cac stmt</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_symbols>
+	COMMAND onstat
+	<OPTIONS>-g sym</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_archive>
+	COMMAND onstat
+	<OPTIONS>-g arc</OPTIONS>
+</COMMAND>
+
+<COMMAND onstat_g_diagnostics>
+	COMMAND onstat
+	<OPTIONS>-g ras</OPTIONS>
+</COMMAND>
+

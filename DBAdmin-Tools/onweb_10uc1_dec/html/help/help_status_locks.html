@@ -1,0 +1,57 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Locks and Latches </h3></font>
+<p> The <font color="0000CC"> Locks and Latches</font> page displays the
+information about table locks that is stored in the lock table.
+A latch gives a thread the right to access a
+shared-memory resource. A lock prevents other threads from writing to a
+buffer until the thread that placed the lock is finished with the buffer and
+releases the lock.
+The lock table can contain the following types of locks:</p>
+<ul>
+<li>Shared locks (S), set by SELECT </li>
+<li>Exclusive locks (X), set by INSERT, UPDATE, or DELETE</li>
+<li>Update locks (U), set by SELECT in an update cursor</li>
+<li>Byte lock (B), set by any statement that updates VARCHAR columns</li>
+</ul>
+<p>In addition, the lock table might store intent locks with the same lock type.
+ A process uses an intent lock to register its possible intent to lock 
+an item, so that other processes cannot place a lock on the item, but
+ can read it.
+</p>
+
+<p> <A name=#locks> <b>Locks </A></b><BR>
+Uses the output of <font color="0000CC"> onstat -k</font>  to display lock information by address.
+<p>The lock information includes the address of the thread that is holding
+ the lock. This address corresponds to the address in the <font color="0000CC">Address </font> 
+field of the <font color="0000CC"> Sessions</font> page in the <font color="0000CC"> Users</font> set of pages.
+ </p>
+<p> <A name=#spins> <b>Spin Locks </A></b><BR>
+Uses the output of <font color="0000CC"> onstat -g spi</font>  to display
+information about spin locks that virtual processors
+have spun more than 10,000 times to acquire.</p>
+<p>
+These spin locks are called
+<i>longspins</i>.  Excessive longspins might
+indicate an overloaded system, too many virtual
+processors for a given computer or node, or an internal
+problem. To reduce longspins, reduce the number of
+(generally class CPU) virtual processors, reduce the load
+on the computer, or use the no-age or processor affinity
+features.
+ </p>
+<p> <A name=#latches> <b>Latches </A></b><br>
+Uses the output of <font color="0000CC"> onstat -s</font>  to display general
+information about latches on the database server.
+<p>
+Note that not all threads that own latches are user threads.
+The <font color="0000CC">address</font> field contains the thread-control block address.
+Latch information also includes the abbreviated name of the 
+resource that the
+latch controls, such as <font color="0000CC"> bf</font> for buffers
+ and <font color="0000CC"> chunks</font>  for the chunk
+table.
+ </p>
+</TD></TR></TABLE>

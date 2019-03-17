@@ -1,0 +1,178 @@
+
+################################################################
+			NEW !!!
+Added by Carlton Doe  10/8/1999
+
+This archive contains two versions of the dbdiff2 program source code.
+   dbdiff2_old.4gl is the latest version that Jack Parker, the original author
+        created. This readme file was created as part of that version. 
+   dbdiff2_new.4gl is an updated version created by David Williams.  David
+        did not provide any additional documentation to this version so I do
+        not know what has been specifically added or deleted.
+
+To compile and use this program, change the name of one of the 4GL files to
+dbdiff2.4gl then run make.  
+################################################################
+
+Enclosed is dbdiff2.4gl and a Makefile to compile it.
+
+dbdiff2 generates SQL to bring one version (-nd) of a database in line with
+another (-od).  Please be careful with the SQL generated.  This program has
+been tested - but not exhaustively.  Don't run the SQL blind - look at it and
+check it first.  This pgm is placed in the public domain without any
+warranty whatsoever.  If you use it and it trashes your database - then you
+should be more careful - but it is not my problem.
+
+The purpose in offering this code is to allow y'all to find the bugs for me.
+So be sure to let me know what goes wrong eh?
+
+By now you have unpacked the file (or you can read the directions about
+20 lines up on how to do that).  To compile dbdiff2 type 'make all'.  This
+should compile dbdiff2 as well as two forms w_log.frm and server.frm.
+
+------------------------------------
+
+Syntax is listed at the start of the source and explained at the end of this 
+file - or can be obtained by using a 'dbdiff2 -?'.
+
+In case you don't notice - it outputs to /tmp/mod_db.sql.  This
+can be changed with a -o switch.
+
+If EITHER of the engines you are working with are SE then use the "-db SE"
+switch.
+
+dbdiff2 does not currently resolve columns that are out of order.  The only 
+way I can think of doing that without losing data is to unload the table, 
+drop, recreate it properly and reload.  I am working on a rebuild option to 
+generate SQL to do that.
+
+In the index portion there is no gaurantee in what order I'll get the indices.
+I can't think of a way to sort to resolve this... If I need to CLUSTER an
+index, and a different index is CLUSTERED on the target engine then there
+is no gaurantee that the code will NOT CLUSTER the old index before
+CLUSTERing the new index. This would result in a runtime error for the SQL
+code.  Accordingly I generate a warning - a comment in the SQL code 
+identifying both indices and a message on the tube.
+
+There may be some things that SE doesn't support ('WITH NO LOG'?),
+please let me know.
+
+------------------------------------
+
+Future (prioritized):
+
+Permissions (authority tables)	( in process - haven't done columns yet )
+Rebuild table option when column order is hosed.
+Full Support for ANSI mode
+Form driven option
+
+------------------------------------
+Syntax:
+
+dbdiff2 [-db SE|OL]  engine type - SE or Online (Online=default)
+
+		If either of the two engines is an SE engine then use -db SE 
+		since it will not support the online specific code.
+
+        -od  old database name
+
+		This is the database you are using as the model.
+
+        -nd  new database name
+
+		This is the database you are generating code to alter.
+
+        [-o]   output file name (default = /tmp/mod_db.sql)
+
+		Self explanatory.
+
+        [-a]   Authority tables (permissions)
+
+		Will generate code to bring table permissions in line 
+		with the '-od' database.  (In the future this switch will
+		also correct column level permissions as applicable).
+
+        [-u]   Users
+
+		Will generate code to bring user permissions in line 
+		with the '-od' database.
+
+        [-s1]  Only do segment 1
+
+		Only unload the files from -od.  This option is meant for those
+		who cannot connect to two databases within the code.
+
+        [-s2]  Only do segment 2
+
+		Proceed with generation of code.  This presumes that dbdiff2
+		has already been run with the -s1 switch.
+
+        [-dbg] debug mode on
+
+		Currently dbdiff2 is quiet unless it runs into a synonym
+		which points to another server - in which case it will
+		ask you if you wish the new database to point to a different
+		server.  -dbg displays status messages as the program rolls
+		along.
+
+        [-t]   table name specification
+
+		Like it sounds.  -t table will generate code for ONE TABLE
+		ONLY - where applicable.  It may also be used as a wildcard,
+		e.g.: 
+			-t 'prefix*' 
+		or 
+			-t '*suffix'
+
+	[-c]   process constraints. (Default is no)
+
+		will generate code to support constraints
+
+	[-trg] process triggers. (Default is no)
+
+		will generate code to support triggers
+
+	[-spl] process stored procedures. (Default is no)
+
+		will generate code to support stored procedures
+
+	[-q]   Quiet mode - no messages
+
+	[-svr filename] identifies a file of servers.  This is in case your
+	       first database uses a different set of servers for synonyms
+	       than the second database (our case).  Format of the file is:
+
+		server1|server2
+
+		and means change all references to server1 to server2.  Up
+		to 20 different servers are supported, each on their own line.
+		Feel free to change the code to handle more (max_servers and
+		DEFINE servers ARRAY [20]).  The default file name is 
+		"dbd.servers".  Upon completion of a the program any new 
+		server changes required are written out to this file.  So
+		running the program once will log all server swaps you 
+		normally do and then use those forever after.
+
+	[-lg]	Turn on logging (default is dbdiff2.log).  Status messages 
+		are written to this logfile.
+
+	[-lgf filename] identifies a file to use instead of dbdiff2.log.
+		Also turns on logging.
+		
+	[-all]  the same as -c -dbg -a -u -spl -trg.
+
+        [?]    usage
+
+		Generate a brief explanatory message.
+
+Final:
+
+	Only two switches are required -od and -nd.  Although the following
+	are legal:
+
+		dbdiff2 -od database -s1
+
+	and
+
+		dbdiff2 -nd database -s2
+

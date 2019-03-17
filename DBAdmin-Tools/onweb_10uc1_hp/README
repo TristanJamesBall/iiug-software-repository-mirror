@@ -1,0 +1,80 @@
+README - onweb.1.00.UC1
+
+IMPORTANT
+
+ONWeb must be installed on the same machine as the Informix instances
+that are to be managed. For Informix 8.21 and Enterprise Decision
+servers, ONWeb must be installed on the same node as coserver 1.
+
+
+UPGRADING FROM 1.00.UC1B2
+
+        1. As root, stop the ONWeb server:
+                <onwebinstalldir>/sbin/onwebctl stop
+        2. (Optional) As root, remove the previous ONWeb installation
+        3. As root, install the new ONWeb distribution as described below
+
+NEW INSTALLATION
+
+You should create a directory and copy the ONWeb tar file into
+it. Then unpack the tar file:
+
+	cd <installation directory>
+	tar xf onweb.1.00.UC1.tar
+
+This file is the README file in the installation directory.
+
+To complete the installation, become root and execute
+
+	installonweb
+
+You must run installonweb on the machine which will run the ONWeb
+server. Installation onto network mounted drives may fail if the root
+user does not have permission to change ownership and mode of files.
+
+You can start the ONWeb server by running
+	
+	sbin/onwebctl start
+
+and stop it with 
+
+	sbin/onwebctl stop
+
+The ONWeb server must be running before users can access ONWeb.
+
+You may want to configure your operating system to start and stop the
+ONWeb server whenever the machine is rebooted. The procedure for doing
+this is operating-system dependent.
+
+The HTTP server produces logfiles in httpd/var/log.
+
+
+PLATFORMS AND VERSIONS
+
+ONWeb has been tested with the following Informix server versions:
+
+IDS 7.23
+IDS 7.24
+IDS 7.30
+IDS 7.31
+IDS w/ AD/XP 8.21
+IEDS 8.30
+IIF 2000 9.20
+
+ONWeb has been tested on the following platforms:
+
+IBM AIX 4.2.1
+IBM AIX 4.3.2
+HP HP-UX 10.20
+HP HP-UX 11.00
+SGI IRIX 6.2
+Microsoft Windows NT 4.0 (Service Pack 4)
+Red Hat Linux (kernel 2.2.5, glibc 2.1.1)
+Sequent DYNIX/ptx 4.4.2
+SNI Reliant Unix 5.43
+Sun Solaris 2.5.1
+Sun Solaris 2.6
+Sun Solaris 2.7
+
+
+

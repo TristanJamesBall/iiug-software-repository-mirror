@@ -1,0 +1,124 @@
+#!/bin/sh
+#
+#   sgetprev   Perform "sccs get" on previous release
+#
+#
+#   SCCS ID: @(#) sgetprev 1.9 11/13/01 10:51:26
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'sgetprev:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+#
+#   Insure there is an SCCS directory or a symbolic link to one
+#
+
+if [ ! -d SCCS ]
+then
+    echo "sgetprev:  no SCCS directory" 1>&2
+    exit 1
+fi
+
+
+#
+#   Scan command line to build arg list for sccs sccsdiff command(s)
+#
+
+FILE_LIST=""
+OPT_LIST=""
+DOIT='Y'
+VERBOSE=""
+
+for ARG in $*
+do
+    case "$ARG" in
+
+        -n )
+            DOIT=''
+            shift
+            ;;
+
+        -v )
+            VERBOSE="Y"
+            shift
+            ;;
+
+        -r )
+            echo 'sgetprev:  explicit (-r) not allowed' 1>&2
+            exit 1
+            ;;
+
+        -* )
+            OPT_LIST="$OPT_LIST $ARG"
+            shift
+            ;;
+
+        s.* )
+            for FILE in `cd SCCS ; ls $ARG | sed 's/^s\.//'`
+            do
+                FILE_LIST="$FILE_LIST $FILE"
+            done
+
+            shift
+            ;;
+
+        * )
+            FILE_LIST="$FILE_LIST $ARG"
+            shift
+            ;;
+    esac
+done
+
+
+#
+#   Make sure some files were specified
+#
+
+if [ -z "$FILE_LIST" ]
+then
+    echo "sgetprev:  no files specified" 1>&2
+    exit 1
+fi
+
+
+#
+#   Perform sccs get command(s)
+#
+
+for FILE in $FILE_LIST
+do
+
+    LAST_VER=`sccs prt $FILE | head -4 | tail -1 | nawk '{ print $2 }'`
+
+    if [ "$LAST_VER" = "1.1" ]
+    then
+        echo "sgetprev: most recent version of '$FILE' is 1.1" 1>&2
+        continue
+    fi
+
+    RELEASE=`echo $LAST_VER | cut -f1 -d.`
+    CUR=`echo $LAST_VER | cut -f2 -d.`
+    PREV=`expr $CUR - 1`
+
+    if [ -n "$VERBOSE" ]
+    then
+        echo "sccs get $OPT_LIST -r${RELEASE}.${PREV} $FILE"
+    fi
+
+    if [ -n "$DOIT" ]
+    then
+        sccs get $OPT_LIST -r${RELEASE}.${PREV} $FILE
+    fi
+
+done

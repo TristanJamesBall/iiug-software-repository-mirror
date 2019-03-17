@@ -1,0 +1,39 @@
+{#	%Z% %M% %I% %D%}
+{
+	Form:		rep_box2.per
+	Date:		03-1991
+	Purpose:	Wide screen reporting box
+	Author:		JH
+}
+
+database formonly
+
+screen
+{
+[title                                                              ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[f001                                                               ]
+[m                                                                  ]
+
+}
+end
+
+attributes
+	title= formonly.title type char,noentry,reverse;
+	f001 = formonly.selection type char,noentry;
+	m	 = formonly.msgline type char,noentry;
+end
+
+instructions
+	delimiters "  ";
+	screen record s_do_pulld[10] (selection);
+end
+

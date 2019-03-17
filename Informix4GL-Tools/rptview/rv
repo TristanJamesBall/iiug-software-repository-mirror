@@ -1,0 +1,20 @@
+export RVPATH=/home/itodorov/util #location of the i_rptmn.4ge utility 
+				  #(REQUIRED)
+export DBS=onsts001		  #database to be used for creation of temp
+				  #tables (REQUIRED)
+export TPATH=/home/itodorov/aa    #directory to be used for creation of temp 
+				  # files - starting with the letters aaa..
+				  #(REQUIRED)
+export MAXL=300			  #length of the frames to be viewed
+export SCRDISP=0		  #whether to show and move in terms of
+				  #screens or lines
+export BFR_PROCESS=0
+export PWD1=$PWD
+if [ "$1" != "" ]
+then
+k=$PWD\/$1
+else
+k="$1"
+fi
+cd $RVPATH 
+i_rptmn.4ge $k $2 $3 

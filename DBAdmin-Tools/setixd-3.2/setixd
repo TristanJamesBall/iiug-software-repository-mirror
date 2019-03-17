@@ -1,0 +1,315 @@
+#!/bin/ksh
+#
+#   "@(#)$Id: setixd.sh,v 3.2 2005/02/12 05:44:56 jleffler Exp $"
+#
+#   Set Informix environment from command line
+#
+#   Usage:
+#   . setixd [-tV][-o|-s][-n][-v N][-S server ][-O onconfig | -T tbconfig] \
+#          [-H sqlhosts][-e VAR=value][-u VAR] newinformixdir
+#   -e VARIABLE=value (export variable with given value)
+#   -n NewEra (adds NewEra shared library directories)
+#   -o OnLine (default) (4.x and 5.x only)
+#   -s SE (4.x and 5.x only)
+#   -u VARIABLE (unset variable)
+#   -v Version N (default: 6.00 or later, OnLine Dynamic Server)
+#   -H $INFORMIXSQLHOSTS (6.00 and later)
+#   -L Add library directory to LD_LIBRARY_PATH
+#   -O $ONCONFIG (6.00 and later)
+#   -S $INFORMIXSERVER (default: `uname -n`) (6.00 and later)
+#   -T $TBCONFIG (4.x and 5.x only)
+#   -t Trace new environment (debugging)
+#   -V Print version of setixd and exit
+#
+# This script is invoked via the dot command, so the error handling process
+# cannot use exit 1 on an error because it will disconnect you as you try
+# to login to a remote machine, for example.  Hence the rather devious
+# approach of creating a function setixd(), invoking it, and then unsetting
+# it (and the auxilliary setixd_error(), setixd_usage() and setixd_setvar()
+# functions).  Inside setixd(), we return after every setixd_error(),
+# setixd_usage() or failed setixd_setvar().
+#
+# Note that this code uses the POSIX shell notation $((expression)) to
+# evaluate an arithmetic value.
+
+arg0=`basename $0 .sh`
+
+setixd_error(){
+	echo "$arg0: $*" 1>&2
+}
+
+setixd_usage(){
+	{
+	echo "Usage: $arg0 [-o|-s] [-n] [-v N] [-S server] [-H sqlhosts] \\"
+	echo "\t\t[-O onconfig | -T tbconfig] [-L libdir] [-e VAR=value] [-u VAR] informixdir"
+	} 1>&2
+}
+
+setixd_setvar(){
+	var=`expr "$1" : '\([A-Za-z_][A-Za-z0-9_]*\)=.*'`
+	val=`expr "$1" : '[A-Za-z_][A-Za-z0-9_]*=\(.*\)'`
+	case "$var" in
+	INFORMIXDIR|INFORMIXSERVER|INFORMIXSQLHOSTS|ONCONFIG|TBCONFIG)
+		setixd_error "Cannot set $var via -e option";
+		return 1;;
+	*)
+		eval `printvar $var "$val"`
+		export $var;
+		return 0;;
+	esac
+}
+
+setixd(){
+
+	optind=$OPTIND
+	OPTIND=1
+	oflag=
+	sflag=
+	nflag=
+	tflag=no
+	version=
+	server=
+	tbconfig=
+	onconfig=
+	sqlhosts=
+	new_ixd=
+	auxlibs=
+	while getopts e:nostu:v:H:L:O:S:T:V opt
+	do
+		case "$opt" in
+		e) setixd_setvar "$OPTARG" || return 1;;
+		u) unset "$OPTARG";;
+		n) nflag=yes;;
+		o) oflag=yes;;
+		s) sflag=yes;;
+		t) tflag=yes;;
+		v) version="$OPTARG";;
+		S) server="$OPTARG";;
+		H) sqlhosts="$OPTARG";;
+		O) onconfig="$OPTARG";;
+		T) tbconfig="$OPTARG";;
+		L) auxlibs="$auxlibs $OPTARG";;
+		V) echo $arg0 'Version $Revision: 3.2 $ ($Date: 2005/02/12 05:44:56 $)' | rcsmunger; exit 0;;
+		*) setixd_usage; return 1;;
+		esac
+	done
+	# POSIX shell notation (Korn, Bash, but not Bourne)
+	shift $(($OPTIND - 1))
+	# Bourne-shell acceptable; works in others, but ouch!
+	#shift `expr $OPTIND - 1`
+
+	if [ $# != 1 ]
+	then setixd_usage; return 1
+	fi
+	new_ixd=$1
+
+	if [ "$oflag$sflag" = "yesyes" ]
+	then setixd_usage; return 1
+	elif [ -n "$onconfig" ] && [ -n "$tbconfig" ]
+	then setixd_usage; return 1
+	fi
+
+	if [ ! -d $new_ixd ]
+	then setixd_error "new INFORMIXDIR $new_ixd is not a directory"; return 1
+	fi
+
+	# Standardize on $onconfig
+	if [ -n "$tbconfig" ] && [ -z "$onconfig" ]
+	then onconfig="$tbconfig"
+	fi
+	unset tbconfig
+
+	# Reasonable default (works for 6.0x through 9.0x, in fact)
+	if [ -z "$version" ]
+	then version=7.20
+	fi
+
+	old_ixd=${INFORMIXDIR:-/usr/informix}
+	old_bin=${old_ixd}/bin
+
+	# Set the fundamentals (IXD is a convenient abbreviation)
+	INFORMIXDIR=$new_ixd
+	export INFORMIXDIR
+	IXD=$INFORMIXDIR
+	export IXD
+
+	home_bin=$HOME/bin
+	real_bin=${REAL_HOME:+"$REAL_HOME/bin"}
+
+	# Sort out PATH
+	new_bin=$INFORMIXDIR/bin
+	if [ $old_bin = $new_bin ]
+	then
+		old_bin=""
+	fi
+	PATH=`clnpath :$home_bin:$real_bin:$new_bin:$PATH $old_bin`
+	export PATH
+
+	unset home_bin real_bin
+
+	# Sort out LD_LIBRARY_PATH
+	# Unconditionally do this, which requires two stages:
+	# 1. Remove old values
+	# 2. Append new values
+	# Note that the previous optimization of testing whether $old_ixd
+	# equals $new_ixd fails on Linux because the startx process
+	# (actually, xinit or something it uses) clobbers LD_LIBRARY_PATH.
+
+	# List of old directories to be removed.  There are more possible
+	# old directories to be removed than new ones to be added.
+	# Add dot to list of old directories.
+	old_lib=${old_ixd}/lib
+	old_l_e=${old_lib}/esql:
+	old_l_t=${old_lib}/tools:
+	old_l_n=${old_lib}/newera:
+	old_l_o=${old_ixd}/odbc/lib:
+	old_l_d=${old_ixd}/odbc/dlls
+	old_lib=${old_lib}:${old_l_e}${old_l_t}${old_l_n}${old_l_o}${old_l_d}:.
+	unset old_l_e old_l_n old_l_t old_l_o old_l_d
+
+	# List of new directories to be added
+	new_lib=${new_ixd}/lib
+	new_l_t=${new_lib}/tools:
+	case "$version" in
+	[45]|[45].*)
+		new_l_e=""
+		new_l_d=""
+		new_l_n="";;
+	*)
+		new_l_e="${new_lib}/esql:"
+		if [ "$nflag" = "yes" ]
+		then
+			new_l_d=${new_ixd}/odbc/dlls:
+			new_l_n=${new_lib}/newera:
+		else
+			new_l_d=""
+			new_l_n=""
+		fi
+		;;
+	esac
+	new_lib=${new_lib}:${new_l_e}${new_l_t}${new_l_n}${new_l_d}
+	unset new_l_e new_l_n new_l_t new_l_d
+	LD_LIBRARY_PATH=`clnpath /usr/lib:$LD_LIBRARY_PATH $old_lib`
+	LD_LIBRARY_PATH=`clnpath /usr/lib:$LD_LIBRARY_PATH:$new_lib`
+	export LD_LIBRARY_PATH
+
+    if [ -n "$auxlibs" ]
+    then
+        for libdir in $auxlibs
+        do
+            case "$libdir" in
+            /*) : OK;;
+            *)  libdir=$IXD/$libdir;;
+            esac
+			if [ -d $libdir ]
+			then LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$libdir
+			fi
+        done
+        LD_LIBRARY_PATH=`clnpath /usr/lib:$LD_LIBRARY_PATH .`
+        export LD_LIBRARY_PATH
+    fi
+
+	case "$version" in
+	4|4.*)
+		: Version 4.x
+		# Sort out TBCONFIG
+		if [ -n "$onconfig" ]
+		then
+			TBCONFIG=$onconfig
+			export TBCONFIG
+		fi
+		# Sort out SQLEXEC
+		if [ -n "$sflag" ]
+		then
+			SQLEXEC=sqlexec
+			export SQLEXEC
+		elif [ -x $new_ixd/lib/sqlturbo ]
+		then
+			SQLEXEC=sqlturbo
+			export SQLEXEC
+		else unset SQLEXEC
+		fi
+		unset ONCONFIG
+		unset SQLRM
+		unset SQLRMDIR
+		unset INFORMIXSQLHOSTS
+		unset INFORMIXSERVER
+		;;
+	5|5.*)
+		: Version 5.x
+		# Sort out TBCONFIG
+		if [ -n "$onconfig" ]
+		then
+			TBCONFIG=$onconfig
+			export TBCONFIG
+		fi
+		# Sort out SQLEXEC
+		if [ -n "$sflag" ]
+		then
+			SQLEXEC=sqlexec
+			export SQLEXEC
+		elif [ -x $new_ixd/lib/sqlturbo ]
+		then
+			SQLEXEC=sqlturbo
+			export SQLEXEC
+		else unset SQLEXEC
+		fi
+		unset ONCONFIG
+		unset INFORMIXSQLHOSTS
+		unset INFORMIXSERVER
+		;;
+	[6789]|[6789].*|10|10.*)
+		: Version 6.00 and later
+		# Sort out $INFORMIXSERVER (default `uname -n`)
+		if [ -z "$server" ]
+		then
+			if [ -z "$INFORMIXSERVER" ]
+			then server=`uname -n`
+			else server="$INFORMIXSERVER"
+			fi
+		fi
+		INFORMIXSERVER=$server
+		export INFORMIXSERVER
+		# Sort out $ONCONFIG
+		if [ -z "$onconfig" ]
+		then
+			# Preferred setup is ONCONFIG=onconfig.$INFORMIXSERVER
+			if [ -f $INFORMIXDIR/etc/onconfig.$server ]
+			then onconfig="onconfig.$server"
+			else onconfig="onconfig.`echo $server | sed 's/_/./g'`"
+			fi
+		fi
+		ONCONFIG=$onconfig
+		export ONCONFIG
+		unset TBCONFIG
+		# Sort out sqlhosts
+		if [ -z "$sqlhosts" ]
+		then unset INFORMIXSQLHOSTS
+		else
+			INFORMIXSQLHOSTS="$sqlhosts"
+			export INFORMIXSQLHOSTS
+		fi
+		# Clean up old environment variables
+		SQLEXEC=sqlrm
+		export SQLEXEC
+		unset SQLRM
+		unset SQLRMDIR
+		;;
+	*)	setixd_error "unrecognized version number $version"; return 1;;
+	esac
+
+	[ $tflag  = yes ] && dbenv
+
+	# Unset working variables (because this file is dotted)...
+	OPTIND=$optind
+	unset tflag sflag nflag oflag version server sqlhosts onconfig
+	unset optind arg0 opt auxlibs
+	unset new_bin new_ixd new_lib
+	unset old_bin old_ixd old_lib
+}
+
+# Invoke the function defined above!
+setixd "$@"
+
+# Unset functions defined in this file (because this file is dotted)...
+unset -f setixd setixd_setvar setixd_error setixd_usage

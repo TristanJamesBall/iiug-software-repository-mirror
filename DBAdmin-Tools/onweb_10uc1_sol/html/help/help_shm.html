@@ -1,0 +1,96 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="0000CC">About Shared Memory </h3></font>
+<p> The <font color="0000CC"> Memory</font> pages provide 
+information about shared memory used in this
+instance of the database server. You can also add a shared memory
+segment and free unused memory segments.
+ </p>
+
+<p> <A name=#segments> <b>Segments</b> </A>
+<BR> Uses the output of the <font
+color="0000CC">onstat&nbsp;-g&nbsp;seg</font> command to display
+information about memory segments. 
+<ul>
+<li style="margin-bottom:4"> To add a segment with the 
+<font color="0000CC">onmode -a</font>
+command  , click
+<font color="0000CC">Add Segment</font>
+to add a memory segment of the size you specify.
+In the Add Segment page that
+appears, enter the number of kilobytes for the new
+segment. 
+</li>
+<li style="margin-bottom:4"> To free memory segments that are 
+not currently used, 
+click <font color="0000CC">Free
+Unused Segments</font> to execute  <font color="0000CC">onmode&nbsp;-F</font>
+ </li> 
+</ul>
+<p> <A name=#pools> <b>Pools </b> </A>
+<BR>
+Uses the output of  <font
+color="0000CC">onstat&nbsp;-g&nbsp;mem</font> to display 
+a list of memory pools by name. It lists the
+class, address, total size, free size, allocated fragments, and free
+fragments for each pool.
+</p>
+<p>
+To see detailed information about a memory pool, click its name in the
+list. The block pools are listed in a separate section at the bottom
+of the global pool list.
+</p>
+<p>In the detailed information page for the selected pool, click one of
+the following words in the grid title to 
+see a different set of details.
+ </p>
+<ul>
+<li style="margin-bottom:4"> Statistics: the output of <font color="0000CC">onstat -g mem <I>pool_name</I></font></li>
+<li style="margin-bottom:4"> Allocated: the output of <font color="0000CC">onstat -g afr <I>pool_name</I></font></li>
+<li style="margin-bottom:4"> Free: the output of <font color="0000CC">onstat -g ffr
+<I>pool_name</I></font></li>
+<li style="margin-bottom:4"> Usage: the output of <font color="0000CC">onstat -g ufr <I>pool_name</I></font></li>
+</ul>
+<p> <A name=#resident> <b>Resident</b> </A>
+<BR> Uses the output of <font color="0000CC">onstat&nbsp;-g&nbsp;
+rbm</font> to display the bitmap of resident memory.
+ </p>
+<ul>
+<li>To force buffer residency or end forced buffer
+residency by using <font color="0000CC"> onmode&nbsp;-r</font> or
+<font color="0000CC"> onmode&nbsp;-n</font>, click either 
+<font color="0000CC">Force Buffer Cache Residency</font> 
+or <font color="0000CC"> End Forced Buffer Cache Residency</font>. 
+A confirmation page appears for these actions.
+</li>
+</ul>
+
+<p> <A name=#nonres> <b>Non-Resident </b> </A>
+<BR>Uses the the output of
+<font color="0000CC">onstat&nbsp;-g&nbsp;nbm</font> to display 
+considerably larger set of
+bitmaps for non-resident virtual memory segments.
+ </p>
+
+<p> <A name=#dictionary> <b>Dictionary Cache </b> </A>
+<BR>
+Uses the output of <font color="0000CC"> onstat -g dic</font> to display
+information about the data-dictionary cache.
+When a session executes an SQL statement that requires accessing a system
+catalog table, the database server reads the system catalog tables and stores
+information about them
+ in memory structures that it can access efficiently. 
+These structures are cached in the virtual portion of shared memory 
+for use by all sessions. 
+</p>
+<ul>
+<li>To see detailed information about the dictionary cache for a system
+catalog table, click the underlined catalog-table name in the <font color="0000CC"> Table</font>
+column in the grid. The detailed information page uses the output of the
+<font color="0000CC"> onstat&nbsp;-g&nbsp;dic <i>table_name</i></font> command.
+</li>  
+</ul>
+
+</TD></TR></TABLE>

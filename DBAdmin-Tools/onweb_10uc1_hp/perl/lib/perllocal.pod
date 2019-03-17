@@ -1,0 +1,176 @@
+=head2 Tue Jun  1 11:07:23 1999: C<Module> L<GD>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 1.18>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Tue Jun  1 11:10:11 1999: C<Module> L<Unicode::Map8>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 0.05>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Tue Jun  1 11:10:30 1999: C<Module> L<GIFgraph>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 1.10>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Tue Jun  1 11:10:50 1999: C<Module> L<Unicode::String>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 2.01>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Thu Jul 15 11:36:11 1999: C<Module> L<GD>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 1.18>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Thu Jul 15 11:38:45 1999: C<Module> L<Unicode::Map8>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 0.05>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Thu Jul 15 11:38:59 1999: C<Module> L<GIFgraph>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 1.10>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+
+=head2 Thu Jul 15 11:39:13 1999: C<Module> L<Unicode::String>
+
+=over 4
+
+=item *
+
+C<installed into: /vobs/admin_tools/onweb/svr/perl/lib/site_perl/5.005>
+
+=item *
+
+C<LINKTYPE: dynamic>
+
+=item *
+
+C<VERSION: 2.01>
+
+=item *
+
+C<EXE_FILES: >
+
+=back
+

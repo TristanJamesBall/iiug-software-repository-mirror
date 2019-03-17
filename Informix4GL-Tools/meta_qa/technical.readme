@@ -1,0 +1,25 @@
+
+
+Instructions to compile meta_qa (a generic program for detecting differences 
+   between source data files and target data in tables).
+
+1) Make sure you have a working Informix 4gl environment.
+	It needs to be the 64 bit version for the 4glaccess.c file 
+	and in the "compile" script, both the interpretive and machine 
+	code versions will be attempted.
+2) Run the compile script.
+3) If you want to see how it works with some meta-data, create the 
+   meta data table using the .sch file and then load the .unl data file into it
+   for demonstration purposes.
+4) Run the program with -h or -help to display the command line options and 
+   parameters.
+5) Read the documentation that is displayed by the -help.
+6) Prepare a pipe delimited input file with the a header line beginning 
+   with "HEADER|". Each field in the header should contain the name of 
+   a column in the table that is to be audited.
+7) Run the program with the command-line options you require.
+8) Check for warnings and error messages.
+9) Analize the .xls tab delimited spreadsheet audit trail file of differences 
+   that is produced.
+
+

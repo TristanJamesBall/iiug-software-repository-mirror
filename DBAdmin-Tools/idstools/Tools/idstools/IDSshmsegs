@@ -1,0 +1,110 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSshmsegs
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:59 $
+#     $Locker:  $
+#        $Log: IDSshmsegs,v $
+#        Revision 1.1  2000/06/24 16:42:59  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+# BUFF_SIZE=`onstat -b | grep "buffer size" | awk ' { print $8 } ' `
+AWK=awk
+DATA_FILE=/tmp/${LOGNAME}.XDBshmsegs.dat
+TMP=/tmp
+ISQL=dbaccess
+>${DATA_FILE}
+################################################################################
+
+function get_DBshmseg
+{
+dbaccess sysmaster <<+ 2>/dev/null
+set isolation to dirty read;
+
+unload to ${DATA_FILE}
+select " ", * from syssegments 
++
+# order by seg_class, coserver_id ;
+}
+################################################################################
+function prt_DBshmseg
+{
+awk -F"|" ' 
+BEGIN	{ cls_type=0 ; cls_code="O" ; ttl_mem_bytes=0 ; gr_ttl_mem=0 ;
+{ printf ( "%-80s\n", 
+"----- Shared Memory ------  ----- Blocks ---- --------------------- " ) } 
+{ printf ( "%5s %3s %5s %10s %5s %5s %6s %10s %10s \n", 
+" ", "Cls", "Id", "Size", "Ovhd", "Used", "Free", "Address", "Key" ) }
+	}
+{
+cls_type=$3
+
+gr_ttl_mem+=$4
+
+{ if ( cls_type == 1 )
+	{
+	cls_code = "R"
+	}
+}
+{ if ( cls_type == 2 )
+	{
+	cls_code = "V"
+	}
+}
+{ if ( cls_type == 3 )
+	{
+	cls_code = "M"
+	}
+}
+
+{
+{ printf ( "%5s %3s %5s %10s %5s %5s %6s %10x %10s \n", $1, cls_code, $5, $4, $8, $9, $10, $2, $6 ) }
+}
+}
+END	{
+	{ printf("%10s   %2.0f\n", "Total Memory: ", gr_ttl_mem ) } 
+	}
+'  ${DATA_FILE}
+}
+################################################################################
+>${DATA_FILE}
+get_DBshmseg
+prt_DBshmseg
+#cat ${DATA_FILE}
+rm -f ${DATA_FILE}
+

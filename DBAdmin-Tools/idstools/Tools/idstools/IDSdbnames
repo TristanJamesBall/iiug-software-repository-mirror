@@ -1,0 +1,85 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSdbnames
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:43 $
+#     $Locker:  $
+#        $Log: IDSdbnames,v $
+#        Revision 1.1  2000/06/24 16:42:43  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+get_data()
+{
+dbaccess sysmaster 1>/dev/null 2>&1 <<+
+unload to /tmp/$LOGNAME.sysdatabases.dat
+select 
+sysdatabases.name,
+sysdatabases.owner,
+sysdatabases.created,
+sysdatabases.is_logging,
+sysdatabases.is_buff_log,
+sysdatabases.is_ansi,
+sysdatabases.is_nls,
+sysdatabases.flags,
+sysdatabases.partnum
+from sysdatabases
+order by partnum
++
+}
+
+################################################################################
+get_data
+echo "
+          Host: `uname -n`              `date`
+INFORMIXSERVER: $INFORMIXSERVER    
+      ONCONFIG: $ONCONFIG   
+   INFORMIXDIR: $INFORMIXDIR 
+"
+awk -F"|" ' 
+BEGIN {
+{ printf ( "%20s %8s %12s %2s %2s %2s %2s %5s %10s\n", "Name", "Owner", "Created", "L", "B","A", "N", "F", "Partnum" ) }
+}
+{
+{ printf ( "%20s %8s %12s %2s %2s %2s %2s %5s %10s\n", $1, $2, $3, $4, $5, $6, $7, $8, $9 ) }
+}
+END {
+    { printf("\n\tL = Logging  B = Buffered  A = Ansi  N = NLS  F = Flags\n\n" ) }
+    }
+
+' /tmp/$LOGNAME.sysdatabases.dat
+

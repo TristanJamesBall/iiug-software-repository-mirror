@@ -1,0 +1,3 @@
+fglpc bj
+fglpc random
+cat bj.4go random.4go > bj.4gi

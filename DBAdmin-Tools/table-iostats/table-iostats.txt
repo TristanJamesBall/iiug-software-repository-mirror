@@ -1,0 +1,249 @@
+Program:    table-iostats
+
+Contents:
+    o table-iostats.sh (shell-script)
+
+Author:     Jacob Salomon
+            JakeSalomon@netscape.net
+
+Release:    1.2
+Date:       2000-11-16
+
+
+Motivation:
+
+    Like most such programs, this was motivated by a problem.  The was
+a performance degradation and it fell to the DBA to determine the cause.
+One commonly used tool for monitoring system conditions (since no loyal
+DBA likes to admit his favorite product is faulty) is GLANCE.  In this
+case, it showed disk utilization at 100% of capacity much of the time.
+Since most disk-I/O activity is on the database, I wanted to know which
+tables are being hit on so much.  Note that the the documented tool for
+I/O statistics is an onstat command:
+    onstat -g iof
+yields I/O statistics by chunk.  I wanted to know it by table.  To 
+including the dbspace would be an extra benefit.
+
+    After a bit of playing aorund, I came up with the following query:
+
+select  trim(pt.dbsname) || ":" || trim(pt.tabname) table_name,
+        ds.name dbspace, hex(pt.partnum) partition,
+        isreads, iswrites,   (isreads + iswrites) isios,
+        bufreads, bufwrites, (bufreads + bufwrites) bufios,
+        pagreads, pagwrites, (pagreads + pagwrites) pageios
+  from  sysmaster:sysptprof   pt,
+        sysmaster:sysdbspaces ds,
+        bndb:systables tb
+ where  tb.partnum = pt.partnum
+   and  ds.dbsnum = trunc(pt.partnum / 1048576)
+   and  tb.tabid >= 100
+
+(Note that bndb is the name of one my local databases.)
+
+    The same information for fragmented tables (and detached indexes)
+is a bit more complicated.  See the script code for more information.
+
+The Program:
+
+    Of course, once I am writing a script to run this query and present
+the output, it begins to grow additional legs.  How about I/O statistics
+for temp tables, which do not have an entry in the systables (or sys-
+fragments) catalog of any database?  How about for hash and temp tables
+for which there is no database entry in sysdatabases?  The question
+also arises about what kind of I/O statistics to display: Separate
+columns for reads and writes or summary data?  What about tables that
+just sit there and have had no I/O activity since the sercer started?
+
+    The result of all this speculation is the script, table-iostats.sh,
+with its myriad options.  To see all available options, use the -h
+option for help.
+
+------------------------------------------------------------------------
+$ table-iostats.sh -h
+
+Usage:
+table-iostats.sh [-h] [-c] [-s] [-p] [-m] [-z] [-T] [-H]
+         [-d database] [-t table] [-D dbspace]
+-h : This help text. If included, ignore all other options
+-c : Include system catalogs in the listing. Default: Omit them.
+-s : Include partitions in the sysmaster and sysutils databases.
+     Default: Omit sysmaster and sysutils.
+-p : Display seParate columns for read and write I/O statistics instead
+     of the default: (read+write) statistics in a single column.
+-m : Display suMmary I/O statistics - (read+write) in a single columns.
+     Normally, this is the default anyway. However, if you have speci-
+     fied -p then you would get the separate columns only.
+     If you specify -mp then table-iostats.sh will display separate read
+     and write columns as well as the summary column.
+-z : Display data for tables even if no I/O activity has been reported.
+     Default: Skip tblspaces for which the I/O count is 0.
+-T : Include I/O statistics for user defined Temp tables. Default is to
+     omit temp tables.
+-H : Include I/O statistics for system defined HASH and SORT tables.
+     Default is to omit hash and temp tables.
+-d : Specify a database for which to display partitions.
+     You can explicitly specify sysmaster or sysutils here, without
+     using the -s option.
+     To specify multiple databases, use: -d database1,database2..
+     If you separate with spaces usage will ignore all but the first
+     database.
+     Default: All databases (except sysmaster and sysutils).
+-t : A list of table names.  If specifying more than one table
+     separate them with commas, not spaces.
+     If listing tables, you should also include the database name with
+     the -d <database> option.
+     To specify multiple tables, use: -t table1,table2..  If you
+     separate with spaces usage will ignore all but the first table.
+     Default: All [non-catalog] tables in the specified database(s).
+-D : Include I/O statistics for only those tables that reside in the
+     specified DBspace.  To specify multiple DBspaces, use the same
+     convention as above: -D dbspace1,dbspace2 .
+     Default: Tables in all dbspaces.
+------------------------------------------------------------------------
+
+Explanation of Options
+
+This section describes the options in greater detail (where appropriate)
+than the above help text.
+
+-h  (Rather self explanetory)
+
+-c  Catalogs. Normally there is not a great deal of constant activity
+    on the system catalogs and little the admin could do about it it
+    there were. For this reason, and in the interest of shortening the
+    output, the default is to deliberately skip system catalogs from
+    this analysis.  For those curious about I/O activity on catalogs,
+    as well as situations where thrashing on catalogs is suspected, we
+    use the -c option to add catalog status to the output.
+
+-s  SMI tables. If catalogs tend not to be examined for I/O statistics,
+    how much less should the DBA be interested in I/O statistics for
+    the SMI tables.  Most of the documented SMI tables are views with
+    no entries in sysptprof (ParTition PROFiles) and the remainder are
+    mostly pseudo tables, wherein I/O statistics (if present) are
+    meaningless.  There might be some I/O activity in the arc_ tables
+    that support OnArchive but it is unlikely that any I/O activity on
+    these tables could be a significant contributor to a performance
+    hit.
+
+    This is also the case with tables in the sysutils database, which
+    support the API for other utilities, usually archive programs like
+    OnBar.
+
+    For this reason, the default is to omit all tables in the SMI and
+    sysutils databases from the list of I/O statistics.  But, as with
+    the catalogs, if you want to see them, use the -s option to include
+    these databases in the output.
+
+-T  Temp tables. Temporary tables are more often short-lived entities.
+    Even with a significant amout of I/O it is difficult to pinpoint
+    a flurry of activity because it may be gone the next time you run
+    the program.  But for those times when temp-table activity may be
+    significant (far more frequently than catalogs) you have the -T
+    option to include temp tables in the output.  Note that this
+    applies only to temp tables that wer created by an SQL command like
+    SELECT .. INTO TEMP .. or CREATE TEMP TABLE.. Temp tables created
+    by the engine for sorting are handled by the -H option.
+
+-H  Hash Tables. For the duration of some reasonably large queries with
+    joins and sorts, the engine creates internal temp tables with names
+    like SORTTEMP:th_tmprun_d0feb220 or HASHTEMP:th_overflow_ffffff.
+    These database names do not represent actual databases; they do not
+    have entries in the database tblspace (or sysmaster:sysdatabases).
+    As with user-created temp tables these are usually short-lived,
+    making it difficult to actually track I/O activity.  But there are
+    situations - large sorts, complex joins - wherein the I/O activity
+    can be significant. If you suspect this to be the case, then use
+    the -H option with your command.
+
+-z  Zero-activity rows. Often, there are table that have had no I/O
+    activity, yet have an entry in the SMI table sysptprof. These zero-
+    activity tables would clutter the output of table-iostats.sh; hence
+    the default is to filter them so they will not display. If you want
+    them, use the -z option and you got 'em.
+
+-p  Separate Format.  Be default, the I/O counts displayed are
+    summaries; each column represents the read count plus write count,
+    looking like:
+
+    |TableName        |DB-Space |Partition |ISAM-IO |Buffer-IO|Page-IO|
+    |imm:alpha_s      |alpha_dbs|0x00C00019|  262306|   271279|     33|
+    |imm:budget       |order_dbs|0x00E00003|  331492|  1680594|   6402|
+    |imm:dept_cls     |imm_dbs  |0x00600126|       6|       54|     24|
+    |imm:div_inventory|imm_frag1|0x0070000A|42902643| 27461527| 422240|
+    |imm:div_inventory|imm_frag2|0x0080000A|42889837| 27455631| 414704|
+    |imm:div_inventory|indexdbs |0x00A00002|11681526| 21242393| 375719|
+    |imm:div_inventory|indexdbs |0x00A00007|17344773| 21819028| 150468|
+
+    Should you desire to separate the read and write I/O activity, you
+    can specify the -p (for seParate) option, as in:
+
+    This will replace those three summary columns into the following
+    6-columns form:
+
+    |ISAM-RD |ISAM-WR|Buffer-RD|Buffer-WR|Page-RD|Page-WR|
+    |  262306|      0|   271279|        0|     33|      0|
+    |  331518|      0|  1680778|        0|   6402|      0|
+    |       6|      0|       54|        0|     24|      0|
+    |42103335| 799407| 26023327|  1438637| 197770| 224523|
+    |42090569| 799395| 26014380|  1441572| 190612| 224125|
+    |11681898|      0| 21159769|    84862| 352987|  22807|
+
+-m  Summary Format. This is the default, as shown with the commentary
+    on the -p option, to display if neither -p nor -m were used. So why
+    is this included as an option?  Because some may find it difficult
+    to to add up the read and write columns quickly and would like to
+    see both, the summary and the separated read and write counts.  In
+    that case, use both options: -pm and your I/O count columns go up
+    to 9 columns:
+    |ISAM-RD|ISAM-WR|ISAM-IO|Buffer-RD|Buffer-WR|Buffer-IO
+                                      |Page-RD|Page-WR|Page-IO|
+    (The line segment has been split here in order to display it all.)
+
+-d database(s)  Display data only for tables that belong to the
+    database specified with this option. The format is:
+        $ table-iostats.sh -d stores,collections
+    Now table-iostats.sh will display information on all regular tables
+    (not temps or catalogs) in these two databases and ignore tables in
+    all other databases in your server.  Of course, the -T and -c
+    options can still be applied here:
+        $ table-iostats.sh -Tc -d stores,collections
+
+    Notes:
+      - The list of databases must be a comma-separated list WITH NO
+        SPACES - the shell must see it as a single string.
+      - You can specify an SMI database without the -s option:
+        $ table-iostats.sh -Tc -d stores,collections,sysutils
+
+-t table(s) Display data for only those tables with the specified
+    names.
+        $ table-iostats.sh -d imm -t alpha_s,budget,dept_cls 
+    In the above example, I have specified the database and the tables.
+    If I had specified only the tables, as in:
+        $ table-iostats.sh -t alpha_s,budget,dept_cls
+    and several databases have a table named dept_cls then table-iostats
+    would display the I/O activity for the dept_cls table in each
+    database in the server.
+
+    Notes:
+      - As with the -d database list, the table list is a single string
+        to the shell. The table names are separated with the comma and
+        no spaces are allowed within the string.
+      - Specifying a table [list] allows you to monitor any table - a
+        system catalog, an SMI table, a temp table, a hash table (if
+        you know its name) without specifying the -c -s, -T, or -H
+        options.
+
+-D DBspace(s)   Display I/O activity data only for tblspaces in the
+    listed dbspace(s).  For example, if I want to see what's happening
+    with all tables, including temp tables, that reside in in rootdbs
+    and the temp dbspaces, I would enter:
+        $ table-iostats.sh  -D rootdbs,tmp_dbs1,tmp_dbs2 -T
+    
+    Notes:
+      - The same drill applies with the list of dbspaces - a single
+        string, no embedded spaces, items separated by comma.
+      - Unlike with the table list, specifying the dbspaces does not
+        automatically include special tables.  It merely restricts the
+        display to these dbspaces.
+========================================================================

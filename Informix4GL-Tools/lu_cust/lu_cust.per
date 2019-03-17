@@ -1,0 +1,25 @@
+-- @(#)lu_cust.per 1.5  13 Mar 1995 15:52:37  25 Sep 1995 08:09:17
+
+
+DATABASE stores
+
+SCREEN
+{
+ Customer #  Company
+ ----------  --------------------
+[f000      ][f001                ]
+[f000      ][f001                ]
+[f000      ][f001                ]
+[f000      ][f001                ]
+[f000      ][f001                ]
+}
+
+TABLES customer
+
+ATTRIBUTES
+f000 = customer.customer_num;
+f001 = customer.company;
+
+INSTRUCTIONS
+    DELIMITERS "  "
+    SCREEN RECORD s_record[5] (customer_num, company)

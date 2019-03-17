@@ -1,0 +1,217 @@
+#!/bin/sh
+#
+#   sgetall   Perform "sccs get" on all deltas
+#
+#
+#   Usage:  sgetall [-kn] [-l del] [-h del] files
+#
+#   where:
+#
+#       -k       does an "sget -k" so SCCS keywords are not expanded
+#       -n       displays but does not execute necessary sget commands
+#       -l del   specifies optional lowest delta number to be checked out
+#       -h del   specifies optional highest delta number to be checked out
+#
+#
+#   Delta numbers given with the (-l) and (-h) options should be of the
+#   usual SCCS form "M.N" where "M" is the major release number and "N"
+#   is the minor release or version number.  If only a single integer "N"
+#   is given, it will be assumed to specify the delta "1.N".  Delta numbers
+#   of more than two parts (e. g., "1.2.3" ) are not supported.
+#
+#   If no low limit is specified, deltas starting with 1.1 will be checked
+#   out.  If no high limit is specified, deltas through the most recent will
+#   be checked out.
+#
+#   Direct SCCS options other than (-k) are not supported.
+#
+#
+#   SCCS ID: @(#) sgetall 1.8 11/14/01 15:24:36
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'sgetall:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+#
+#   Insure there is an SCCS directory or a symbolic link to one
+#
+
+if [ ! -d SCCS ]
+then
+    echo "sgetall:  no SCCS directory" 1>&2
+    exit 1
+fi
+
+
+#
+#   Parse command line
+#
+
+set -- `getopt 'h:kl:n' $*`
+
+if [ $? -ne 0 ]
+then
+    echo "$USAGE" 1>&2
+    exit 1
+fi
+
+
+HI_DEL='999.999' # (-h)
+K_OPT=''         # (-k)
+LO_DEL='0.0'     # (-l)
+DO_IT='Y'        # (-n)
+
+for ARG in "$@"
+do
+    case $ARG in
+        -h )  HI_DEL="$2" ; shift 2 ;;
+        -k )  K_OPT="-k"  ; shift   ;;
+        -l )  LO_DEL="$2" ; shift 2 ;;
+        -n )  DO_IT=""    ; shift   ;;
+        -- )  shift ; break ;;
+    esac
+done
+
+
+#
+#   Check delta numbers
+#
+
+case "$LO_DEL" in
+
+    *[!.0-9]* | *.*.* )
+        echo "sgetall: low delta number must be of form major.minor" 1>&2
+        exit 1
+        ;;
+
+    *.* ) ;;
+
+    * ) LO_DEL="1.$LO_DEL"
+        ;;
+esac
+
+case "$HI_DEL" in
+
+    *[!.0-9]* | *.*.* )
+        echo "sgetall: high delta number must be of form major.minor" 1>&2
+        exit 1
+        ;;
+
+    *.* ) ;;
+
+    * ) HI_DEL="1.$HI_DEL"
+        ;;
+esac
+
+
+#
+#   Build file list
+#
+
+FILE_LIST=""
+
+for ARG in "$@"
+do
+    case $ARG in
+
+        s.* )
+            for FILE in `cd SCCS ; ls $ARG | sed 's/^s\.//'`
+            do
+                FILE_LIST="$FILE_LIST $FILE"
+            done
+
+            shift
+            ;;
+
+        * )
+            if [ ! -r "SCCS/s.$ARG" ]
+            then
+                echo "sgetall: cannot find '$ARG' in SCCS" 1>&2
+                exit 1
+            fi
+
+            FILE_LIST="$FILE_LIST $ARG"
+            shift
+            ;;
+    esac
+done
+
+
+#
+#   Make sure some files were specified
+#
+
+if [ -z "$FILE_LIST" ]
+then
+    echo "sgetall:  no files specified" 1>&2
+    exit 1
+fi
+
+
+#
+#   Perform sccs get command(s)
+#
+
+for FILE in $FILE_LIST
+do
+
+    DELS=`sccs prt $FILE | nawk -v lodel="$LO_DEL" -v hidel="$HI_DEL" '
+          BEGIN { split( lodel, lo, "." ) ; split( hidel, hi, "." ) }
+          /^D/ { split( $2, v, "." )
+                 if ( lo[1] < v[1] || lo[1] == v[1] && lo[2] <= v[2] )
+                   if ( hi[1] > v[1] || hi[1] == v[1] && hi[2] >= v[2] )
+                       print $2}'`
+
+    if [ -z "$DELS" ]
+    then
+        echo "sgetall: no delta of '$FILE' within specified limits" 1>&2
+        continue
+    fi
+
+    #if [ "$DELS" = "1.1" ]
+    #then
+    #    echo "sgetall: most recent delta of '$FILE' is 1.1" 1>&2
+    #    continue
+    #fi
+
+
+    #
+    #  Check for existing files
+    #
+
+    for DELTA in $DELS
+    do
+        if [ -f "$FILE.$DELTA" ]
+        then
+            echo "sgetall: file '$FILE.$DELTA' already exists" 1>&2
+            exit 1
+        fi
+    done
+
+
+    #
+    #   Check out all delta of this file
+    #
+
+    for DELTA in $DELS
+    do
+        echo "sccs get -p $K_OPT -r${DELTA} $FILE > $FILE.$DELTA"
+
+        if [ -n "$DO_IT" ]
+        then
+            sccs get -p $K_OPT -r${DELTA} $FILE > $FILE.$DELTA
+        fi
+    done
+
+done

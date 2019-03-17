@@ -1,0 +1,19 @@
+database formonly
+screen 
+{
+[f001                                                        ]
+[f001                                                        ]
+[f001                                                        ]
+[f001                                                        ]
+[f001                                                        ]
+[f001                                                        ]
+[f001                                                        ]
+[f001                                                        ]
+}
+end
+attributes
+f001=formonly.log_msg TYPE CHAR;
+end
+instructions
+DELIMITERS "  "
+SCREEN RECORD s_log[8](formonly.log_msg)

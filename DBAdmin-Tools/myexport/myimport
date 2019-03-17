@@ -1,0 +1,509 @@
+#!/bin/ksh
+
+#
+# myimport - script to emulate dbimport
+#
+# $Header: /home/art/SharedDocuments/iiug/myexport/RCS/myimport,v 3.14 2016/07/07 15:02:30 art Exp $
+#
+Version="$Revision: 3.14 $ $Date: 2016/07/07 15:02:30 $"
+
+if [[ $# -eq 0 ]]; then
+	echo "Usage: "
+	echo " ${0##*/} <database> [-X] [-c] [-q] [-e] [-V] [-p] [-m] [-u|-U] [-d <dbspace>] [-E]"
+	echo "  [-l [{ buffered | unbuffered | nolog }] [-ansi]] [-T <dbspace-file>] [-H {D|H}]"
+	echo "  [{ -i <dir> | -t <tapedev> [ -b <blksz> -s <tapesz> [-f <script-file>]] }]"
+	echo "  [-r [-M maxchild] [-R minchild]] [-Z] [-N <trnsz>] [-Q <escape-char>]"
+	echo "  NOTE: <log-file> must be a complete path"
+        echo "        arguments to $0 are order independent"
+	echo " "
+	echo "Myimport extensions:"
+	echo "  -T <dbspace_file> reads a file containing pairs of dbspacenames"
+	echo "     myimport will replace all instances of the first dbspace in "
+	echo "     each pair with the second, effectively creating tables and  "
+	echo "     indexes in a different but equivalent set of dbspaces. "
+	echo "  -e Assume database already exists and this is a reload. "
+	echo "  -p Load all tables in parallel.  (Best used with -m!)."
+	echo "  -E Use EXTERNAL TABLES for loading."
+	echo "  -H Use HP Loader (via myonpload) in (D)elux or (E)xpress mode."
+	echo "  -A Use HP Loader (via onpladm) in (D)elux or (E)xpress mode."
+        echo "  -N Commit every <trnsz> rows when using the default loader."
+	echo "  -Z Use gunzip to decompress each input file and gzip it again when done."
+	echo "  -m Run index/constraint creation script after import. "
+	echo "     Requires scripts from myexport ... -m ... or equivalent."
+	echo "  -u Run data distribution creation script after import. "
+	echo "     Requires script from myexport ... -u ... or equivalent. "
+	echo "  -U Run dostats to create data distributions."
+	echo "  -L Supply username for secure connection."
+	echo "  -P Supply password for secure connection."
+	echo "  -l Specify logging mode for the new database. (Default: unbuffered if no -l,"
+	echo "     nolog if -l with no argument.)"
+	echo "  -r Enable reduced parallel imports to minimize system impact.  Implies -p. "
+	echo "     -M set the maximum number of concurrent import tasks when used with -T. "
+	echo "        (Default: -M 10)"
+	echo "     -R set the minimum number of outstanding import tasks before launching \n"
+	echo "        more. Many improve runtime by reducing the number of tasks while larger\n"
+	echo "        tables are being imported.  (Default: -R 5)"
+	echo "  -q Reduce progress output."
+	echo "  -Q Set the escape character used to quote embedded delimiters and escape \n"
+	echo "     characters. Not effective for -E loads. Escape character for -E loads\n"
+	echo "     is set into the scripts by myexport at export time. -Q is effective for\n"
+	echo "     loading an export that was created with dbexport with DEFAULTESCCHAR set.\n"
+	echo "  -V Print version strings."
+	echo " "
+	exit 0
+fi
+
+
+prog=$0
+execloc=${prog%/*}
+LOGMODE=""
+DIR='.'
+DBSPACE=""
+XFLAG=0
+CFLAG=0
+QFLAG=0
+PFLAG=0
+DBMAP=0
+EXISTS=0
+MAPFILE=""
+SPLIT=0
+STATS=0
+LOADPROG=sqlreload
+PROGMODE=""
+THROTTLE=0
+MinChldOpt=5
+MaxChldOpt=10
+LAUNCHER=ksh
+ZIP=0
+TrnSz=0
+TrnArg=""
+ESCAPE='\'
+USER=''
+PWD=''
+
+SHFTS=0
+
+if [[ $1 != -* ]]; then
+	echo "First arg not flag!  Assuming \$1 <$1> is database."
+	DBASE=$1
+	shift
+else
+	DBASE=""
+fi
+
+# echo "Parsing: $*"
+
+while getopts "H:L:P:T:N:M:Q:R:l:a:i:t:b:s:f:d:EZUXcmuqVepr" chr $*
+do
+	case $chr in
+		L)
+		   USER=$OPTARG
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		P)
+		   PWD=$OPTARG
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+	        Q)
+		   ESCAPE=$OPTARG
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		Z) 
+		   ZIP=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		m)
+		   SPLIT=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		U)
+		   STATS=2
+		   SHFTS=$(( SHFTS + 1 ))
+                   ;;
+		u)
+		   STATS=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		p)
+		   PFLAG=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		r)
+		   THROTTLE=1
+		   PFLAG=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		M)
+		   MaxChldOpt="-m $OPTARG"
+		   SHFTS=$(( SHFTS + 2 ))
+		   ;;
+		N)
+		   TrnSz=$OPTARG
+		   SHFTS=$(( SHFTS + 2 ))
+                   ;;
+		R)
+		   MinChldOpt="-r $OPTARG"
+		   SHFTS=$(( SHFTS + 2 ))
+		   ;;
+		e)
+		   EXISTS=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+	        E)
+		   LOADPROG=external
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		H)
+		   if [[ -n "$OPTARG" ]]; then
+			   LOADPROG=myonpload
+			   if [[ $OPTARG = E || $OPTARG = X ]]; then
+				   PROGMODE=X
+			   elif [[ $OPTARG = D ]]; then
+				   PROGMODE=D
+			   else
+				   echo "Invalid option to -H [D|E]!"
+				   exit 1
+			   fi
+			   SHFTS=$(( SHFTS + 1 ))
+		   else
+			   echo "HP Loader mode [D|E] required!"
+			   exit 1
+		   fi
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		A)
+		   if [[ -n "$OPTARG" ]]; then
+			   LOADPROG=onpladm
+			   if [[ $OPTARG = E || $OPTARG = X ]]; then
+				   PROGMODE=X
+			   elif [[ $OPTARG = D ]]; then
+				   PROGMODE=D
+			   else
+				   echo "Invalid option to -A [D|E]!"
+				   exit 1
+			   fi
+			   SHFTS=$(( SHFTS + 1 ))
+		   else
+			   echo "HP Loader mode [D|E] required!"
+			   exit 1
+		   fi
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		T)
+		   if [[ -n "$OPTARG" ]]; then
+			   MAPFILE=$OPTARG
+			   DBMAP=1
+			   SHFTS=$(( SHFTS + 1 ))
+		   else
+			   echo "dbspace-file path required!"
+			   exit 1
+		   fi
+                   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		l)
+		   if [[ -n "$OPTARG" ]]; then
+			   LOGMODE=$OPTARG
+			   SHFTS=$(( SHFTS + 1 ))
+		   else
+			   LOGMODE=nolog
+		   fi
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		a)
+		   if [[ "$OPTARG" = "nsi" ]]; then
+			   LOGMODE=ansi
+		   fi
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		i)
+		   if [[ -n "$OPTARG" ]]; then
+			   DIR=${OPTARG%%/}  # Strip trailing slash (/)
+			   if [[ $DIR = \. ]]; then
+				DIR=$PWD
+			   fi
+			   SHFTS=$(( SHFTS + 1 ))
+		   else
+			   DIR=""
+		   fi
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		t)
+		   echo "$prog does not support tape input."
+		   exit 1
+		   ;;
+		f)
+		   echo "-f is not implemented."
+                   echo "$prog does not support tape input."
+		   exit 0
+		   ;;
+		d)
+		   if [[ -n "$OPTARG" ]]; then
+			   DBSPACE=$OPTARG
+			   SHFTS=$(( SHFTS + 1 ))
+		   fi
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		X)
+		   XFLAG=1
+		   echo "-X is assumed."
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		c)
+		   CFLAG=1
+		   echo "-c is assumed."
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		V)
+		   echo "$prog Version <$Version> Copyright 2000-2016, Art S. Kagel"
+		   exit 0
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		q)
+		   QFLAG=1
+		   SHFTS=$(( SHFTS + 1 ))
+		   ;;
+		?)
+		   exit 1;
+	esac
+done
+shift $(( SHFTS ))
+
+if [[ -z $USER && -n $PWD ]]; then
+	echo "Must supply both -L & -P!"
+	exit 1
+elif [[ -n $USER && -z $PWD ]]; then
+	echo "Must supply both -L & -P!"
+	exit 1
+fi
+
+if [[ -n $USER ]]; then
+	LDOPTS="-u $USER -p $PWD"
+fi
+
+if [[ $THROTTLE -eq 1 ]]; then
+	SEP=" "
+	LAUNCHER="ak_launcher $MinChldOpt $MaxChldOpt "
+elif [[ $PFLAG -eq 1 ]]; then
+	SEP="&"
+else
+	SEP=";"
+fi
+
+if [[ $QFLAG -eq 0 ]]; then
+	QUIET="-e"
+else
+	QUIET=" "
+fi
+
+if [[ -z $DBASE ]]; then
+	DBASE=$1
+fi
+
+if [[ -z $DIR ]]; then
+	DIR=$PWD
+fi
+
+if [[ $TrnSz -gt 0 ]]; then
+	TrnArg="-N $TrnSz"
+fi
+
+if [[ $( which gawk|fgrep -v 'no gawk in' ) = *gawk ]]; then
+	AWKER=gawk
+elif [[ $( which nawk|fgrep -v 'no nawk in' ) = *nawk ]]; then
+	AWKER=nawk
+else
+	AWKER=awk
+fi
+
+if [[ $DIR = "./" ]]; then
+	DIR=${PWD}/;
+elif [[ ${DIR%${DIR#/*}} != / ]]; then
+	DIR=$PWD/$DIR;
+fi
+DATADIR=$DIR/${DBASE}.exp
+
+if [[ -z $LOGMODE ]]; then 
+	LOGMODE=unbuffered
+fi
+
+
+SCHEMAFILE=${DATADIR}/${DBASE}.sql
+INDEXFILE=${DATADIR}/${DBASE}2.sql
+INDEXMAPPED=${DATADIR}/${DBASE}2.myimport.sql
+STATSFILE=${DATADIR}/${DBASE}3.sql
+
+if [[ $LOADPROG = "external" ]]; then
+    egrep '^create table' $SCHEMAFILE >/dev/null 2>&1
+    if [[ $? -eq 0 ]]; then
+        # This is a directory created by dbexport, there will be no EXTERNAL TABLE files.
+	# Create them.
+	awk -f $execloc/from_external.awk path=$DATADIR dbase=$DBASE escape=$ESCAPE $SCHEMAFILE
+    fi
+fi
+
+if [[ -z $DBSPACE ]]; then
+	DBS=""
+else
+	DBS="IN $DBSPACE"
+fi
+if [[ $LOGMODE = ansi ]]; then
+	LOG="WITH ANSI LOG"
+elif [[ $LOGMODE = buffered ]]; then
+	LOG="WITH BUFFERED LOG"
+elif [[ $LOGMODE = unbuffered ]]; then
+	LOG="WITH LOG"
+else
+	LOG=""
+fi
+
+cp $SCHEMAFILE ${SCHEMAFILE}.hld
+RUN_SCHEMA=${DATADIR}/$DBASE_myimport.sql
+if [[ $DBMAP -eq 1 ]]; then
+    if [[ ${MAPFILE:0:1} != "/" ]]; then
+	if [[ ! -f ./$MAPFILE ]]; then
+	    if [[ ! -f $DATADIR/$MAPFILE ]]; then
+		echo "dbspace-file ($MAPFILE) not found in current dir or $DATADIR."
+		exit 1
+	    else
+		MAPFILE=$DATADIR/$MAPFILE
+	    fi
+	else
+	    MAPFILE=$PWD/$MAPFILE
+	fi
+    elif [[ ! -f $MAPFILE ]]; then
+	echo "dbspace-file ($MAPFILE) not found!"
+	exit 1
+    fi
+    $AWKER '/^#/{next};
+	    {
+		if (NF == 2) {
+		    printf "s/ IN %s / IN %s /g\n", $1, $2;
+		    printf "s/ IN %s;/ IN %s;/g\n", $1, $2;
+		}
+		if (NF == 3 && $3 == "I") {
+		    next;
+		}
+		if (NF == 3 && $3 == "B") {
+		    # Blobspace mapping
+		    printf "s/ IN %s,/ IN %s /g\n", $1, $2;
+		    printf "s/ IN %s$/ IN %s /g\n", $1, $2;
+		}
+		if (NF == 3 && $3 == "S") {
+		    # Smartblob mapping
+		    printf "s/ IN ( %s )/ IN ( %s )/g\n", $1, $2;
+		}
+	    }' $MAPFILE >${MAPFILE}.sed
+    echo '/^\*\*\*/d' >>${MAPFILE}.sed  # Remove dbexport marker.
+    sed -f ${MAPFILE}.sed ${SCHEMAFILE}.hld >${RUN_SCHEMA}
+else
+    # Just remove dbexport marker.
+    sed -e '/^\*\*\*/d' $SCHEMAFILE >${RUN_SCHEMA}
+fi
+
+if [[ $EXISTS -eq 0 ]]; then
+    echo Creating Database: $DBASE
+    dbaccess $QUIET - - <<EOI 
+CREATE DATABASE $DBASE $DBS $LOG;
+EOI
+
+    echo "Loading schema."
+    dbaccess $QUIET $DBASE ${RUN_SCHEMA}
+fi
+
+rm -f ${RUN_SCHEMA}
+
+where=$PWD
+cd $DATADIR
+echo "Using Schema ==> $SCHEMAFILE"
+if [[ -f syserrors.unl ]]; then
+    SYE=1
+else
+    SYE=0
+fi
+
+$AWKER -v DBASE=$DBASE -v LOADER=$LOADPROG -v LOADARG=$PROGMODE -v SEP="$SEP" -v ZIP=$ZIP -v SYE=$SYE -v User=$USER -v Pwd=$PWD -v LdOpts=$LDOPTS -v Escape=$ESCAPE '
+/\{ TABLE /{ 
+	tabname=$3;
+	n=split( tabname, prts, "[.]" );
+	if (n == 1) {
+	    tabonly = tabname;
+	} else {
+	    tabonly = prts[2];
+	}
+}
+/\{ unload /{ 
+	filenm=$6;
+	# Use a sed filter to eliminate all progress messages except errors
+	if (ZIP == 1) {
+	    if (LOADER == "onpladm") {
+		printf "(gunzip %s.gz; onpladm create job %s_unl -n -D %s -t %s -d %s -L %s |sed \"s/$/: \t%s/\" ; gzip -9 %s) %s\n", filenm, tabname, DBASE, tabname, filenm, LOADARG, tabname, filenm, SEP;
+	    } else if (LOADER == "myonpload" ) {
+		printf "(gunzip %s.gz; myonpload -d %s -t %s -f %s -L %s |sed \"s/$/: \t%s/\" ; gzip -9 %s) %s\n", filenm, DBASE, tabname, filenm, LOADARG, tabname, filenm, SEP
+	    } else if (LOADER == "external" && User != "") {
+		printf "(gunzip %s.gz; cat %s.%s.myimport.sql | sqlcmd -d %s -u %s -p %s; gzip -9 %s) %s  \n", filenm, DBASE, tabonly, DBASE, User, Pwd, filenm, SEP;
+	    } else if (LOADER == "external") {;
+		printf "(gunzip %s.gz; dbaccess %s %s.%s.myimport.sql; gzip -9 %s) %s\n", filenm, DBASE, DBASE, tabonly, filenm, SEP;
+	    } else {
+		printf "(gunzip %s.gz; sqlreload -d %s -t %s -i %s $TrnArg -E %s |sed \"s/$/: \t%s/\" ; gzip -9 %s) %s\n", filenm, DBASE, tabname, filenm, Escape, tabname, filenm , SEP;
+	    }
+	} else {
+	    if (LOADER == "onpladm") {
+		printf "onpladm create job %s_unl -n -D %s -t %s -d %s -L %s |sed \"s/$/: \t%s/\" %s\n", tabname, DBASE, tabname, filenm, LOADARG, tabname, SEP;
+	    } else if (LOADER == "myonpload" ) {
+		printf "myonpload -d %s -t %s -f %s -L %s |sed \"s/$/: \t%s/\" %s\n", DBASE, tabname, filenm, LOADARG, tabname, SEP;
+	    } else if (LOADER == "external" && User != "") {
+		printf "cat %s.%s.myimport.sql | sqlcmd -d %s -u %s -p %s %s \n", DBASE, tabonly, DBASE, User, Pwd, SEP;
+	    } else if (LOADER == "external") {
+		printf "dbaccess %s %s.%s.myimport.sql %s \n", DBASE, DBASE, tabonly, SEP;
+	    } else {
+		printf "sqlreload -d %s -t %s -i %s $TrnArg -E %s |sed \"s/$/: \t%s/\" %s\n", DBASE, tabname, filenm, Escape, tabname, SEP;
+	    }
+	}
+} 
+{
+	next;
+}
+END {
+	if (SEP = "&") {
+		printf "Waiting for data loads to complete...\n" | "cat >&2";
+		if (SYE) printf "echo \"load from syserrors.unl insert into syserrors;\" | dbaccess %s - \n", DBASE;
+		print "wait";
+	} else {
+		if (SYE) printf "echo \"load from syserrors.unl insert into syserrors;\" | dbaccess %s - \n", DBASE;
+	}
+}' $SCHEMAFILE | tee out | $LAUNCHER
+
+echo "\nData loads complete."
+
+if [[ $SPLIT -eq 1 ]]; then
+	echo Creating indexes and constraints
+	# Need to wait for locks to free in case server is replicated
+	echo "SET LOCK MODE TO WAIT;" | cat - $INDEXFILE >${INDEXMAPPED}
+	if [[ $DBMAP -eq 1 ]]; then
+	    mv ${INDEXMAPPED} ${INDEXMAPPED}.hld
+	    $AWKER '/^#/{next};
+	    {
+		if (NF == 3 && $3 == "I") {
+		    printf "s/ IN %s/ IN %s/g\n", $1, $2;
+		}
+	    }' $MAPFILE >${MAPFILE}.sed
+	    sed -f ${MAPFILE}.sed ${INDEXMAPPED}.hld >${INDEXMAPPED}
+	fi
+	dbaccess $QUIET $DBASE ${INDEXMAPPED}
+fi
+if [[ $STATS -eq 1 ]]; then
+	echo Recreating data distributions
+	# Need to wait for locks to free in case server is replicated
+	echo "SET LOCK MODE TO WAIT;" >${TMPDIR:=/tmp}/tmp$$
+	echo "SET PDQPRIORITY  ${PDQPRIORITY:=100};" >>${TMPDIR:=/tmp}/tmp$$
+	cat - $STATSFILE >${STATSFILE}.myimport
+	<${STATSFILE}.myimport dbaccess $DBASE $QUIET - 
+	rm -f ${STATSFILE}.myimport
+elif [[ $STATS -eq 2 ]]; then
+	echo "Using dostats to build data distributions"
+	dostats -E -d $DBASE -m -Q ${PDQPRIORITY:=100}
+fi
+rm -f ${MAPFILE}.sed ${SCHEMAFILE}.hld ${INDEXMAPPED}.hld ${INDEXMAPPED}
+cd $where
+echo "myimport: Processing complete!"
+

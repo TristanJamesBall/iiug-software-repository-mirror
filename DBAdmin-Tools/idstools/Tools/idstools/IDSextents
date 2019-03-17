@@ -1,0 +1,175 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSextents
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:45 $
+#     $Locker:  $
+#        $Log: IDSextents,v $
+#        Revision 1.1  2000/06/24 16:42:45  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+#     Program: IDSextents
+#
+#      Author: Tim Schaefer, Data Design Technologies, Inc.	
+#
+#     Created: 2000-02-01 09:45:34
+#
+# Description: Extents Report
+#
+#       Usage: IDSextents
+#
+#	-d data-base      - legitimate data base name
+#	-o order-by-flag  - any argument will sort by most extents first
+#	-o having-flag    - any argument will only show tables with extents > 1
+#
+#	Example:  	IDSextents -d database -o 1
+#			IDSextents -d database -o 1 -h 1
+#			IDSextents -d database -h 1
+#
+################################################################################
+
+get_data()
+{
+DATA_FILE=/tmp/${DATA_BASE}.ext.dat
+echo "--------------------------------------------------------------------------------"
+echo "//           DATE: `date '+%Y-%m-%d %T'`"
+echo "//           HOST: `hostname`      "
+echo "// INFORMIXSERVER: $INFORMIXSERVER "
+echo "//    INFORMIXDIR: $INFORMIXDIR "
+echo "//       ONCONFIG: $ONCONFIG "
+echo "//      DATA_BASE: $DATA_BASE "
+echo "//                 $ORDER_BY_TITLE  / $HAVING_TITLE"
+
+dbaccess $DATA_BASE 1>/dev/null 2>&1 <<+
+
+UNLOAD TO ${DATA_FILE}
+SELECT ${DATA_BASE}:systables.tabname, 
+       count(*) num_ext, 
+       sysmaster:sysextents.dbsname, 
+       ${DATA_BASE}:systables.rowsize,
+       ${DATA_BASE}:systables.ncols,
+       ${DATA_BASE}:systables.nrows,
+       ${DATA_BASE}:systables.fextsize,
+       ${DATA_BASE}:systables.nextsize
+  FROM sysmaster:sysextents , ${DATA_BASE}:systables 
+ WHERE sysmaster:sysextents.tabname = ${DATA_BASE}:systables.tabname
+   AND ${DATA_BASE}:systables.tabname NOT LIKE "sys%"
+   AND dbsname = "$DATA_BASE"
+ GROUP BY 1,3,4,5,6,7,8
+ $HAVING
+ $ORDER_BY
+     ;
++
+
+}
+################################################################################
+prt_data()
+{
+awk -F"|" ' BEGIN {
+tabname="" ;
+num_ext="" ;
+dbsname="" ;
+fextsize="" ;
+nextsize="" ;
+{ printf ("%s\n", "--------------------------------------------------------------------------------" ) }
+{ printf ("%-18s %4s %7s %9s %9s %-4s %9s %12s\n", "Table", "Exts", "Rowsize", "First-Ext", "Next-Ext", "Cols", "Rows", "~Bytes" ) }
+{ printf ("%s\n", "--------------------------------------------------------------------------------" ) }
+                  }
+{
+tabname=$1 ;
+num_ext=$2 ;
+dbsname=$3 ;
+rowsize=$4 ;
+  ncols=$5 ;
+  nrows=$6 ;
+fextsize=$7 ;
+nextsize=$8 ;
+
+{ printf ("%-18s %4d %7d %9d %9d %4d %9d %12d\n", tabname, num_ext, rowsize, fextsize, nextsize, ncols, nrows, nrows*rowsize ) }
+}
+' ${DATA_FILE}
+}
+################################################################################
+disp_usage()
+{
+echo "
+Usage: $0 -d data-base  -o order-by-flag -h having-flag
+
+where 
+
+	-d data-base      - legitimate data base name
+	-o order-by-flag  - any argument will sort by most extents first
+	-o having-flag    - any argument will only show tables with extents > 1
+
+	Example:  	IDSextents -d database -o 1
+			IDSextents -d database -o 1 -h 1
+			IDSextents -d database -h 1
+"
+}
+################################################################################
+ORDER_BY="ORDER BY 1"
+ORDER_BY_TITLE="Order by table name"
+HAVING_TITLE="All Tables shown"
+
+while getopts d:o:h: arg  > /dev/null 2>&1
+do
+        case $arg in
+		d) DATA_BASE=$OPTARG
+			;;
+                o) OB_FLAG=$OPTARG  
+   			ORDER_BY="ORDER BY 2 DESC"
+   			ORDER_BY_TITLE="Order by highest extents first"
+			;;
+                h) HAVING_FLAG=$OPTARG 
+                        HAVING_TITLE="Tables with extents > 1"
+   			HAVING="HAVING COUNT(*) > 1"
+			;;
+                *) disp_usage
+			;;
+        esac
+done
+
+if [ "x" = "${DATA_BASE}x" ] ; then
+	disp_usage
+else
+	get_data
+	prt_data
+	rm ${DATA_FILE}
+fi
+

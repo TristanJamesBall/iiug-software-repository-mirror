@@ -1,0 +1,453 @@
+#!/usr/bin/ksh
+
+#
+# myexport - script to emulate dbexport 
+#
+# $Header: /home/art/SharedDocuments/iiug/myexport/RCS/myexport,v 3.13 2016/07/06 23:32:03 art Exp $
+#
+Version="$Revision: 3.13 $ $Date: 2016/07/06 23:32:03 $"
+
+if [[ $# -eq 0 ]]; then
+	echo "Usage: "
+	echo " ${0##*/} <database> [-X] [-c] [-q] [-d] [-ss] [-p] [-<UDCSE>] [-u|-v] [-F|m]"
+	echo "  [-e] [-O] [-N] [-Q <escape>] "
+	echo "  [{ -o <dir> ] [-f <script-file>] [-V] [-Z] "
+	echo "  [-L logname -P password] -i <isolation> "
+	echo "  NOTE: <log-file> must be a complete path"
+        echo "        arguments to $0 are order independent"
+	echo " "
+	echo "Myexport extensions: "
+	echo "  -N Use existing schema file(s) created using myschema -l"
+	echo "  -p enables unloading all tables in parallel"
+	echo "  -F enable filtering during load to trap constraint violations"
+	echo "  -E use EXTERNAL TABLES for export"
+	echo "  -U use sqlunload (DEFAULT)"
+	echo "  -i specify isolation level to use for external table export"
+	echo "  -e produce a load script that uses EXTERNAL TABLES in EXPRESS mode"
+	echo "  -D enable using onpload w/ Dirty Read isolation"
+	echo "  -C enable using onpload w/ Committed Read isolation"
+	echo "  -S enable using onpload w/ Cursor Stability isolation"
+	echo "  -Z gzip the unload files as each completes"
+        echo "  -O produce a schema that will create and load tables in dependency"
+        echo "     order."
+	echo "  -A ignore trigger audit tables"
+	echo "  -L supply a username for secure connections"
+	echo "  -P supply a password for secure connections"
+	echo "     -L and -P must be used together."
+	echo "     also note: onpload does not support secure connections so -U is required"
+	echo "  -m split out indexes and constraints to speed myimport"
+	echo "  -u create a file with commands to replicate existing data distributions"
+	echo "     Exporting with the -m and/or -u options enable myimporting with the same flags."
+	echo "  -v insert commands to replicate existing data distributions into the schema"
+	echo "  -Q specify the escape character for the export files. \n"
+	echo "  -V print version strings."
+	echo " "
+	echo "Myexport will default any of the above extensions that do not require an "
+	echo "argument based on the MYEXPORT environment variable containing the appropriate"
+	echo "option characters.  "
+	echo "   Ex: MYEXPORT=pD; export MYEXPORT - enable -p & -D "
+	echo " "
+	exit 0
+fi
+prog=$0
+LOGMODE=""
+DIR=$PWD
+SCHEMA=''
+DBSPACE=""
+EQ=''
+NOAUD=''
+NOAUDARG=''
+XFLAG=0
+CFLAG=0
+QFLAG=0
+SHIFTS=0
+GOPAR=0
+SEP='' SPLIT=0
+STATS=0
+UNISTATS=0
+MyUsername=''
+MyPassword=''
+AUTH=0
+do_filtering=0
+do_dependency=0
+ZIP=0
+NoSchema=0
+SHELLER=ksh
+ESCAPE='\'
+ESC=''
+MYEXPORT_MODE='--myexport-scripts'
+export MYEXPORT_ISOLATION=''
+
+if [[ $MYEXPORT = *U* ]]; then
+	PROGMODE=U # Use sqlunload
+elif [[ $MYEXPORT = *D* ]]; then
+	PROGMODE=D # use myonpload -U D mode
+elif [[ $MYEXPORT = *C* ]]; then
+	PROGMODE=C # use myonpload -U C mode
+elif [[ $MYEXPORT = *S* ]]; then
+	PROGMODE=S # use myonpload -U S mode
+elif [[ $MYEXPORT = *E* ]]; then
+        PROGMODE=E # Use external tables
+else
+	PROGMODE=U # Use sqlunload 
+fi
+if [[ $MYEXPORT = *p* ]]; then
+	GOPAR=1
+	SE='&'
+fi
+if [[ $MYEXPORT = *m* ]]; then
+	SPLIT=1
+fi
+if [[ $MYEXPORT = *u* ]]; then
+	STATS=1
+fi
+
+if [[ $1 != -* ]]; then
+	DBASE=$1
+	shift
+else
+	DBASE=""
+fi
+
+while getopts "L:P:Q:i:o:t:b:s:f:d:AEXmuvcepqDCFNOSUVZz" chr
+do
+	case $chr in
+		O)
+		   do_dependency=1
+		   SHIFTS=$(( SHIFTS + 1 ))
+                   ;;
+		N)
+		   NoSchema=1
+		   SHIFTS=$(( SHIFTS + 0 ))
+		   ;;
+		z)
+		   SHELLER="cat"
+		   SHIFTS=$(( SHIFTS + 1 ))
+                   ;;
+	        E)
+		   PROGMODE=E  # Use external tables
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		e)
+		   MYEXPORT_MODE='--myexport-express'
+		   PROGMODE=E  # Use external tables in express mode for reload
+                   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+	        i)
+		   MYEXPORT_ISOLATION="$OPTARG"
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		Z)
+		   ZIP=1
+		   if (SEP == ""); then
+			  SEP=";"
+		   fi
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		m)
+		   SPLIT=1
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		F)
+		   do_filtering=1;
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		v)
+		   STATS=1
+		   UNISTATS=1
+		   SHIFTS=$(( SHIFTS + 1 ))
+                   ;;
+		u)
+		   STATS=1
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		o)
+		   if [[ -n "$OPTARG" ]]; then
+			   DIR=$OPTARG
+			   SHIFTS=$(( SHIFTS + 1 ))
+		   else
+			   DIR=""
+		   fi
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		L)
+		   MyUsername=$OPTARG
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		P)
+		   MyPassword=$OPTARG
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		t)
+		   echo "$prog does not support tape output."
+		   exit 1
+		   ;;
+		f)
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		d)
+		   echo "-d is not implemented, exiting"
+		   exit 1;
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		X)
+		   echo "-X is assumed."
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   XFLAG=1
+		   ;;
+		s)
+		   echo "-ss is assumed."
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		p)
+		   GOPAR=1
+		   SEP='&'
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		c)
+		   echo "-c is assumed."
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   CFLAG=1
+		   ;;
+		U)
+		   PROGMODE=U
+		   ;;
+		D)
+		   PROGMODE=D
+		   ;;
+		C)
+		   PROGMODE=C
+		   ;;
+		S)
+		   PROGMODE=S
+		   ;;
+	        A)
+		   NOAUD=--no-audit-tabs;
+		   NOAUDARG='*_askdbm_upgrd';
+		   EQ='=';
+		   ;;
+		V)
+		   echo "$prog Version <$Version> Copyright 2000-2016, Art S. Kagel"
+		   exit 0
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		q)
+		   echo "-q is not currently implemented, ignored."
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   QFLAG=1
+		   ;;
+	        Q)
+		   ESCAPE=$OPTARG
+		   ESC="--myexport-escape=$ESCAPE "
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		?)
+		   exit 1
+		   ;;
+	esac
+done
+shift $(( SHIFTS ))
+
+if [[ $PROGMODE != "E" ]]; then 
+    MYEXPORT_ISOLATION=''; 
+fi
+
+if [[ -z $MyUsername && -n $MyPassword ]]; then
+	echo "Must supply both -L & -P!"
+	exit 1
+elif [[ -n $MyUsername && -z $MyPassword ]]; then
+	echo "Must supply both -L & -P!"
+	exit 1
+fi
+if [[ $SPLIT -eq 1 && do_filtering -eq 1 ]]; then
+	echo "Cannot use -F with -m!"
+	exit 1
+fi
+
+if [[ -n $MyUsername && $PRODMODE = 'E' ]]; then
+    AUTH=1;
+fi
+
+if [[ -z $DBASE ]]; then
+	DBASE=$1
+fi
+
+#if [[ $PROGMODE = E ]]; then
+#   SHELLER="dbaccess $DBASE -"
+#fi
+
+if [[ $( which gawk|fgrep -v 'no gawk in' ) = *gawk ]]; then
+   AWKER=gawk
+elif [[ $( which nawk|fgrep -v 'no nawk in' ) = *nawk ]]; then
+   AWKER=nawk
+else
+   AWKER=awk
+fi
+
+LEAD=${DIR##?}
+if [[ -z $DIR || $DIR = . ]]; then
+	DIR=$PWD
+elif [[ ${DIR%%$LEAD} != / ]]; then
+	DIR=$PWD/$DIR
+fi
+
+DATADIR=$DIR/${DBASE}.exp
+
+if [[ -z $SCHEMA ]]; then
+	SCHEMA=$DATADIR
+fi
+if [[ -z $LOGMODE ]]; then 
+	LOGMODE=unbuffered
+fi
+
+SCHEMAFILE=${DATADIR}/${DBASE}.sql
+INDEXFILE=${DATADIR}/${DBASE}2.sql
+STATSFILE=${DATADIR}/${DBASE}3.sql
+
+if [[ $STATS -eq 1 ]]; then
+	STATARG="-U=$STATSFILE"
+	statcmmt=", distribution script"
+else
+	STATARG=''
+	statcmmt=''
+fi
+if [[ $SPLIT -eq 1 ]]; then
+	INDEXARG=$INDEXFILE
+	idxcmmt=", constraints script"
+else
+	INDEXARG=''
+	idxcmmt=''
+fi
+
+if [[ -d $DIR ]]; then
+	echo "" >/dev/null;
+elif [[ -a $DIR ]]; then
+	echo "$DIR exists and is not a directory!"
+	exit 1
+else
+	mkdir $DIR
+fi
+
+if [[ -d $DATADIR ]]; then
+	echo "" >/dev/null;
+elif [[ -a $DATADIR ]]; then
+	echo "$DATADIR exists and is not a directory!"
+	exit 1
+else
+	mkdir $DATADIR
+fi
+
+echo "Building schema file"
+if [[ -n $MyUsername && -n $MyPassword ]]; then
+	PassOpts="--user $MyUsername --passwd $MyPassword"
+	UnlOpts="-u $MyUsername -p $MyPassword"
+	AuthOpts="USER=$MyUsername PASSWORD=$MyPassword"
+else
+	PassOpts=''
+	UnlOpts=''
+	AuthOpts=''
+fi
+if [[ $do_filtering -eq 1 ]]; then
+	FiltOpt=--filtering
+fi
+if [[ $do_dependency -eq 1 ]]; then
+	DEPARG="--dependency-order"
+else
+	DEPARG=" "
+fi
+if [[ $NoSchema -eq 1 ]]; then
+   echo "Using existing schema files."
+   err=0
+else
+    echo "myschema --wrap-at=-1 $FiltOpt $PassOpts -q -d $DBASE -l $MYEXPORT_MODE $DEPARG $STATARG $ESC $NOAUD$EQ$NOAUDARG $SCHEMAFILE $INDEXARG"
+    export MYEXPORT_PATH=$DATADIR 
+    myschema --wrap-at=-1 $FiltOpt $PassOpts -q -d $DBASE -l $MYEXPORT_MODE $DEPARG $STATARG $ESC $NOAUD$EQ$NOAUDARG $SCHEMAFILE $INDEXARG
+    err=$?
+fi
+
+if [[ $err -ne 0 ]]; then
+	echo "Myschema failed, code: $err"
+	exit 1
+elif [[ $UNISTATS -eq 1 ]]; then
+	cat $STATSFILE >>$SCHEMAFILE
+	rm -f $STATSFILE
+fi
+
+if [[ -r $SCHEMAFILE && -z $SCHEMAFILE ]]; then
+	echo schema${idxcmmt}${statcmmt} created successfully.
+fi
+
+echo "Beginning data export"
+
+where=$PWD
+cd $DATADIR
+echo "Unloading data for table:"
+$AWKER -v DBASE=$DBASE -v SEP="$SEP" -v ZIP="$ZIP" -v MODE="$PROGMODE" -v ESCAPE=$ESCAPE -v UnlOpts="$UnlOpts" -v DIR="$DATADIR" '
+BEGIN {
+    if (ZIP == 0) {
+        if (MODE=="U") {
+	    FMT="nohup sqlunload %s -d %s -t %s -o %s -E \"" ESCAPE "\" > %s.out 2>&1 %s\n";
+	} else if (MODE=="E" && UnlOpts != "") {
+	    FMT="cat %s/%s.%s.myexport.sql|sqlcmd -d %s " UnlOpts " %s";
+        } else if (MODE=="E") {
+	    FMT="cat %s/%s.%s.myexport.sql|dbaccess %s - %s";
+        } else {
+	    FMT="nohup myonpload -d %s -t %s -f %s -U " MODE " >%s.out 2>&1 %s\n";
+        }
+    } else {
+        if (MODE=="U") {
+	    FMT="nohup sqlunload %s -d %s -t %s -E \"" ESCAPE "\" 2>%s.out | gzip -9 -c >%s.gz %s \n";
+        } else if (MODE=="E" && UnlOpts != "") {
+	    FMT="cat %s/%s.%s.myexport.sql|sqlcmd -d %s " UnlOpts " ; gzip -9 %s %s";
+        } else if (MODE=="E") {
+	    FMT="cat %s/%s.%s.myexport.sql|dbaccess %s - ; gzip -9 %s %s";
+        } else {
+	    FMT="nohup myonpload -d %s -t %s -f %s -U " MODE " >%s.out 2>&1 | gzip -9 %s %s \n";
+        }
+    }
+    # strn=sprintf( "FMT=%s\n", FMT );    # Just for debugging
+    # printf "%s\n", strn;    # Just for debugging
+}
+/\{ TABLE /{ 
+    tabname=$3;
+    split( tabname, t, "." );
+    tabnm=t[2];
+}
+/\{ unload /{ 
+    filenm=$6;
+    split( filenm, f, "." );
+    file=f[1];
+    if (ZIP == 0) {
+	if (MODE=="U") {
+            strn=sprintf( FMT, UnlOpts, DBASE, tabname, filenm, filenm, SEP );
+	} else if (MODE=="E") {
+	    strn=sprintf( FMT, DIR, DBASE, tabnm, DBASE, SEP );
+	} else {
+            strn=sprintf( FMT, DBASE, tabname, filenm, filenm, SEP );
+	}
+    } else {
+	if (MODE=="U") {
+            strn=sprintf( FMT, UnlOpts, DBASE, tabname, filenm, filenm, SEP );
+	} else if (MODE=="E") {
+	    strn=sprintf( FMT, DIR, DBASE, tabnm, DBASE, filenm, SEP );
+	} else {
+            strn=sprintf( FMT, DBASE, tabname, filenm, filenm, filenm, SEP );
+	}
+    }
+    print "\t", tabname | "cat >&2";
+    print strn;
+} 
+{
+    next;
+}
+END {
+    if (SEP = "&") {
+	printf "Waiting for data exports to complete..." | "cat >&2";
+	print "wait";
+	printf "echo \"unload to syserrors.unl select * from syserrors;\" | dbaccess %s - ", DBASE;
+    }
+}' $SCHEMAFILE | $SHELLER
+if [[ $SEP = "&" ]]; then
+	echo "Done"
+fi
+cd $where

@@ -1,0 +1,87 @@
+'\" @(#)$Id: rdslink.1,v 3.3 2006/11/17 17:21:59 jleffler Exp $
+'\" @(#)Manual page: RDSLINK -- Linker for I4GL-RDS
+.ds fC "Version: $Revision: 3.3 $ ($Date: 2006/11/17 17:21:59 $)
+.TH RDSLINK 1S "JLSS Informix Tools"
+.SH NAME
+rdslink \(em linker for I4GL-RDS
+.SH SYNOPSIS
+\fBrdslink\fP [-cdrMRV] [-C compiler] [-o output] [-L libdir] file.4go [...] [file.4ga ...] [-l xyz]
+.SH DESCRIPTION
+\fBRdslink\fP is a linker for use with the
+Informix-4GL Rapid Development System.
+It is analogous to the standard \fBld\fP command.
+It processes its argument list strictly in the order of the arguments.
+It scans the named object files (`\*c.4go\*d') and copies them to a
+temporary output file.
+It also scans any libraries (extension `\*c.4ga\*d'), using the file
+\*c__.RDSLIB\*d inserted by \fBrdslib\fP(1) (which must be present),
+and adds any object files in the library which satisfy any as yet
+unsatisfied references.
+.P
+If any of the files have extension `\*c.4gl\*d', the file is compiled using the
+compiler specified by the `\*c-C\*d' option which defaults to \fIfglpc\fP.
+The compiler is executed using a path search.
+.P
+Libraries can be specified explicitly on the command line with a full pathname.
+There is also a shorthand available through the `\*c-L\*d' and `\*c-l\*d'
+options.
+The `\*c-L\*d' option is used to specify a directory where libraries can be
+found; there can be up to 4 of these (unless the program was compiled with
+a larger number), in addition to the default directory, \*c$INFORMIXDIR/lib\*d.
+The `\*c-l\*d' option can be used to specify a library in one of the
+directories; it takes an argument such as \*cxyz\*d and looks for a library
+\*clibxyz.4ga\*d in one of the named directories.
+.P
+The `\*c-o\*d' option is used to specify the name of the output file.
+If this option is not given, the output file is \*crdslink.4gi\*d.
+This option can be specified anywhere on the command line because the
+complete output file is created in a temporary file; only when that is complete
+is the temporary file copied to the final output.
+.P
+The `\*c-M\*d' option is used to specify that the library list should be
+rescanned several times to see if any further symbols can be resolved.
+This is an issue if the code in the libraries has circular dependencies
+between libraries.
+.P
+The `\*c-V\*d' option prints the version number and terminates any processing.
+The `\*c-d\*d' option prints some diagnostics on standard error as the
+processing occurs; the number of diagnostic messages
+depends on the compiler options used.
+The `\*c-c\*d' (complain) option prints the list of still unsatisfied
+references at the end of the link processing.
+These must, presumably, be present inside the interpreter program, \fBfglgo\fP,
+which is why they are not printed automatically.
+.P
+The `\*c-r\*d' option prints information about the way symbols are resolved.
+Specifically, it indicates which files are extracted from a library and indicates
+which was the first symbol to cause it to be extracted.
+The `\*c-R\*d' option prints more information about the way symbols are resolved,
+showing all the symbols in a file that resolve other references.
+.SH VERSIONS
+Tested on versions 7.20.UE1 and 7.30.UC1, as well as on earlier versions.
+Note that the p-code for later 7.20.UDx (eg x >= 6) versions is not
+compatible with either the earlier versions or the p-code for 7.20.UE1.
+This is a bug, and is also why 7.20.UE1 was released with p-code 720.
+.SH FILES
+Temporary file in ${DBTEMP:-${TMPDIR:-/tmp}}
+.SH "SEE ALSO"
+ld(1)
+rdslib(1)
+rdsscan(1)
+fglgo(1)
+.SH DIAGNOSTICS
+If files cannot be opened, the program terminates.
+.SH BUGS
+I hope not, but there probably are some.
+.SH THANKS
+To Julian Bridle <julian@kpgb.q8.co.uk> for the enhancements to
+print the resolution of symbols, etc.
+.P
+To Eric Wilde <ewilde@bsmdevelopment.com> for the multi-scan enahncement
+to rdslib.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+19th August 1999

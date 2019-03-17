@@ -1,0 +1,56 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="0000CC">About Server Modes </h3></font>
+<p> 
+Use the Mode page to bring the database server off-line either gracefully or not, and to 
+bring the database server on-line, either completely or to an intermediate state. 
+ </p>
+<p>If the database server is on-line,
+click one of the following buttons to bring the server off-line:</p>
+<ul>
+<li>Click <font color="0000CC">Off-Line</font> to bring the database server off-line immediately. This button executes the <font color="0000CC">onmode -ky</font> command.
+</li>
+<li>Click <font color="0000CC">Quiescent (Graceful)</font> to bring the server to 
+quiescent mode but
+allow current users to finish their work first. This button executes the <font color="0000CC">onmode -sy</font> command.</li>
+<li>Click <font color="0000CC">Quiescent (Immediate)</font> to bring the server to 
+quiescent mode without allowing users to finish work. This button executes the <font color="0000CC">onmode -uy</font> command.</li>
+</ul>
+
+<p>
+If the database server is off-line, click one of the following buttons to
+ initialize memory only and bring the server online.
+</p>
+<ul>
+<li>Click <font color="0000CC"> Micro-Kernel</font> to bring the server  to micro-kernel mode so that you can perform a cold restore of the database server. This button
+executes the <font color="0000CC">oninit -m</font> command.</li>
+
+<li>Click <font color="0000CC">Quiescent</font> to bring the  server  to
+ quiescent mode so
+that you can perform administrative tasks. This button
+executes the <font color="0000CC">oninit -sy</font> command.</li>
+
+<li>Click <font color="0000CC">On-Line</font> to bring the server completely on-line
+so that users can connect to it and work. This button executes the
+<font color="0000CC">oninit -y</font> command.</li>
+
+</ul>
+<p>If the database server is off-line, you can also bring it on-line and initialize both
+memory and disks. If you select the <font color="0000CC"> On-line (Initialize
+Disks)</FONT> or <font color="0000CC"> Quiescent (Initialize Disks)</FONT> 
+command, a confirmation dialog box appears. You must confirm that you
+want to initialize all data structures as well as memory.
+</p>
+<ul>
+<li>Click <font color="0000CC">Initialize Quiescent</font> to bring the server 
+online in  quiescent mode, and initialize both memory and disk space. This button executes the
+<font color="0000CC">oninit -is</font> command. A confirmation page appears. </li> 
+
+<li>Click <font color="0000CC">Initialize On-Line</font> to bring the server completely
+on-line and initialize both memory and disk space.
+This button executes the
+<font color="0000CC">oninit -iy</font> command. A confirmation page appears. </li>
+</ul>
+</TD></TR></TABLE>

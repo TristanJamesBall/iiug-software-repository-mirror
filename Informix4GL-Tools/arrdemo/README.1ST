@@ -1,0 +1,8 @@
+These files comprise a demonstration of a method for handling the display of
+arrays in Informix-4GL created by Bob Kane <bob@worms-emh2.army.mil>.  Bob's
+comments in README.2ND refer to his original distribution method of using a
+tar file.  You may need to modify his installation instructions somewhat since
+these files come to you in a shell archive.
+
+Walt Hultgren
+walt@rmy.emory.edu

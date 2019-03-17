@@ -1,0 +1,192 @@
+#!/bin/sh
+#
+#   make4gl   Make Informix-4GL executables and control files
+#
+#
+#   Note:  The (-f) make option will confuse this script.
+#
+#
+#   SCCS ID: @(#) make4gl 1.6 11/19/01 22:19:02
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+USAGE='usage: make4gl [-iL] [some make opts] files'
+
+
+if [ $# -eq 0 ]
+then
+    echo "$USAGE" 1>&2
+    exit 1
+fi
+
+
+#
+#   Scan command line to build option and file lists
+#
+
+INST_OPTS=''
+MAKE_OPTS=''
+FILE_LIST=''
+N_OPT=''
+
+for ARG in $*
+do
+    case "$ARG" in
+
+        -i )
+            INST_OPTS="$INST_OPTS -r"
+            ;;
+
+        -L )
+            INST_OPTS="$INST_OPTS -L"
+            ;;
+
+        -n )
+            MAKE_OPTS="$MAKE_OPTS -n"
+            N_OPT="-n"
+            ;;
+
+        -* )
+            MAKE_OPTS="$MAKE_OPTS $ARG"
+            ;;
+
+        s.* )
+            for FILE in `cd SCCS ; ls $ARG | sed 's/^s\.//'`
+            do
+                FILE_LIST="$FILE_LIST $FILE"
+            done
+            ;;
+
+        * )
+            FILE_LIST="$FILE_LIST $ARG"
+            ;;
+    esac
+done
+
+
+if [ -z "$FILE_LIST" ]
+then
+    echo "make4gl: at least one file or make target required" 1>&2
+    echo "$USAGE" 1>&2
+    exit 1
+fi
+
+
+if [ -n "$INST_OPTS" -a -n "$N_OPT" ]
+then
+    INST_OPTS="$INST_OPTS $N_OPT"
+fi
+
+
+#
+#   Look for Makefile.I4GL
+#
+
+MAKEFILE_GEN=''
+
+for DIR1 in . $HOME $INFORMIXDIR
+do
+    for DIR2 in . bin etc lib
+    do
+        if [ -r "$DIR1/$DIR2/Makefile.I4GL" ]
+        then
+            MAKEFILE_GEN="$DIR1/$DIR2/Makefile.I4GL"
+            break 2
+        fi
+    done
+done
+
+
+#
+#   Process each file
+#
+
+for FILE in $FILE_LIST
+do
+
+    #
+    #   Set source and/or binary file suffixes if the specified file is
+    #   one this script can process.
+    #
+
+    case $FILE in
+
+        *.4gl )  SRC_SUF='4gl' ; OBJ_SUF='4ge' ; BASE=`basename $FILE .4gl` ;;
+        *.ace )  SRC_SUF='ace' ; OBJ_SUF='arc' ; BASE=`basename $FILE .ace` ;;
+        *.hlp )  SRC_SUF='hlp' ; OBJ_SUF='hx'  ; BASE=`basename $FILE .hlp` ;;
+        *.per )  SRC_SUF='per' ; OBJ_SUF='frm' ; BASE=`basename $FILE .per` ;;
+
+        *.4ge )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.arc )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.frm )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.msg )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.hx  )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.o   )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+        *.x   )  SRC_SUF='NONE' ; OBJ_SUF='' ;;
+
+        * )      SRC_SUF='' ;;   # indicate file should be skipped
+
+    esac
+
+
+    #
+    #   If file is a valid I4GL source or object file, make the target;  else
+    #   skip it.
+    #
+
+    if [ -n "$SRC_SUF" ]
+    then
+
+        #
+        #   Generate target file name if necessary
+        #
+
+        if [ -n "$OBJ_SUF" ]
+        then
+            DIR=`dirname $FILE`
+
+            if [ "$DIR" != "." ]
+            then
+                OBJECT="$DIR/$BASE.$OBJ_SUF"
+            else
+                OBJECT="$BASE.$OBJ_SUF"
+            fi
+        else
+            OBJECT="$FILE"
+        fi
+
+
+        #
+        #   Make target file
+        #
+
+        if makehere
+        then
+            echo make $MAKE_OPTS $OBJECT
+            make $MAKE_OPTS $OBJECT
+        else
+            if [ -n "$MAKEFILE_GEN" ]
+            then
+                echo make -f $MAKEFILE_GEN $MAKE_OPTS $OBJECT
+                make -f $MAKEFILE_GEN $MAKE_OPTS $OBJECT
+            else
+                echo "make4gl: cannot find any makefile" 1>&2
+                echo "$USAGE" 1>&2
+                exit 1
+            fi
+        fi
+
+
+        #
+        #   Install and remove target file if requested
+        #
+
+        if [ -n "$INST_OPTS" ]
+        then
+            echo finstall $INST_OPTS $OBJECT
+            finstall $INST_OPTS $OBJECT
+        fi
+    fi
+done

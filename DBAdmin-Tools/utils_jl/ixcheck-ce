@@ -1,0 +1,4 @@
+#	@(#)$Id: ixcheck-ce,v 1.2 1995/03/31 11:30:09 johnl Exp $ -- sed script for post-processing oncheck or tbcheck -ce output
+s/[ 	][ 	]*$//
+/^$/d
+/Validating extents.../d

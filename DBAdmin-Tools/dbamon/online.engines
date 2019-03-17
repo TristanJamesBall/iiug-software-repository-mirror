@@ -1,0 +1,24 @@
+#DBSERVERNAME:config_file:server_no:tbtape-c?:arch_level:grps:sqlexec:profile:sqlexecd?:no_of_tapes:starname:starlog
+
+Format is:
+Servername 	(DBSERVERNAME from $TBCONFIG)
+$TBCONFIG  	(without the $INFORMIXDIR/etc please)
+Server Number 	(SERVERNUM from $TBCONFIG)
+tbtape -c?      (y|n) should a tbtape -c be running for this engine?
+arch_level      7 digit number, 1 digit/weekday indicating archive level
+		to perform on that day
+grps		an abbreviation of the group names which have access to 
+		this engine (eg: 'ab' for groups ab_user, ab_dev, abmfg...)
+		useful for scripts which set $DBPATH or $TBCONFIG see
+		set_eng.
+sqlexec		(sqlturbo|sqlexec)
+profile		Don't know, probably the name of a profile to use for this
+		engine.
+sqlexecd	(y|n) should an IStar deamon be running for this engine?
+no_of_tapes	7 digit number again, how many tapes does this level of
+		archive take?
+starname	the name of the star server (from sqlhosts and /etc/services)
+starlog		the name of the IStar logfile
+
+eg:
+server1:tbconfig.srvr1:1:y:0122122:ab:sqlexec::sqlturbo:3211211:star27:star27.log

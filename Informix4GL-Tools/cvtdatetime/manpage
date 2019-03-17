@@ -1,0 +1,338 @@
+Below is the man entry for tztab from HPUX:
+
+ tztab(4)                                                           tztab(4)
+
+ NAME
+      tztab - time zone adjustment table for date(1) and ctime(3C)
+
+ DESCRIPTION
+      The tztab file describes the differences between Coordinated Universal
+      Time (UTC) and local time.  Several local areas can be represented
+      simultaneously with historical detail.
+
+      The file tztab consists of one or more time zone adjustment entries.
+      The first line of the entry contains a unique string that may match
+      the value of the TZ string in the user's environment.  The format is
+      tzname____dstzname where tzname is the time zone name or abbreviation,
+      ____ is the difference in hours from UTC, and dstzname is the name or
+      abbreviation of the "Daylight Savings" time zone.  Fractional values
+      of ____ are expressed in minutes preceded by a colon.  Each such
+      string will start with an alphabetic character.
+
+      The second and subsequent lines of each entry details the time zone
+      adjustments for that time zone.  The lines contain seven fields each.
+      The first six fields specify the first minute in which the time zone
+      adjustment, specified in the seventh field, applies.  The fields are
+      separated by spaces or tabs.  The first six are integer patterns that
+      specify the minute (0-59), hour (0-23), day of the month (1-31), month
+      of the year (1-12), year (1970-2038), and day of the week (0-6, with
+      0=Sunday).  The minute, hour, and month of the year must contain a
+      number in the (respective) range indicated above.  The day of the
+      month, year, and day of the week can contain a number as above or two
+      numbers separated by a minus (indicating an inclusive range).  Either
+      the day of the month or the day of the week field must be a range, the
+      other must be simple number.
+
+      The seventh field is a string that describes the time zone adjustment
+      in its simplest form: tzname____ where tzname is an alphabetic string
+      giving the time zone name or abbreviation, and ____ is the difference
+      in hours from UTC.  tzname must match either the tzname field or the
+      dstzname field in the first line of the time zone adjustment entry.
+      Any fractional ____ is shown in minutes.
+
+      Comments begin with a # in the _____ column, and include all
+      characters up to a new-line.  Comments are ignored.
+
+      If the value of the TZ string does not match any line in the table, it
+      is interpreted according to the current U.S. pattern.
+
+ EXTERNAL INFLUENCES
+    International Code Set Support
+      Single-byte character code sets are supported.
+
+ EXAMPLES
+      The time zone adjustment table for the Eastern Time Zone in the United
+      States is:
+
+
+
+ Hewlett-Packard Company            - 1 -     HP-UX Release 9.0: August 1992
+
+
+
+
+
+
+ tztab(4)                                                           tztab(4)
+
+
+
+
+           EST5EDT
+           0 3 6     1  1974      0-6 EDT4
+           0 3 22-28 2  1975      0   EDT4
+           0 3 24-30 4  1976-1986 0   EDT4
+           0 3 1-7   4  1987-2038 0   EDT4
+           0 1 24-30 11 1974      0   EST5
+           0 1 25-31 10 1975-2038 0   EST5
+
+      Normally (as indicated in the first line) Eastern Standard Time is
+      five hours earlier than UTC.  During Daylight Savings time, it changes
+      to a 4 hour difference.  The first time Daylight Savings Time took
+      effect (second line) was on January 6, 1974 at 3:00 a.m., EDT.  Note
+      that the minute before was 1:59 a.m., EST.  The change back to
+      standard time took effect (sixth line) on the last Sunday in November
+      of the same year.  At that point, the time went from 1:59 a.m.  EDT to
+      1:00 a.m.  EST.  The transition to Daylight Savings Time since then
+      has gone from the last Sunday in February (third line) to the last
+      Sunday in April (fourth line) to the first Sunday in April (fifth
+      line).  The return to standard time for the same period has remained
+      at the last Sunday in October (seventh line).
+
+ AUTHOR
+      tztab was developed by HP.
+
+ FILES
+      /usr/lib/tztab
+
+ SEE ALSO
+      date(1), ctime(3C), environ(5).
+
+ Hewlett-Packard Company            - 2 -     HP-UX Release 9.0: August 1992
+}
+
+{
+Below is a copy of /usr/lib/tztab from HPUX:
+
+# @(#) $Revision: 70.1 $      
+
+# Mitteleuropaeische Zeit, Mitteleuropaeische Sommerzeit
+MEZ-1MESZ
+0 3 25-31 3  1983-2038 0   MESZ-2
+0 2 24-30 9  1983-2038 0   MEZ-1
+
+# Middle European Time, Middle European Time Daylight Savings Time
+MET-1METDST
+0 3 25-31 3  1983-2038 0   METDST-2
+0 2 24-30 9  1983-2038 0   MET-1
+
+# Greenwich Mean Time, British Summer Time
+GMT0BST
+0 3 25-31 3  1983-1984 0   BST-1
+0 3 23-29 3  1985-1990 0   BST-1
+0 3 25-31 3  1991-2038 0   BST-1
+0 1 25-31 10 1983-1985 0   GMT0
+0 1 23-29 10 1986-2038 0   GMT0
+
+# Pacific Standard Time, Pacific Daylight Time
+PST8PDT
+0 3 24-30 4  1970-1973 0   PDT7
+0 3 6     1  1974      0-6 PDT7
+0 3 22-28 2  1975      0   PDT7
+0 3 24-30 4  1976-1986 0   PDT7
+0 3 1-7   4  1987-2038 0   PDT7
+0 1 25-31 10 1970-1973 0   PST8
+0 1 24-30 11 1974      0   PST8
+0 1 25-31 10 1975-2038 0   PST8
+
+# Eastern Standard Time, Eastern Daylight Time
+EST5EDT
+0 3 24-30 4  1970-1973 0   EDT4
+0 3 6     1  1974      0-6 EDT4
+0 3 22-28 2  1975      0   EDT4
+0 3 24-30 4  1976-1986 0   EDT4
+0 3 1-7   4  1987-2038 0   EDT4
+0 1 25-31 10 1970-1973 0   EST5
+0 1 24-30 11 1974      0   EST5
+0 1 25-31 10 1975-2038 0   EST5
+
+# Central Standard Time, Central Daylight Time
+CST6CDT
+0 3 24-30 4  1970-1973 0   CDT5
+0 3 6     1  1974      0-6 CDT5
+0 3 22-28 2  1975      0   CDT5
+0 3 24-30 4  1976-1986 0   CDT5
+0 3 1-7   4  1987-2038 0   CDT5
+0 1 25-31 10 1970-1973 0   CST6
+0 1 24-30 11 1974      0   CST6
+0 1 25-31 10 1975-2038 0   CST6
+
+# Mountain Standard Time, Mountain Daylight Time
+MST7MDT
+0 3 24-30 4  1970-1973 0   MDT6
+0 3 6     1  1974      0-6 MDT6
+0 3 22-28 2  1975      0   MDT6
+0 3 24-30 4  1976-1986 0   MDT6
+0 3 1-7   4  1987-2038 0   MDT6
+0 1 25-31 10 1970-1973 0   MST7
+0 1 24-30 11 1974      0   MST7
+0 1 25-31 10 1975-2038 0   MST7
+
+# Atlantic Standard Time, Atlantic Daylight Time
+AST4ADT
+0 3 24-30 4  1970-1973 0   ADT3
+0 3 6     1  1974      0-6 ADT3
+0 3 22-28 2  1975      0   ADT3
+0 3 24-30 4  1976-1986 0   ADT3
+0 3 1-7   4  1987-2038 0   ADT3
+0 1 25-31 10 1970-1973 0   AST4
+0 1 24-30 11 1974      0   AST4
+0 1 25-31 10 1975-2038 0   AST4
+
+# Newfoundland Standard Time, Newfoundland Daylight Time
+NST3:30NDT
+0 3 24-30 4  1970-1973 0   NDT2:30
+0 3 6     1  1974      0-6 NDT2:30
+0 3 22-28 2  1975      0   NDT2:30
+0 3 24-30 4  1976-1986 0   NDT2:30
+0 3 1-7   4  1987-2038 0   NDT2:30
+0 1 25-31 10 1970-1973 0   NST3:30
+0 1 24-30 11 1974      0   NST3:30
+0 1 25-31 10 1975-2038 0   NST3:30
+
+# Eastern Standard Time, Central Daylight Time (US: Indiana)
+EST5CDT
+0 3 24-30 4  1970-1973 0   CDT5
+0 3 6     1  1974      0-6 CDT5
+0 3 22-28 2  1975      0   CDT5
+0 3 24-30 4  1976-1986 0   CDT5
+0 3 1-7   4  1987-2038 0   CDT5
+0 1 25-31 10 1970-1973 0   EST5
+0 1 24-30 11 1974      0   EST5
+0 1 25-31 10 1975-2038 0   EST5
+
+# Aleutian Standard Time, Aleutian Daylight Time
+AST10ADT
+0 3 24-30 4  1970-1973 0   ADT9
+0 3 6     1  1974      0-6 ADT9
+0 3 22-28 2  1975      0   ADT9
+0 3 24-30 4  1976-2038 0   ADT9
+0 1 25-31 10 1970-1973 0   AST10
+0 1 24-30 11 1974      0   AST10
+0 1 25-31 10 1975-2038 0   AST10
+
+# Yukon Standard Time, Yukon Daylight Time
+YST9YDT
+0 3 24-30 4  1970-1973 0   YDT8
+0 3 6     1  1974      0-6 YDT8
+0 3 22-28 2  1975      0   YDT8
+0 3 24-30 4  1976-2038 0   YDT8
+0 1 25-31 10 1970-1973 0   YST9
+0 1 24-30 11 1974      0   YST9
+0 1 25-31 10 1975-2038 0   YST9
+
+# Western European Time, Western European Time Daylight Savings Time
+WET0WETDST
+0 3 25-31 3  1983-1984 0   WETDST-1
+0 3 23-29 3  1985-2038 0   WETDST-1
+0 1 25-31 10 1983-1985 0   WET0
+0 1 23-29 10 1986-2038 0   WET0
+
+# Portuguese Winter Time, Portuguese Summer Time
+PWT0PST
+0 3 25-31 3  1983-2038 0   PST-1
+0 2 24-30 9  1983-2038 0   PWT0
+
+# South Africa Stardard Time, South Africa Daylight Time
+SAST-2SADT
+0 3 25-31 10 1985-2038 0   SADT-3
+0 1 1-7   3  1985-2038 0   SAST-2
+
+# Australian Central Standard Time, Australian Central Daylight Time
+CST-9:30CDT
+0 3 25-31 10 1971-2038 0   CDT-10:30
+0 1 27    2  1972      0-6 CST-9:30
+0 1 1-7   3  1973-2038 0   CST-9:30
+
+# Australian Eastern Standard Time, Australian Eastern Daylight Time
+EST-10EDT
+0 3 25-31 10 1971-2038 0   EDT-11
+0 1 27    2  1972      0-6 EST-10
+0 1 1-7   3  1973-1985 0   EST-10
+0 1 15-21 3  1986      0   EST-10
+0 1 1-7   3  1987-2038 0   EST-10
+
+# New Zealand Stardard Time, New Zealand Daylight Time
+#
+NZST-12NZDT
+0 3 25-31 10 1985-1988 0   NZDT-13
+0 3 8     10 1989      0-6 NZDT-13
+0 3 1-7   10 1990-1999 0   NZDT-13
+0 1 1-7   3  1985-1989 0   NZST-12
+0 1 15-21 3  1990-1999 0   NZST-12
+
+
+# The timezones named above should be used in preference to those below except
+# for dates prior to 1987 for Tasmania.  US and Canada use the same rules so
+# the simpler timezone strings above will work for both countries.
+
+# Australian Eastern Standard Time, Australian Eastern Daylight Time (Tasmania)
+# (same as EST-10EDT for 1987 - 2038)
+EST-10EDT#Tasmania
+0 3 25-31 10 1971-2038 0   EDT#Tasmania-11
+0 1 27    2  1972      0-6 EST-10
+0 1 1-7   3  1973-2038 0   EST-10
+
+# Pacific Standard Time, Pacific Daylight Time (Canada)
+PST8PDT#Canada
+0 3 24-30 4  1970-1973 0   PDT#Canada7
+0 3 6     1  1974      0-6 PDT#Canada7
+0 3 22-28 2  1975      0   PDT#Canada7
+0 3 24-30 4  1976-1986 0   PDT#Canada7
+0 3 1-7   4  1987-2038 0   PDT#Canada7
+0 1 25-31 10 1970-1973 0   PST8
+0 1 24-30 11 1974      0   PST8
+0 1 25-31 10 1975-2038 0   PST8
+
+# Mountain Standard Time, Mountain Daylight Time (Canada)
+MST7MDT#Canada
+0 3 24-30 4  1970-1973 0   MDT#Canada6
+0 3 6     1  1974      0-6 MDT#Canada6
+0 3 22-28 2  1975      0   MDT#Canada6
+0 3 24-30 4  1976-1986 0   MDT#Canada6
+0 3 1-7   4  1987-2038 0   MDT#Canada6
+0 1 25-31 10 1970-1973 0   MST7
+0 1 24-30 11 1974      0   MST7
+0 1 25-31 10 1975-2038 0   MST7
+
+# Central Standard Time, Central Daylight Time (Canada)
+CST6CDT#Canada
+0 3 24-30 4  1970-1973 0   CDT#Canada5
+0 3 6     1  1974      0-6 CDT#Canada5
+0 3 22-28 2  1975      0   CDT#Canada5
+0 3 24-30 4  1976-1986 0   CDT#Canada5
+0 3 1-7   4  1987-2038 0   CDT#Canada5
+0 1 25-31 10 1970-1973 0   CST6
+0 1 24-30 11 1974      0   CST6
+0 1 25-31 10 1975-2038 0   CST6
+
+# Eastern Standard Time, Eastern Daylight Time (Canada)
+EST5EDT#Canada
+0 3 24-30 4  1970-1973 0   EDT#Canada4
+0 3 6     1  1974      0-6 EDT#Canada4
+0 3 22-28 2  1975      0   EDT#Canada4
+0 3 24-30 4  1976-1986 0   EDT#Canada4
+0 3 1-7   4  1987-2038 0   EDT#Canada4
+0 1 25-31 10 1970-1973 0   EST5
+0 1 24-30 11 1974      0   EST5
+0 1 25-31 10 1975-2038 0   EST5
+
+# Eastern Standard Time, Central Daylight Time (US: Indiana)
+#
+# This entry is for backward compatibility only, the correct entry
+# is the EST5CDT entry above.  This entry is incorrect because the
+# "6" in EST6CDT below should be a "5".  Other than the "6" being
+# changed to "5", this entry and EST5CDT are the same and the
+# end result of using either is identical.
+#
+EST6CDT
+0 3 24-30 4  1970-1973 0   CDT5
+0 3 6     1  1974      0-6 CDT5
+0 3 22-28 2  1975      0   CDT5
+0 3 24-30 4  1976-1986 0   CDT5
+0 3 1-7   4  1987-2038 0   CDT5
+0 1 25-31 10 1970-1973 0   EST5
+0 1 24-30 11 1974      0   EST5
+0 1 25-31 10 1975-2038 0   EST5
+}
+

@@ -1,0 +1,339 @@
+<!doctype html public "-//w3c//dtd html 4.0 transitional//en">
+<html>
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+   <meta name="GENERATOR" content="Mozilla/4.72 [en] (X11; I; Linux 2.2.14 i686) [Netscape]">
+   <meta name="Author" content="Eric Herber">
+   <title>INFORMIX movetab</title>
+</head>
+<body bgcolor=white>
+&nbsp;
+<br><b><i>MOVETAB</i></b>
+<br>
+<hr ALIGN=LEFT SIZE=1 WIDTH="98%">
+<p><font size=+1><a href="#1.    Program">1.&nbsp; Program Usage</a></font>
+<br><font size=+1><a href="#2.    When should movetab be used">2.&nbsp;
+When should movetab be used ?</a></font>
+<br><font size=+1><a href="#3.    When should movetab not be used">3.&nbsp;
+When should movetab not be used ?</a></font>
+<br><font size=+1><a href="#4.    What is moved/copied">4.&nbsp; What is
+moved/copied ?</a></font>
+<br><font size=+1><a href="#5.    What happens if you start movetab">5.&nbsp;
+What happens if you start movetab ?</a></font>
+<br><font size=+1><a href="#6.    What does the delay option (-d) mean">6.&nbsp;
+What does the delay option (-d) mean ?</a></font>
+<br><font size=+1><a href="#7.    What does the batchjob option (-b) mean">7.&nbsp;
+What does the batchjob option (-b) mean ?</a></font>
+<br><font size=+1><a href="#8.    What happens if a movetab-job is interrupted">8.&nbsp;
+What happens if a movetab-job is interrupted ?</a></font>
+<br><font size=+1><a href="#9.    What means job_status F (failed)">9.&nbsp;
+What means job_status "F" (failed) ?</a></font>
+<br><font size=+1><a href="#10.   Description of table">10. Description
+of table "movetab_status"</a></font>
+<br><font size=+1><a href="#11.   Description of isql-form">11. Description
+of isql-form "movetab"</a></font>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="1.    Program"></a><font size=+1>1.&nbsp; Program Usage</font>
+<p><tt>Usage..: movetab -s db@db_srv:tab -t db@db_srv:tab -f dbspace</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+[-c commit_rate] [-F ] [ [-E] | [-n] [-g] [-d] ]</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -s source table</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -t target table</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -f target dbspace</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -c number of rows
+before commit</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -F take fragmentation
+scheme from source to target table</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -E Enterprise
+Replication</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -n no drop table/create
+synonym</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -g grant privileges</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -d delay flag
+(job is only stored, not executed)</tt>
+<p><tt>or.....: movetab -b</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -b batch mode</tt>
+<p><tt>Example: movetab -s host@NO_PROD:inf20 -t host@no_arc_pip:inf20
+-f inf1dbs</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+-c 20000</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="2.    When should movetab be used"></a><font size=+1>2.&nbsp;
+When should movetab be used ?</font>
+<p><tt>Normally you will use movetab to move tables between two informix-</tt>
+<br><tt>online-instances when it is not possible to turn logging off.</tt>
+<br><tt>Movetab splits the whole operation in a smaller set of transaction</tt>
+<br><tt>groups (size can be configured).</tt>
+<br><tt>So you don't have to worry about a long transaction, you don't
+need</tt>
+<br><tt>any filesystem-space for an unload and if the job fails in the
+middle</tt>
+<br><tt>of execution, movetab will start from this error point instead
+of</tt>
+<br><tt>repeating the whole operation.</tt>
+<br><tt>Movetab can be used to transfer data between different machines
+if</tt>
+<br><tt>there is a sqlhosts-connection between them.</tt>
+<p><tt>Movetab can also be useful when using informix enterprise-replication.</tt>
+<br><tt>it is suitable to be used as initial synchronization method, trans-</tt>
+<br><tt>fering the data the first time to the target tables.</tt>
+<br><tt>The special flag "-E" can be used for enterprise replication.</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="3.    When should movetab not be used"></a><font size=+1>3.
+When should movetab not be used ?</font>
+<p><tt>Movetab can only be used with static tables. That means that no</tt>
+<br><tt>application should update data (only select) from the source</tt>
+<br><tt>table if movetab runs.</tt>
+<br><tt>The exception to this is when using movetab as initial synchronization</tt>
+<br><tt>method in an ER-environment.</tt>
+<br><tt>Movetab can and should only be used in databases with transactions,</tt>
+<br><tt>otherwise it makes no sense to use movetab.</tt>
+<br><tt>Movetab cannot be used to transfer tables with big blobs, because</tt>
+<br><tt>the blobs will be stored in memory.</tt>
+<br><tt>Blobs are stored with the table, not in seperated blobspaces</tt>
+<br><tt>you cannot use movetab between two Shared-Memory-Connections.</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="4.    What is moved/copied"></a><font size=+1>4. What is moved/copied
+?</font>
+<p><tt>- table structure</tt>
+<br><tt>- indices</tt>
+<br><tt>- constraints</tt>
+<br><tt>- permissions</tt>
+<br><tt>- fragmentation scheme (if option "-F" is given)</tt>
+<br><tt>- data</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="5.    What happens if you start movetab"></a><font size=+1>5.
+What happens if you start movetab ?</font>
+<p><tt>1)&nbsp; The table "movetab_status" will be created in the "db@dbsrv"
+where</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; the environment varialbe "DBSRV_MOVETAB" points
+to.</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; If this variable is not set, table "movetab_status"
+will be created</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; in the source-database.</tt>
+<br><tt>2)&nbsp; A new job will be inserted into table "movetab_status"
+(job_status="N" ->New)</tt>
+<br><tt>3)&nbsp; If delay_flag "-d" is given, then movetab stops execution
+here</tt>
+<br><tt>4)&nbsp; Movetab created the target database if it not exists and
+grants</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; the permissions according to dictionary-table
+"sysusers" (if option "-g" given)</tt>
+<br><tt>4)&nbsp; Movetab creates target table</tt>
+<br><tt>5)&nbsp; Movetab grants permissons on target-table (if option "-g"
+given)</tt>
+<br><tt>6)&nbsp; Movetab creates unique indices (if there are any)</tt>
+<br><tt>7)&nbsp; Movetab reads rows from source table and insert rows into
+target table</tt>
+<br><tt>8)&nbsp; Every 5000 rows (default, if&nbsp; -c commit parameter
+is not given) a</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; transaction is committed and a new one is started.</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; The column "nrows_target" in table "movetab_status"
+is updated with the</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; number of rows already transferred</tt>
+<br><tt>9)&nbsp; After copy of rows the following is done</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - additional indexes will be created</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - column defaults will be created</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - constraints will be created (if possible,
+otherwhise error message)</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - update statistics (low) is executed</tt>
+<br><tt>10) If "-n" (no drop table/create synonym) is used than:</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - nothing happens, movetab skips to point 11)</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; Otherwise ("-n" option is NOT given)</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - drop source table</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; - create synonym from source table to target
+table</tt>
+<br><tt>11) Mark job as completed in table "movetab_status" (job_status
+"C")</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="6.    What does the delay option (-d) mean"></a><font size=+1>6.
+What does the delay option (-d) mean ?</font>
+<p><tt>If option "-d" is given a new job will be stored in table</tt>
+<br><tt>"movetab_status", but is not executed.</tt>
+<br><tt>Later you can execute the stored job with "movetab -b".</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="7.    What does the batchjob option (-b) mean"></a><font size=+1>7.
+What does the batchjob option (-b) mean ?</font>
+<p><tt>If movetab is started with "movetab -b", then the first uncompleted</tt>
+<br><tt>job (job_status "N"->New or "P"->Partial) will be executed</tt>
+<br><tt>Only one job will be executed, if there are remaining uncompleted
+jobs,</tt>
+<br><tt>you have to start additional "movetab -b" jobs</tt>
+<br><tt>The output will be automatically redirected to "tabname.out", so
+you</tt>
+<br><tt>can start several "movetab -b" jobs in parallel and you don't need</tt>
+<br><tt>to redirect the output by yourself.</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="8.    What happens if a movetab-job is interrupted"></a><font size=+1>8.
+What happens if a movetab-job is interrupted ?</font>
+<p><tt>Normally the job will be marked as "P" (partially completed), so
+if</tt>
+<br><tt>you execute "movetab -b" the next time, the job will be executed.</tt>
+<br><tt>The movetab-program skips the number of rows ("nrows_target") already</tt>
+<br><tt>transfered.</tt>
+<br><tt>If you kill the job or the connection is lost (maybe because the
+database</tt>
+<br><tt>server goes down), then the job_status is not changed, so the job_status</tt>
+<br><tt>remains "R"->Running.</tt>
+<br><tt>In this case you must update table "movetab_status" by hand (thru
+isql-form</tt>
+<br><tt>"movetab(.per)") and change job_status from "R"->Running to "P"->Partial.</tt>
+<br><tt>then restart job with "movetab -b".</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="9.    What means job_status F (failed)"></a><font size=+1>9.
+What means job_status "F" (failed) ?</font>
+<p><tt>If a job is marked as failed (job_status="F") then take a look at
+the</tt>
+<br><tt>column "job_comment" in table "movetab_status".</tt>
+<br><tt>Normally you should see an sql-/isam error code.</tt>
+<br><tt>there is a also a "retries" column in table "movetab_status".</tt>
+<br><tt>If the number of restarts exceeds 3, than the job is automatically</tt>
+<br><tt>marked as "F"->Failed and will not be restarted anymore.</tt>
+<br><tt>Maybe there is not enough free disk space or some other sort of
+error.</tt>
+<br><tt>you shoud decide for yourself how to go further.</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="10.   Description of table"></a><font size=+1>10. Description
+of table "movetab_status"</font>
+<p><tt>(1)&nbsp; job_id&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+serial not null primary key,</tt>
+<br><tt>(2)&nbsp; job_created&nbsp;&nbsp;&nbsp; datetime year to second
+default current year to second</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+not null,</tt>
+<br><tt>(3)&nbsp; job_status&nbsp;&nbsp;&nbsp;&nbsp; char(1) not null</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+check (job_status in ("N","R","P","F","C")),</tt>
+<br><tt>(4)&nbsp; job_comment&nbsp;&nbsp;&nbsp; varchar(255, 20),</tt>
+<br><tt>(5)&nbsp; start_time&nbsp;&nbsp;&nbsp;&nbsp; datetime year to second,</tt>
+<br><tt>(6)&nbsp; finish_time&nbsp;&nbsp;&nbsp; datetime year to second,</tt>
+<br><tt>(7)&nbsp; max_commit&nbsp;&nbsp;&nbsp;&nbsp; int not null,</tt>
+<br><tt>(8)&nbsp; retries&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; int
+default 0 not null,</tt>
+<br><tt>(9)&nbsp; drop_table&nbsp;&nbsp;&nbsp;&nbsp; char(1) default "Y"
+not null</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+check (drop_table in ("Y","N")),</tt>
+<br><tt>(10) grant_priv&nbsp;&nbsp;&nbsp;&nbsp; char(1) default "N" not
+null</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+check (drop_table in ("Y","N")),</tt>
+<br><tt>(11) er_flag&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; char(1)
+default "N" not null</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+check (drop_table in ("Y","N")),</tt>
+<br><tt>(12) frag_flag&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; char(1) default "N"
+not null</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+check (frag_flag in ("Y","N")),</tt>
+<br><tt>(13) dbsrv_source&nbsp;&nbsp; varchar(18,5) not null,</tt>
+<br><tt>(14) db_source&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; varchar(18,5) not
+null,</tt>
+<br><tt>(15) tabn_source&nbsp;&nbsp;&nbsp; varchar(18,5) not null,</tt>
+<br><tt>(16) nrows_source&nbsp;&nbsp; int not null,</tt>
+<br><tt>(17) dbsrv_target&nbsp;&nbsp; varchar(18,5) not null,</tt>
+<br><tt>(18) db_target&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; varchar(18,5) not
+null,</tt>
+<br><tt>(19) tabn_target&nbsp;&nbsp;&nbsp; varchar(18,5) not null,</tt>
+<br><tt>(20) dbspace_target varchar(18,5) not null,</tt>
+<br><tt>(21) nrows_target&nbsp;&nbsp; int default 0 not null</tt>
+<p><tt>Colno Purpose</tt>
+<br><tt>--------------------------------------------------------------------------------</tt>
+<br><tt>(1)&nbsp;&nbsp; Unique identification number of this job</tt>
+<br><tt>(2)&nbsp;&nbsp; Time when job was created</tt>
+<br><tt>(3)&nbsp;&nbsp; Current status of the job</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "N" -> New</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "C" -> Complete</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "R" -> Running</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "P" -> Partial</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "F" -> Failed</tt>
+<br><tt>(4)&nbsp;&nbsp; Job comment ("job FAILED", "job completed SUCCESSFULLY",
+error code)</tt>
+<br><tt>(5)&nbsp;&nbsp; Time when job started</tt>
+<br><tt>(6)&nbsp;&nbsp; Time when job finished</tt>
+<br><tt>(7)&nbsp;&nbsp; Max number of inserts in one transaction group</tt>
+<br><tt>(8)&nbsp;&nbsp; Number of restarts</tt>
+<br><tt>(9)&nbsp;&nbsp; Table should be dropped or not</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "Y" -> source table will be dropped,
+synonym will be created</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "N" -> source table will not be
+dropped, no synonym will be created</tt>
+<br><tt>(10)&nbsp; Table-privileges should be granted or not</tt>
+<br><tt>(11)&nbsp; Enterprise-replication flag</tt>
+<br><tt>(12)&nbsp; Fragmentation flag</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "Y" -> fragmentation schema from
+source table will be used for the</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; creation of the target table</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "N" -> unfragmented target-table
+will be created</tt>
+<br><tt>(13)&nbsp; Name of source database server</tt>
+<br><tt>(14)&nbsp; Name of source database</tt>
+<br><tt>(15)&nbsp; Name of source table</tt>
+<br><tt>(16)&nbsp; Number of rows in source table</tt>
+<br><tt>(17)&nbsp; Name of target database server</tt>
+<br><tt>(18)&nbsp; Name of target database</tt>
+<br><tt>(19)&nbsp; Name of target table</tt>
+<br><tt>(20)&nbsp; Dbspace where target table will be created</tt>
+<br><tt>(21)&nbsp; Number of rows in target table</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="11.   Description of isql-form"></a><font size=+1>11. Description
+of isql-form "movetab"</font>
+<p><tt>--------------------------------------------------------------------------------</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+M O V E T A B _ S T A T U S</tt>
+<br><tt>--------------------------------------------------------------------------------</tt>
+<br><tt>Job_id.........: (181&nbsp;&nbsp; )&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+Job_created....: (1997-03-04 12:13:18)</tt>
+<p><tt>Job_status.....: (C)&nbsp;&nbsp;&nbsp; Job_comment: (job finished
+SUCCESSFULLY !&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>Start_time.....: (1997-03-04 12:15:09)&nbsp;&nbsp; Finish_time....:
+(1997-03-04 12:23:25)</tt>
+<br><tt>Max_commit.....: (5000&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+Retries........: (0&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>Drop_table.....: (N) Grant_priv: (Y)&nbsp; Er_flag: (Y)&nbsp; Frag_flag:
+(N)</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>Dbsrv_source...: (NO_PROD&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)&nbsp;&nbsp;&nbsp; Db_source......: (host&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>Tabn_source....: (unrated035842&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp;&nbsp;&nbsp;
+Nrows_source...: (30000&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>Dbsrv_target...: (no_rate2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)&nbsp;&nbsp;&nbsp; Db_target......: (hostr1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>Tabn_target....: (unrated035842&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp;&nbsp;&nbsp;
+Nrows_target...: (30000&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</tt>
+<br><tt>Dbspace_target.: (inf1dbs&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+)</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<ul>&nbsp;</ul>
+
+<h1>Author</h1>
+
+<A TARGET="" HREF="mailto:eric@herber-consulting.de">eric@herber-consulting.de</A> 
+
+</body>
+</html>

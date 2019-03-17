@@ -1,0 +1,519 @@
+Title:      partitions.txt
+Purpose:    To make operations aware of of tablespaces that have too
+            many extents. (What constitutes "too many" is arbitrary.)
+
+Scripts:
+        partition-list.sh
+        partitions.sh
+        monitor-extents.cron
+
+Requirements:
+        partition-list.sh must be in the use's PATH
+        beautify-unl.sh   must be in the user's $PATH
+
+Author:     Jacob Salomon
+            JakeSalomon@netscape.net
+            2001-02-10
+
+Motivation:
+----------
+In 1999, I submitted to the IIUG software Archive a pair of scripts to
+determine which users are tying up which tables, either with locks or
+dirty reads that block exclusive access. (who-lock.sh and who-access.sh,
+for the terminally curious. ;-) In the process of providing background
+on how to map a table to a partitions number, I wrote a [relatively]
+simple script, called partitions.sh. I wrote this off at the time,
+doubting it's true usefulness to my purpose at the time.
+
+About a week after I had submitted this, I received a literal wake-up
+call from the operators at my employer's computer room. Some jobs were
+getting "Device full" errors while inserting rows into a table. There
+was indeed a dbspace too full (97 pages free) to receive new data. The
+mystery was that the table in question seemed to have no connection with
+that dbspace.  Repeated runs of "dbschema -s" did not display the name
+of that dbspace. (As you can see, the application programmers had been
+at work already on this.  That they tried it several times, always
+reaching the same useless result, shows that they indeed think like
+programmers as well. ;-)  I then recalled that curious little script
+I had found no real use for and realized that it could identify all
+partitions associated with a table. Running it, I was able to show that
+there was a detached index for that table in that full dbspace.  (Why
+dbschema did not display it is beyond the scope of this history.) This
+inspired me to expand the scope of partitions.sh.
+
+I have been tinkering with it for a while; I did not feel it "ready for
+prime time" until it could accept parameters. After all, the user may
+not want this analysis performed on all the databases in the server, or
+on all tables in the database. There were also issues of displaying
+information about the sysmaster/sysutils databases and the system
+catalogs of any database in the display.
+
+In practice, I tend to use it for monitoring the extent count for
+tables. It could also be used to periodically monitor growth of a table
+during a large transaction.
+
+RELEASE 3 NOTES:
+---------------
+
+This is release 3 of partitions.sh.  The internal logic that captures
+basic database and table information has been moved to another script
+file called partition-list.sh.  Partitions.sh calls partition-list.sh
+and uses the output thereof to fill a temp table. It then joins the
+contents of the temp table with a pair of SMI tables to produce the
+familiar output.
+
+Change in Output:
+One small change in the output: In previous versions, a line describing
+a non-partitioned table displayed a fragment type of T1. It now
+displays S (for Single).
+
+Why did I move the basic data gathering function to another script?
+In a word: Reusability. The same logic would be used in a couple of
+other scripts and a thorough treatment of this process called for a
+large script.  The target scripts are who-locks.sh (as opposed to
+who-lock.sh) and table-iostats.sh.
+
+Parameter changes:
+I felt that the option conventions were confusing; there was no logic
+to which options are upper-case and which are lower-case.  Now, options
+with no parameters are in upper-case; options that require a parameter
+are lowercase.  Thus, the following upper-case options are now usable:
+ -H : Help
+ -V : (New) Display the version number and release date of the script.
+ -C : Display catalog information.
+ -S : Display information on SMI tables.
+ -T : Display information on temp tables.
+
+One exception to this: The -D option still precedes a list of DBspaces.
+
+Note that all temp tables are now lumped together in a single category.
+There is no longer any attempt to distinguish user-created temp tables
+from system-generated HASHTEMP and SORTTEMP tables.  That logic never
+worked correctly anyway.
+
+Note that -h, -c, -s are still accepted for the same purposes but
+generate a warning.  I plan to remove these options at some time in the
+future.
+
+Error Reporting:
+The major motivation for the logic change was the realization that some
+tables were being missed. This is because to access the table name for
+the partition a detached index I must open each database. Well, unless
+I am running as informix, I don't always have the necessary privilege to
+open each database.  The previous release of partitions.sh ignored
+error messages from dbaccess because they did not match the pattern for
+lines of query output.
+
+Beginning with release 3, the error output of the database queries, as
+well as some queries themselves, are saved to a /tmp file. If any
+errors are detected, partitions.sh now issues a warning and gives the
+name of the error file.  If no errors were detected, it removes the
+file at the end of execution.
+
+Script: partition-list.sh
+-------------------------
+-------------------------
+
+The shell-script partition-list.sh was written to provide a set of
+basic information about tables. Its output is designed to be used by
+partitions.sh and some other planned utility scripts.
+
+Parameters: partition-list.sh accepts parameters: A list of databases.
+If this list is omitted it unloads for all databases.  Whether or not a
+database list was provided, it generates UNL data for temp tables.
+
+Environment Variables:
+ - BOGUS_TABID: This is a numeric value to use as the tabid when
+   generating information on temp tables.  If this variable has not
+   been set (and exported) then partition-list.sh uses the absurdly
+   large value 2147483646.  This is (coincidentally, of course) the
+   value set and exported by partitions.sh before invoking partition-
+   list.sh .
+
+This script produces a list partition information for all database
+tables in the current server plus temp tables.  Its parameters are
+simply a space-separated list of databases. If this is omitted, it will
+display partition information for all the tables in all the databases
+in the server.  The output is a raw, unbeautified UNLOAD file.
+
+Each line of the output contains:
+ - Database Name.
+ - Table Name.
+ - The table-id (tabid) as the table in known within systables.
+   Note that for temp tables, the tabid is an absurd number: (2^31 - 2)
+ - The table's partition number.  For a partitioned (fragmented) table,
+   this is the partition number of a fragment.
+ - The fragment type:
+   S: Table with a Single partition
+   T: Table fragment of a partitioned table
+   I: Index fragment of a detached index
+   t: Fragment of a Temp table
+ - Index name for a detached index fragment.
+   For a table fragment of a partitioned table, this is blank.
+   For a single-fragment table this is (NA).
+   For a temp fragment, this is (temp).
+
+It also produces some output to standard error, provided that there
+were some errors. This error file contains the names of the databases
+it attempted to attach to and all the SQL statements that were
+attempted, successful or not.  If any errors were detected, it prints
+this information after the regular output.  Note that partitions.sh
+exploits this when it invokes partition-list.sh: It captures the stdout
+and stderr output of partition-list.sh into separate files and appends
+its own error messages to the captured stderr file.
+
+The tabid in the above display calls for some explanation:
+ - Since partitions.sh does not display the tabid, why does partition-
+   list.sh bother displaying it?
+ - If all temp tables have the same integer for their tabid, won't that
+   cause confusion?
+
+The answer lies in the way partition-list.sh and partitions.sh use the
+tabid column:
+ - Internally, partition-list.sh uses tabid to relate tables, as
+   described in systables, with table fragments as described in
+   sysfragments.
+ - Partitions.sh uses the tabid to identify system catalogs (where
+   tabid < 100).  Otherwise, the exact value of tabid is of no use to
+   partitions.sh. Therefore, the duplicated value used for all temp
+   tables will not confuse anything. For that matter, across different
+   databases, many tables may have the same tabid - the same value
+   repeated once in each database.  This also does not cause any
+   confusion to the utilities.
+
+Because neither script uses the tabid for identification (partnum is
+better for identification) this duplication will not upset any schemes.
+
+
+Script: partitions.sh
+---------------------
+---------------------
+
+partitions.sh produces a listing that describes some basic storage
+statistics about tables. This includes:
+ - The database:table name of the tablespace
+ - A flag to indicate if this is
+   (a) A whole table.
+   (b) A table fragment.
+   (c) A detached index fragment.
+   (d) A temp table of fragment thereof.
+ - The hex partition number of the tblspace. A fragmented table (or
+   one with a detached index) may have many tblspaces, each with its
+   own partitions number.
+ - The name of the dbspace containing the tblspace. (You could infer it
+   from the first three hex digits of the partition number but that's
+   too much work!)
+ - The number of rows in the table, or that fragment thereof. (This is
+   always 0 for index fragments.)
+ - The number of extents in the tblspace.
+ - Number of used pages in the tblspaces
+ - Number of pages in the tblspace.
+ - If the line describes a detached index, the name of the index.
+
+This is quite a mouthful. In fact, the output almost never fits on a
+standard 80-character line.  Fortunately, since most of are using
+X-windows clients or emulators (like NetTerm), it is easy enough to
+arrange a sufficiently wide window to view the display without wrapping
+lines.  For the following example, I deliberately chose tables with
+short names but it will serve as a fair demo.
+
+------------------------------------------------------------------------
+$ partitions.sh -d imm -t cluster -t dept_cls,rtrn_ean
+|TableName   |FT|Partition |DBspace  |NRows |Xtns|NPused|NPtotl|Index  |
+|imm:cluster |S |0x0060005B|imm_dbs  |  1309|   1|    96|   160|(NA)   |
+|imm:dept_cls|S |0x00600126|imm_dbs  |     0|   1|     4|     8|(NA)   |
+|imm:rtrn_ean|T |0x00700008|imm_frag1|274411|   3| 30947| 35000|(NA)   |
+|imm:rtrn_ean|T |0x00800008|imm_frag2|274587|   3| 30969| 35000|(NA)   |
+|imm:rtrn_ean|I |0x0060004C|imm_dbs  |     0|  18| 10029| 10752| 568_79|
+|imm:rtrn_ean|I |0x00A00004|indexdbs |     0|   5|  9186|  9431|idx_ean|
+|imm:rtrn_ean|I |0x00A00003|indexdbs |     0|   6|  3789| 3981|ix_ean1 |
+|imm:rtrn_ean|I |0x00A00005|indexdbs |     0|   4|  3049| 3059|ix_ean2 |
+|imm:rtrn_ean|I |0x00A00006|indexdbs |     0|  11| 19617| 19801|ix_ean3|
+|imm:rtrn_ean|I |0x00A00008|indexdbs |     0|   7|  8487| 8512|ix_ean4 |
+------------------------------------------------------------------------
+
+Note that I have specified parameters. Had I run the command with no
+parameters, it would have displayed this information for every database
+[except sysmaster and sysutils] and every table within those databases
+[except the system catalogs].  There are command options that override
+those exceptions.
+
+Note also that the numeric index name, which is obviously a system-
+generated index to support a constraint, is displayed with its embedded
+blank space.
+
+Come to think of it, this is as good a time as any to look at the help
+text, which you invoke with the -H option:
+
+-----------------------------------------------------------------------
+$ partitions.sh -H
+partitions.sh queries the SMI tables and the system catalogs of each
+database, producing columns of data in the form:
+|TableName|FT|Partition|DBspace|NRows|Xtns|NPused|NPtotl|Index|
+
+TableName:      The qualified database:table name
+PT:             Fragment Type: with the following possible values:
+                S:  Single table partition i.e. non-fragmented table
+                T:  Table fragment - part of a fragmented table
+                I:  Index fragment - detached index or fragment thereof
+                t:  Temp table (or fragment thereof)
+Partition:      The hex partition number of the tablespace.
+DBSpace:        Name of the dbspace containing this partition. (Easier
+                than figuring it out from inspecting the partition
+                number, isn't it?)
+NRows:          Number of rows in the tablespace (0 for index fragment).
+Xtns:           Number of extents in the tablespace
+NPused:         Number of pages in the tablespace containing something
+NPtot:          Number of pages allocated to the tablespace
+IndexName:      For an index fragment, the name of the index.
+
+Usage:
+partitions.sh [-H] [-C] [-S] [-T]
+         [-d database] [-t table] [-D DBspace]
+.... (If you want to see the rest, invoke the -H option yourself)
+-----------------------------------------------------------------------
+
+Command Options:
+---------------
+
+Some explanation of the options is in order. (The -h should have been
+self-explanetory, I think.)  Note that the shell script uses the
+getopts command to parse the options and parameters.  For those
+familiar with the getopts command, some minor quirks of the command
+line parameters become reasonable.
+
+-H : Display the full help text. Since it will scroll past any user's
+     screen it might be a good idea to pipe this to more or pg.
+
+-C : By default, partitions.sh deliberately omits the system catalogs
+     by adding a sub-clause to the WHERE clause: "and tabid >= 100".
+     This is because, while the DBA has the capability to repair a
+     condition on the system catalogs (e.g. fragmented syscolumns),
+     the freedom to shut the system down and fix them is seldom
+     granted under common 24X7 business needs.  Some of these issues
+     would require a complete unload and very controlled reload of the
+     entire database, with the system out of commission for the
+     duration.
+
+     On the other hand, some situations might very well allow for the
+     needed down time the DBA might as well know if the catalogs are
+     fractured.  Or, there is the curiosity factor; the DBA just wants
+     to know.  In this case, the user enters:
+        partitions.sh -c
+     and the catalogs will have their disk vitals revealed along with
+     all other tables.
+
+     By the way, if you use the -t option to specify which tables to
+     display, you can specify any catalogs and omit the -c option.
+
+-S : When a Dynamic Server instance is initialized, it creates two
+     databases immediately: sysmaster and sysutils. (Of course *you*
+     know that. ;-) For the purposes of counting rows, extents, or
+     pages, these databases are seldom of interest to the DBA. Hence,
+     the default is for partitions.sh to deliberately skip these in its
+     main loop.  If you are interested in row counts and such for these
+     databases, enter:
+        partitions.sh -S
+     and you are on your way. Of course, it will still skip the catalog
+     tables of these databases. If you want to include these databases
+     and the catalogs of all displayed databases, use:
+        partitions.sh -SC
+
+     As with the -C (catalogs) option, if you explicitly name the
+     desired databases and include sysmaster among the parameters, you
+     do not need to specify the -S option; naming a database overrides
+     the default omission.  An example of this appears in the explana-
+     tion of the -d option.
+
+-T : Temp tables. By default, partitions.sh does not display information
+     about temp tables. After all, what could you do about it if it's
+     overly fragmented?  Still, there are times when you have a query
+     that keeps aborting with space messages and you would like to
+     monitor the growth of temp tables to help identify the problem.
+
+     If the problem is a user-created temp table whose name you know,
+     you could get more pointed results by specifying its name in the
+     -t option, described below.
+
+-V : Display version number and exit, ignoring other parameters
+
+-d : By default, partitions.sh displays information on all databases
+     but sysmaster and sysutils.  Perhaps you are not interested in the
+     fragmentation counts in all databases; only one database of
+     interest.  Solution: specify a database with the -d option.
+        partitions.sh -d stores7
+     If you want the catalogs in stores7 as well, you can request:
+        partitions.sh -C -d stores7
+     If you want to specify a few databases, the syntax is:
+        partitions.sh -d stores7,sysutils
+     Alternatively, you can specify separate -d commands for each
+     database or even mix the two formats::
+        partitions.sh -d stores7,sysutils -d hrdata
+
+     Note the comma-separated list.  No gaps are allowed; the list of
+     databases must be specified as a single string.  This is a side
+     effect of the getopts command, as mentioned in the introduction to
+     this section.
+
+-t : By default, partitions.sh displays the disk vitals on all tables
+     in the specified (or all) databases in the server.  Well, as with
+     the databases, you don't always want all the tables.  Sometimes
+     you just want vitals on a chosen few. You would then enter a
+     database and a table name, as in:
+        partitions.sh -d stores7 -t customer,items,sysprocedures
+     To nobody's surprise, this will display the disk vitals on the
+     above three tables in the database named stores7.
+
+     If you know that some table name appears in no other database in
+     the server, you can omit the -d option, as in:
+        partitions.sh -t customer,items,sysprocedures
+     On the other hand, if these table names appear in more than one
+     database (pretend you are in the Informix DSA training class ;-)
+     then you will get the information displayed for every named table
+     in each database in the server.  For example:
+
+     -t Example:
+
+$ partitions.sh -t systables,sysindexes
+|TableName             |FT|Partition |DBspace |NR |Xtns|NPu|NPt|Index|
+|bndb:sysindexes       |T1|0x00900004|book_dbs| 70|   2|  9| 16|(NA) |
+|bndb:systables        |T1|0x00900002|book_dbs| 52|   1|  6|  8|(NA) |
+|bndb_matrix:sysindexes|T1|0x00600010|imm_dbs | 75|   2|  9| 16|(NA) |
+|bndb_matrix:systables |T1|0x0060000E|imm_dbs | 58|   2|  9| 16|(NA) |
+|book:sysindexes       |T1|0x0060008C|imm_dbs | 88|   2| 10| 16|(NA) |
+|book:systables        |T1|0x0060008A|imm_dbs | 57|   2|  9| 16|(NA) |
+|imm:sysindexes        |T1|0x006000E2|imm_dbs |440|   6| 46| 48|(NA) |
+|imm:systables         |T1|0x006000E0|imm_dbs |289|   4| 30| 32|(NA) |
+|onpload:sysindexes    |T1|0x00100065|rootdbs | 59|   1|  8|  8|(NA) |
+|onpload:systables     |T1|0x0010003F|rootdbs | 50|   1|  6|  8|(NA) |
+
+     (Note that in the interest of fitting the above in the line, I
+     have shaved some characters off the heading columns. NR was
+     really NRows, NPu was NPused, NPt was NPtotl.)
+
+     The above shows how partitions.sh displayed disk vitals for the
+     above named tables in all databases in the system because I didn't
+     bother to name the database.
+
+     Note that if you specify -t and name a temp table, you will get
+     the stats on that temp table; you do NOT need to specify the -T
+     option.
+
+-D : Be default, partitions.sh display information on tables regardless
+     of what dbspace they are in. However, when you notice that a
+     dbspace is getting rather full, you may want to know what's taking
+     up all that space in there.   It is difficult to scan the regular
+     listing for a specific dbspace.   Note that grep will not cut it;
+     if you want to scan for space3 and you have another dbspace named
+     space33, you will get the same confusion.
+
+     The soluition is to specify the dbspace in question on the command
+     line:  partitions.sh -D space3
+
+Practical Applications of partitions.sh
+---------------------------------------
+---------------------------------------
+
+Early Warning Alert
+-------------------
+
+Although partitions.sh lets you eyeball the state of the system, it is
+difficult to see which tables have too many extents because you are
+likely to get so much data whizzing past your screen.  You would like
+to see only those tables that have more than, say 41 extents.
+
+The basic solution is to run it through an awk script:
+    partitions.sh | awk -F'|' '$7 > 41 {print $2,$7,$5}'
+
+On my test system, this one-liner produced:
+
+    TableName                     Xtns DBspace
+    bndb:division_ean              106 book_dbs
+    book:book_error                 56 book_dbs
+    book:delta_item                 94 imm_dbs
+    book:isbn_source               122 imm_dbs
+    book:isbn_source                78 book_dbs
+    book:isbn_source               146 imm_dbs
+    book:isbn_source               122 book_dbs
+    imm:error_order_wkbk            42 imm_dbs
+    imm:tmp_model_changes           52 imm_dbs
+
+(Note the 4 entries for table book:isbn_source; these are extent stats
+on the 4 partitions of a fragmented table.)
+
+If the operator ran this script every day (or other regular interval)
+then you would never get caught by surprise when a table cannot grow
+any more because it has too many extents already.  The problem is that
+this system relies on a human being who is often up to his **** in
+alligators.  Nah, not too reliable for an early-warning.
+
+The next idea is to put the above command line in a crontab for user
+informix.  Weeell... Not so fast, there!  When cron starts up a command,
+it logs in as that user but does not execute the .profile.  This means
+the command starts up with no useful PATH and the Informix environment
+variables similarly not set.  Hence the command, as shown above, could
+not possibly run in a cron job.  Besides, who will see the output? It
+needs to be mailed to someone.
+
+Looks discouraging, eh?
+
+Note the qualifying phrase "as shown above"; it could be used, but with
+a bit of preparation. It would need to wrapped in a script that first
+sets environment variables, then runs that command line.  Of course,
+once I am wrapping it in a script, I can elaborate on that awk script;
+it need no longer be a one-liner.  Furthermore, I can e-mail the output
+to anyone I choose, usually a "dba" mail alias.
+
+Here is a template for a monitor-extents.cron shell script. I assume
+that it is the crontab directory for user informix, but this has little
+bearing on the script.
+
+Notes about the awk command as used here:
+ o The -F option sets a field separator
+ o The -v option sets an initial value for a variable inside
+   the awk script.
+Deeper explanations are beyond the scope of this document.
+
+Note also that I am redirecting the output to a temp file. The initial
+design of this template piped the awk output into mailx. It may happen
+that there are no overextended tables in your system.  In that case, the
+recipients of e-mail will receive a message with a scary message line
+but no message.  On the other hand (I'm using a lot of hands in this
+document ;) if I redirect to a file, I can check if any output was
+generated by partitions.sh before sending the mail.  (Of course, I need
+to filter out the heading line that the awk one-liner allowed through.)
+
+------------------------------- CUT HERE -------------------------------
+#!/usr/bin/ksh
+# monitor-extents.cron - Early warning for overextended tables
+#
+INFORMIXDIR=/????/?????????
+INFORMIXSERVER=??????
+ONCONFIG=onconfig.????
+PATH=${PATH}:$INFORMIXDIR/bin
+PATH=${PATH}:?wherever partitions.sh and beautify-unl.sh are?
+export INFORMIXDIR INFORMIXSERVER ONCONFIG PATH
+
+MAIL_LIST="list of e-mail addr to receive warning"
+MAIL_SUBJ="Warning: Fractured tables on server $INFORMIXSERVER"
+
+TOO_MANY=??     # Number of extents we feel like calling too "many"
+TEMP_FILE=/tmp/partitions.out.$$
+
+partitions.sh |
+awk -F'|' -vcutoff=$TOO_MANY '
+/TableName/ {next}  # Heading line - skip it
+$7 > cutoff {
+  printf("Table %s has %3d extents in dbspace %s\n",
+         $2, $7, $5)
+}
+'  >$TEMP_FILE
+#
+# Send mail only if $TEMP_FILE has something.
+#
+if [ -s $TEMP_FILE ]
+then
+  mailx -s"$MAIL_SUBJ" $MAIL_LIST <$TEMP_FILE
+fi
+rm $TEMP_FILE
+------------------------------- CUT HERE -------------------------------

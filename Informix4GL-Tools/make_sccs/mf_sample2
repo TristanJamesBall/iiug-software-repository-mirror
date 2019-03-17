@@ -1,0 +1,33 @@
+#   Sample Makefile
+#
+#
+
+
+ARCH_DIR = /public/ftp/pub/informix/list
+
+INDEX_OLD = index.dat.old
+INDEX_DAT = $(ARCH_DIR)/index.dat
+INDEX_SUB = $(ARCH_DIR)/index.sub
+
+
+all : new index
+
+index : $(INDEX_SUB)
+
+
+new :
+	@COUNT=`ls list.* newsgate.* 2>/dev/null | wc -l` ; \
+		if [ "$$COUNT" -gt 0 ] ; \
+		then \
+			echo cp $(INDEX_DAT) $(INDEX_OLD) ; \
+			cp $(INDEX_DAT) $(INDEX_OLD) ; \
+		fi
+	@for FILE in `ls list.* newsgate.* 2>/dev/null` ; \
+	do \
+		echo addarch $$FILE ; \
+		addarch $$FILE ; \
+	done
+
+$(INDEX_SUB) : $(INDEX_DAT)
+	mkindex $(INDEX_DAT) > $(INDEX_SUB)
+	chmod 644 $(INDEX_SUB)

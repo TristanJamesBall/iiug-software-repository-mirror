@@ -1,0 +1,456 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSchunks.2
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:40 $
+#     $Locker:  $
+#        $Log: IDSchunks.2,v $
+#        Revision 1.1  2000/06/24 16:42:40  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+# Program: IDSchunks
+#  Author: Tim Schaefer, tim@datad.com (C)2000,2001,2002
+# Created: February 1997
+#   Usage: ChkChunks [1 | 2 | 3 | 4 "pattern"]
+#          WHERE
+#		1 = Order By Chunk, File System, Chunk Number, Database, DBSpace
+#		2 = Order By File System, Database Number
+#		3 = Order By Data Space Name, Data Base, Chunk, File
+#		4 = Enter a wildcard with quotation-marks: "pattern"
+#
+################################################################################
+AWK=awk
+TMP=/tmp
+FILE_PATH=$TMP
+DBACCESS=dbaccess
+#################################################################################
+BUFF_SIZE=`onstat -b | grep "buffer size" | awk '
+BEGIN {
+      tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+
+        { if ( tok_arr[i] == "buffer" )
+                {
+                buffer_size=tok_arr[i-1]
+                { printf ("%s", buffer_size ) }
+                }
+        }
+      }
+}
+} ' `
+page_size=$BUFF_SIZE
+# echo $BUFF_SIZE
+################################################################################
+clean_up()
+{
+# echo "remove $DATA_FILE when done..."
+/bin/rm $DATA_FILE
+}
+################################################################################
+# 1 = Order By Chunk, File System, Chunk Number, Database, DB Space
+
+get_chk_1()
+{
+dbaccess sysmaster 2>/dev/null << END_
+
+set isolation to dirty read ;
+
+UNLOAD TO $DATA_FILE
+SELECT syschktab.fname, 
+       syschktab.chknum, 
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree 
+  FROM syschktab, sysdbspaces
+ WHERE sysdbspaces.dbsnum = syschktab.dbsnum
+ ORDER BY syschktab.chknum, syschktab.fname, syschktab.dbsnum, sysdbspaces.name 
+
+END_
+
+# order by syschktab.fname,syschktab.chknum, syschktab.dbsnum, sysdbspaces.name 
+# order by syschktab.fname,sysdbspaces.name, syschktab.dbsnum, syschktab.chknum 
+
+}
+
+################################################################################
+# 2 = Order By File System, Database Number
+
+get_chk_2()
+{
+
+dbaccess sysmaster 2>/dev/null << END_
+
+SET ISOLATION TO DIRTY READ ;
+
+UNLOAD TO $DATA_FILE
+   SELECT syschktab.fname, 
+          syschktab.chknum, 
+          syschktab.dbsnum, 
+          sysdbspaces.name, 
+          syschktab.chksize, 
+          syschktab.offset, 
+          syschktab.nfree 
+     FROM syschktab, sysdbspaces
+    WHERE sysdbspaces.dbsnum = syschktab.dbsnum
+ ORDER BY syschktab.fname, syschktab.dbsnum, syschktab.chknum ;
+
+END_
+
+}
+
+################################################################################
+
+get_chk_3()
+{
+dbaccess sysmaster 2>/dev/null << END_
+
+set isolation to dirty read ;
+
+unload to $DATA_FILE
+select 
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chknum, 
+       syschktab.fname, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree 
+  from syschktab, sysdbspaces
+ where sysdbspaces.dbsnum = syschktab.dbsnum
+ order by sysdbspaces.name, syschktab.dbsnum, syschktab.chknum, syschktab.fname
+
+END_
+
+}
+
+################################################################################
+
+get_chk_4()
+{
+dbaccess sysmaster 2>/dev/null << END_
+
+set isolation to dirty read ;
+
+unload to $DATA_FILE
+select 
+       syschktab.dbsnum, 
+       sysdbspaces.name, 
+       syschktab.chknum, 
+       syschktab.fname, 
+       syschktab.chksize, 
+       syschktab.offset, 
+       syschktab.nfree 
+  from syschktab, sysdbspaces
+ where sysdbspaces.name MATCHES "$SPACES" 
+   and sysdbspaces.dbsnum = syschktab.dbsnum
+ order by sysdbspaces.name, syschktab.dbsnum, syschktab.chknum, syschktab.fname
+
+END_
+
+}
+
+################################################################################
+# /dev/rlvrootdbs|1|1|rootdbs|18750|0|14947|
+################################################################################
+
+chk_rpt_1()
+{
+
+${AWK} -F"|" ' BEGIN { page_size='$BUFF_SIZE'
+                  fname="" ; chknum="" ; dbsnum="" ; name="" ; chksize="" ; 
+                  offset="" ; nfree="" ; 
+
+          last_name="O"; pct_full=0; chksize_int=0; nfree_int=0;
+          last_fname="" ;
+
+	  gtl_pct_full=0.00; gtl_chk_size=0; gtl_nfree=0;
+	  ttl_pct_full=0.00; ttl_chk_size=0; ttl_nfree=0; db_count=0;
+	sub_ttl_pages=0.00
+	sub_free_pages=0.00
+	sub_pct_full=0.00
+	prt_header() ;
+                  }
+{
+# syschktab.fname, 
+# syschktab.chknum, 
+# syschktab.dbsnum, 
+# sysdbspaces.name, 
+# syschktab.chksize, 
+# syschktab.offset, 
+# syschktab.nfree 
+
+     fname=$1
+    chknum=$2
+    dbsnum=$3
+      name=$4
+   chksize=$5
+    offset=$6
+     nfree=$7
+ ttl_pages=$5
+free_pages=$7
+
+   used_pages=ttl_pages-free_pages
+     pct_free=((1-free_pages/ttl_pages)*100)
+       ttl_kb=(((ttl_pages - free_pages)*page_size)/1000)
+      free_kb=((free_pages*page_size)/1000)
+      used_kb=((ttl_pages*page_size)/1000)
+sub_ttl_pages+=$5
+sub_free_pages+=$7
+sub_used_pages+=used_pages
+
+
+{ if ( last_fname != $1 )
+     { 
+       sub_pct_free=((1-sub_free_pages/sub_ttl_pages)*100)
+       { printf("%5s %3s %-20s %12s %12d %12d  %%%6.2f **\n", "-", "-", "-", "-" , sub_ttl_pages, sub_free_pages, sub_pct_free ) } 
+         sub_pct_full=0.00 
+        sub_ttl_pages=0.00 
+       sub_free_pages=0.00 
+         sub_pct_free=0.00
+             db_count=0.00 ;
+     }
+}
+{ if ( last_fname != $1 )
+     {
+     { printf("\n%-20s\n", fname ) }
+     }
+}
+
+ttl_chksize+=chksize
+ttl_nfree+=nfree
+
+gtl_chk_size+=chksize
+gtl_nfree+=nfree
+
+pct_full=( (nfree/ttl_pages)*100 )
+
+{ printf( "%5s %3s %-20s %12d %12d %12d  %%%6.2f\n", chknum, dbsnum, name, offset , ttl_pages, nfree, pct_full ) } 
+
+last_fname=$1
+ last_name=$4
+}
+function prt_header()
+{
+{ printf("%5s %3s %-20s %12s %12s %12s %7s\n", "Chk",  "Dbs",  "Dbspace",  "Offset",  "Total Pages", "Free Pages", "% Free" ) }
+}
+
+END  {
+gtl_pct_full=0
+gtl_pct_full=( (gtl_nfree/gtl_chk_size)*100)
+{ printf("\n%53s %12d %12d  %%%6.2f\n", "Total All Chunks ",  gtl_chk_size, gtl_nfree , gtl_pct_full ) } 
+	 }
+' $DATA_FILE
+
+}
+
+################################################################################
+
+chk_rpt_2()
+{
+${AWK} -F"|" ' BEGIN { page_size='$BUFF_SIZE'
+                  fname="" ; chknum="" ; dbsnum="" ; name="" ; chksize="" ; 
+                  offset="" ; nfree="" ; last_name="O";
+                  pct_full=0; chksize_int=0; nfree_int=0;
+		  ttl_pct_full=0.00; ttl_chk_size=0; ttl_nfree=0; 
+		  gtl_pct_full=0.00; gtl_chk_size=0; gtl_nfree=0;
+		  db_count=0;
+		sub_ttl_pages=0 ; sub_free_pages=0 ; sub_pct_full=0 ;
+                  }
+{
+ dbsnum=$1
+   name=$2
+ chknum=$3
+  fname=$4
+chksize=$5
+ offset=$6
+  nfree=$7
+
+ttl_pages=$5
+used_pages=$7
+
+  used_pages=ttl_pages-free_pages
+    pct_free=((1-free_pages/ttl_pages)*100)
+      ttl_kb=(((ttl_pages - free_pages)*page_size)/1000)
+     free_kb=((free_pages*page_size)/1000)
+     used_kb=((ttl_pages*page_size)/1000)
+
+{ if ( last_name == $2 )
+	{
+	name=""
+	}
+}
+{ if ( last_name != $2 )
+        { 
+	{ if ( db_count > 1 )
+		{
+		ttl_pct_full=0
+		sub_pct_full=((sub_free_pages/sub_ttl_pages)*100)
+		{ printf("\n%5s %3s %-55s %12d %12d  %%%6.2f\n\n", " ", " ", " ",  sub_ttl_pages, sub_free_pages , sub_pct_full ) } 
+		sub_ttl_pages=0 ; sub_free_pages=0 ; ttl_pct_full=0 ;
+		db_count=0 ;
+		}
+	}
+        # { printf("\n%-20s\n", "Dbspace "  ) }
+        { printf("\n%-20s\n", name ) }
+        { printf("%5s %3s %-55s %12s %12s %7s\n", "Dbs",  "Chk",  "Filesystem",  "Total Pages", "Free Pages", "% Free" ) }
+	sub_ttl_pages=0 ; sub_free_pages=0 ; sub_pct_full=0 ;
+	db_count=0 ;
+	}
+}
+
+#
+# on every row
+#
+sub_ttl_pages=ttl_pages + sub_ttl_pages
+sub_free_pages+=nfree
+
+gtl_chk_size+=chksize
+gtl_nfree+=nfree
+
+ttl_chksize+=chksize
+ttl_nfree+=nfree
+
+pct_full=( (nfree/ttl_pages)*100)
+{ printf("%5s %3s %-55s %12d %12d  %%%6.2f\n", dbsnum, chknum, fname,  ttl_pages, nfree , pct_full ) } 
+++db_count
+last_name=$2
+} 
+END {
+    { if ( db_count > 1 )
+ 	     {
+ 	     ttl_pct_full=0
+ 	     ttl_pct_full=((ttl_nfree/ttl_pages)/100)
+ 	     { printf("%5s %3s %-55s %12d %12d  %%%6.2f\n\n", " ", " ", " ",  ttl_pages, ttl_nfree, ttl_pct_full ) } 
+ 	     }
+    }
+    gtl_pct_full=0
+    gtl_pct_full=( (gtl_nfree/gtl_chk_size)*100)
+    { printf("\n%53s %14d %12d  %%%6.2f\n", "Total All Chunks ",  gtl_chk_size, gtl_nfree , gtl_pct_full ) } 
+}
+' $DATA_FILE
+}
+################################################################################
+disp_usage()
+{
+echo "
+usage: `basename $0` [1|2|3|4 \"pattern\"]
+
+where 
+	By Filesystem:
+
+	1 = Order By File System, Chunk, Chunk Number, Database, DB Space
+	2 = Order By File System, Database Number
+
+	By Dbspace:
+
+	3 = Order By Data Space Name, Data Base, Chunk, File
+	4 = Use a wildcard pattern WITH QUOTES AROUND IT
+
+
+"
+}
+
+################################################################################
+print_hdr()
+{
+echo "Informix DB Space Report `date` "
+uname -a
+echo "INFORMIXSERVER $INFORMIXSERVER"
+echo "      ONCONFIG $ONCONFIG"
+echo "     BUFF_SIZE $BUFF_SIZE"
+echo $HEADER
+}
+################################################################################
+VERSION=$1
+# DATA_FILE=/tmp/$LOGNAME.IDSchunks.dat
+DATA_FILE=$LOGNAME.IDSchunks.dat
+>$DATA_FILE
+if [ $# -lt 1 ] ; then 
+	disp_usage
+	exit
+fi
+
+case $VERSION in
+
+	1)
+	HEADER="Report 1: Order By File System, Chunk, Chunk Number, Database, DB Space"
+	print_hdr
+	get_chk_1
+	chk_rpt_1
+	# clean_up
+	;;
+
+	2) 
+	HEADER="Report 2: Order By File System, Database Number, DB Space"
+	print_hdr
+	get_chk_2
+	chk_rpt_1
+	clean_up
+	;;
+
+	3) 
+	HEADER="Report 3: Order By Data Space Name, Data Base, Chunk, File"
+	print_hdr
+	get_chk_3
+	chk_rpt_2
+	clean_up
+	;;
+
+	4) 
+	HEADER="Report 4: Subset Report Order By Data Space Name, Data Base, Chunk, File"
+	print_hdr
+	SPACES=$2 
+	get_chk_4
+	chk_rpt_2
+	clean_up
+	;;
+
+	*)
+	disp_usage
+	;;
+
+esac 
+

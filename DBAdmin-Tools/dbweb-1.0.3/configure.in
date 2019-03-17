@@ -1,0 +1,97 @@
+dnl Process this file with autoconf to produce a configure script.
+
+AC_PREREQ(2.13)
+
+AC_INIT(src/dbmain.c)
+
+AC_CONFIG_HEADER(src/config.h)
+
+PACKAGE="dbweb"
+VERSION="1.0.3"
+
+AC_SUBST(PACKAGE)
+AC_SUBST(VERSION)
+
+AM_SANITY_CHECK
+
+dnl checks added from gnu make configure.in
+AC_CANONICAL_SYSTEM
+AC_PROG_MAKE_SET
+AC_PROG_CC
+AC_AIX
+AC_ISC_POSIX
+AC_MINIX
+
+AC_PROG_CPP
+AC_PROG_LN_S
+
+dnl Checks for header files.
+AC_HEADER_STDC
+AC_CHECK_HEADERS(limits.h unistd.h sys/time.h search.h)
+
+dnl checks added from gnu make configure.in
+AC_TYPE_UID_T
+AC_TYPE_PID_T
+AC_TYPE_SIGNAL
+AC_CHECK_PROG(PERL, perl, perl, perl)
+AC_PROG_CC_C_O
+
+dnl Checks for typedefs, structures, and compiler characteristics.
+AC_C_CONST
+AC_HEADER_TIME
+AC_STRUCT_TM
+
+dnl Checks for library functions.
+AC_CHECK_FUNCS(strdup)
+
+dnl checks added from gnu make configure.in
+AC_CHECK_LIB(posix4, clock_gettime)
+
+AC_FUNC_ALLOCA
+
+# Check out the wait reality.
+AC_CHECK_HEADERS(sys/wait.h)
+AC_CHECK_FUNCS(waitpid wait3)
+AC_DECL_SYS_SIGLIST
+
+dnl Check for the GNU readline function
+AC_CHECK_LIB("curses",tgoto)
+AC_CHECK_LIB("readline",readline)
+
+dnl Check for /dev/stdin, etc
+AC_DEV_STDIN
+
+dnl Determine properties of Informix ESQL/C
+IX_ENV_INFORMIXDIR
+IX_PROG_ESQLC
+IX_PATH_ESQLINCL
+IX_HEADER_VARCHAR
+IX_DEFINE_AIXLOCT
+IX_C_CONST
+IX_ENV_INFORMIXSERVER
+
+#dnl Lastly we need some special values for dbweb specific stuff
+AC_DBW_NOINFORMIX   # prevents informix from access the system
+AC_DBW_NODBA        # prevents dba access to the system
+AC_DBW_ALARM        # time out on the sockets
+AC_DBW_PORT         # port number for connection [6969]
+AC_DBW_MAXLINE      # the maximum buffer than is passed over the socket
+AC_DBW_EXPIRY       # the expiry time out for passwords and tmp files
+AC_DBW_TABWIDTH     # Width of above
+AC_DBW_TABSTOP      # Tabstop value
+AC_DBW_WEBOWNER     # Owner of the executables
+AC_DBW_MONDIR       # Location of monitoring file
+AC_DBW_TMP          # temporary directory for passwd files
+AC_DBW_HTMLROOT     # path within the website
+AC_DBW_ABSHTMLROOT  # path absolute within the website
+AC_DBW_CGIBIN       # Relative path to CGIBIN
+AC_DBW_ABSCGIBIN    # Absolute path to CGIBIN
+AC_DBW_BINPATH      # Path to store the binaries in
+
+AC_PREFIX_DEFAULT(${INFORMIXDIR})
+
+MISSING_OBJECTS=
+AC_SUBST(MISSING_OBJECTS)
+
+dnl inetrnationalization macros
+AC_OUTPUT([Makefile src/Makefile dbwebd.sh dbweb.pl html_src/dbweb.html])

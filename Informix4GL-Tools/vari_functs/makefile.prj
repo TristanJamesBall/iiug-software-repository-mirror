@@ -1,0 +1,31 @@
+# 4GL source files to be preprocessed (*.pgl)
+FGPSRC =
+
+# FGL source files (*.4gl)
+FGLSRC = callChk.4gl
+
+# ESQL/C source files (*.ec)
+SQLSRC =
+
+# C source files (*.c)
+CSRC   = symtab.c error.c call.c
+
+# 4GL form files (*.per)
+FRMSRC =
+
+# Declare all search directories 
+VPATH =
+
+# Libraries to include
+LIB1   =
+LIB2   =
+LIB3   =
+
+# C compiler flags (if any)
+CFL    =
+
+# Linker flags (if any)
+LINKFL =
+
+# Executable file name
+EXENAME = callChk

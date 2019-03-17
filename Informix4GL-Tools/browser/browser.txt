@@ -1,0 +1,22 @@
+
+call to browse_array needs these parameters passed to it in this order:
+
+ 1. table name to select from (currently only set for 1 table) [20 characters]
+ 2. column names to display (must be listed no * )             [256 characters]
+ 3. the where clause                                           [256 characters]
+ 4. the order by clause (can be null)                          [256 characters]
+ 5. available options to choose from i.e. EQMD                 [20 characters]
+ 6. the number of array elements to display                    [smallint]
+ 7. starting column to open the window at                      [smallint]
+ 8. starting row to open the window at                         [smallint]
+ 9. characters to start out at                                 [2 characters]
+10. the window title/heading                                   [78 characters]
+11. the column titles/headings                                 [78 characters]
+12. the display statement for the options(#5)                  [78 characters]
+13. true or false for opening the window                       [smallint]
+14. true or false for closing the window                       [smallint]
+
+browse_array return 2 variables a smallint and a char(78).
+browse_array may be called up to 10 times without closing any windows.
+
+Any comments,suggestions or bugs please email me at joseph@cannonexpress.com

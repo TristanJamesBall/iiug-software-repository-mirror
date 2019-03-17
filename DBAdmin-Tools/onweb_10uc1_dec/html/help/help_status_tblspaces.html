@@ -1,0 +1,40 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Tablespace Information </h3></font>
+<p> The <font color="0000CC"> Tablespaces</font> page 
+uses the output of <font color="0000CC"> onstat -t</font> and information
+from the <font color="0000CC"> systables</font> system catalog
+table to display
+information about active tablespaces on the database server.
+ </p>
+
+<p>
+The following information appears:
+</p>
+<ul>
+<li style="margin-bottom:5">  The number of open tblspaces</li>
+<li style="margin-bottom:5">  The status of the tblspace, whether busy or dirty.</li>
+<li style="margin-bottom:5">  The usage count, which is the number of user threads that are
+accessing the tblspace.</li>
+<li style="margin-bottom:5">  The table number, which is the same as the 
+partition number in
+the <font color="0000CC">Partitions</font> page.
+<li style="margin-bottom:5">  The physical disk address of the tblspace.</li>
+<li style="margin-bottom:5"> The number of allocated and used pages in the tblespace.</li>
+</ul>
+<p>
+To see detailed information about a tblspace, click the hexadeicmal number
+that appears in the <font color="0000CC"> Table Number </font> field.
+</p>
+<p>
+If the table number you click is the tblspace tblspace, 
+ the dbspace name  
+appears in the <font color="0000CC"> Database 
+Name</font> field of the detailed information screen and 
+&quot;TBLSpace&quot; appears in the 
+appears in the <font color="0000CC"> Table Name</font> field.
+</p>
+
+</TD></TR></TABLE>

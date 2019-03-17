@@ -1,0 +1,1 @@
+cfglgo fgiusr.c tbstat.c  -o fglgo -lm

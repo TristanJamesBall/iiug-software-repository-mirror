@@ -1,0 +1,39 @@
+{#	%Z% %M% %I% %D%}
+{
+	Form:		rep_box1.per
+	Date:		12-1990
+	Purpose:	Half-screen view on reporting box
+	Author:		JH
+}
+
+database formonly
+
+screen
+{
+[title                                    ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[f001                                     ]
+[m                                        ]
+
+}
+end
+
+attributes
+	title= formonly.title type char,noentry,reverse;
+	f001 = formonly.selection type char,noentry;
+	m	 = formonly.msgline type char,noentry;
+end
+
+instructions
+	delimiters "  ";
+	screen record s_do_pulld[10] (selection);
+end
+

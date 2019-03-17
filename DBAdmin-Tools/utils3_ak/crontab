@@ -1,0 +1,5 @@
+#########################################
+# Clean up old logfile archive files    #
+#########################################
+#
+0 9 * * * /bb/bin/informix/bin/cleanlogs

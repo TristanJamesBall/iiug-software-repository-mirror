@@ -1,0 +1,6 @@
+#	@(#)$Id: ixcheck-cc,v 1.2 1995/03/31 11:30:07 johnl Exp $ -- sed script for post-processing oncheck or tbcheck -cc output
+s/[ 	][ 	]*$//
+/^$/d
+/Validating database/d
+/Validating sys[a-z]* for database/d
+/WARNING:No sys[a-z]* records found/d

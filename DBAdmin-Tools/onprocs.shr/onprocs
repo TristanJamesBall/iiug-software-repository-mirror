@@ -1,0 +1,112 @@
+# onprocs    : shell script to see which stored procedures are being executed
+#            : at any given point in time.
+# written by : Obnoxio The Clown
+# date       : 18 February 2000
+
+# Allow -r option as other Informix monitoring tools do
+
+# set up defaults
+
+ITERATIONS=1
+SLEEPTIME=5
+ERROR=0
+VERBOSE=1
+
+# process command line arguments:
+
+for i in "$@"
+do
+	if [ $# -gt 0 ]
+	then
+		if [ $# -gt 3 ]
+		then
+			ERROR=1
+		else
+			if [ "x$1" = "x-r" ]
+			then
+				ITERATIONS=-99
+				if [ $# -ge 2 ]
+				then
+					shift
+					if [ "x$1" = "x-s" ]
+					then
+						VERBOSE=0
+					else
+						SLEEPTIME=$1
+						shift
+					fi
+				fi
+			else
+				if [ "x$1" = "x-s" ]
+				then
+					VERBOSE=0
+					shift
+				else
+					ERROR=1
+				fi
+			fi
+		fi
+	fi
+done
+
+if [ $ERROR -eq 1 ]
+then
+	echo "
+Usage: $0 [-r [<seconds_to_sleep>]] [-s] [-?|-h]
+
+	-r : run repeatedly, default sleep is 5 seconds
+	-s : silent -- no headers, procedure counts only
+	-? or -h : display this message
+"
+	exit
+fi
+
+# now the work begins
+while :
+do
+	> /tmp/$$
+
+	for i in `onstat -g sql | grep PROCEDURE | awk '{print $1}'`
+	do
+		for j in `onstat -g sql $i | grep EXECUTE | awk '{print $3}' | cut -d\. -f 2 | cut -d\( -f 1 | sort -u`
+		do
+			echo $j >> /tmp/$$
+		done
+	done
+
+	if [ $VERBOSE -eq 1 ]
+	then
+		onstat -
+		echo
+		echo "Procedure             Count"
+		echo
+	fi
+
+	for i in `sort -uf /tmp/$$`
+	do
+		echo "$i \c"
+		grep -c $i /tmp/$$
+	done > /tmp/s$$
+
+	if [ $VERBOSE -eq 1 ]
+	then
+		awk 'BEGIN { s = 0 } { printf $1; for ( i = length($1) ; i <= 25 ; i++ ) printf " " ; print $2 ; s += $2 } END { print ; printf "Total" ; for ( i = 5 ; i <= 26 - length(s) ; i++ ) printf " " ; print s ; print } ' /tmp/s$$
+	else
+		awk '{ printf $1; for ( i = length($1) ; i <= 25 ; i++ ) printf " " ; print $2 ; s += $2 } ' /tmp/s$$
+	fi
+
+	rm /tmp/$$
+	rm /tmp/s$$
+
+	if [ $ITERATIONS -ne -99 ]
+	then
+		break
+	fi
+
+	if [ $SLEEPTIME -gt 0 ]
+	then
+		sleep $SLEEPTIME
+	fi
+done
+
+# yibbida-yibbida, that's all folks...

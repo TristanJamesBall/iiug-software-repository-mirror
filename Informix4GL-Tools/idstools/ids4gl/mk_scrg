@@ -1,0 +1,444 @@
+#!/bin/sh
+###############################################################################
+#                                   mk_scrg
+###############################################################################
+#      AUTHOR:  Tim Schaefer, Data Design Technologies, Inc.
+#               Copyright 1991, 1992, 1993, 1994,1999  ALL RIGHTS RESERVED
+#               No warranty expressed or implied.  This program remains the
+#               property of Tim Schaefer and The Computer Business Company.
+#               You are hereby granted a license to use this program.  You
+#               may not reproduce, sell, distribute, publish, circulate, or 
+#               commercially exploit the program(s), or any portion thereof,
+#               without the written consent of Tim Schaefer and/or The Computer
+#               Business Company.  This software is being made available to 
+#               you as is, and Tim Schaefer and TCBC are not liable for 
+#               any damages or loss from the use of this program.  
+#               Use of this program constitutes an agreement with these terms
+#               and the terms of the software agreement, license and warranty.
+###############################################################################
+#       LATEST: Sun Jul 11 16:55:54 EDT 1999
+# Usage: mk_scrg database  table  new_per_file [1|0] project scr_record_name
+#
+# where
+#	mk_scrg		-	this program
+#	database	-	name of a valid informix data base
+#	table		-	name of a valid informix table in the given data base
+#	new_per_file	-	name of the new per file
+#	project		-	A string that appears at the top of your screen
+#	1 or 0 (zero)	-	1 = put borders around screen
+#				0 = no borders
+#				( You can always put borders on later with boxper )
+#	scr_record_name	-	Name of screen record for 4GL
+#	1		-	If present, automagically compile the form
+#----------------------------------------------------------------------------
+#                              RCS Information
+#----------------------------------------------------------------------------
+#         $Id: mk_scrg,v 1.1 1999/07/11 21:57:14 informix Exp $
+#   $Revision: 1.1 $
+#     $Author: informix $
+#      $State: Exp $
+#       $Date: 1999/07/11 21:57:14 $
+#     $Locker:  $
+#        $Log: mk_scrg,v $
+#        Revision 1.1  1999/07/11 21:57:14  informix
+#        Initial revision
+#
+###############################################################################
+init_vars()
+{
+AWK=awk
+INX_SQL=dbaccess
+INFO_ZERO=info_zero.tmp
+INFO_ONE=info_one.tmp
+INFO_TWO=info_two.tmp
+INFO_THREE=info_three.tmp
+ATTR_FILE=attr_file.tmp
+SCREEN_TMP=screen_tmp.tmp
+}
+################################################################################
+clean_up()
+{
+rm $INFO_ZERO
+rm $INFO_ONE
+rm $INFO_TWO
+rm $INFO_THREE
+rm $ATTR_FILE
+rm $SCREEN_TMP
+}
+################################################################################
+convert_type()
+{
+
+coltype_num=$coltype
+col_length=$collength
+n_null_flag=0
+if [ $coltype_num -ge 256 ] ; then
+    coltype_num=`expr $coltype_num - 256 `
+    n_null_flag=1
+fi
+#-----------------------------------------------
+case $coltype_num in
+     0) coltype_nm="char |"$col_length"|"    ;;
+     1) coltype_nm="smallint|6|"             ;;
+     2) coltype_nm="integer|11|"             ;;
+     3) coltype_nm="float|14|"               ;;
+     4) coltype_nm="smallfloat|14|"          ;;
+     5) coltype_nm="decimal|20|"             ;;
+     6) coltype_nm="serial|11|"              ;;
+     7) coltype_nm="date|10|"                ;;
+     8) coltype_nm="money|10|"               ;;
+     9) coltype_nm="undefined|0|"            ;;
+    10) coltype_nm="datetime|20|"            ;;
+    11) coltype_nm="byte|10|"                ;;
+    12) coltype_nm="text|20|"                ;;
+    13) coltype_nm="varchar|20|"             ;;
+    14) coltype_nm="interval|20|"            ;;
+     *) coltype_nm="undefined|0|"            ;;
+esac 
+#-----------------------------------------------
+if [ $n_null_flag -eq 1 ] ; then
+    coltype_nm="$coltype_nm|N|"
+else
+    coltype_nm="$coltype_nm|Y|"
+fi
+echo "$colname|$coltype_nm"
+}
+
+#############################################################################
+
+get_data_types()
+{
+$INX_SQL $DB 2>/dev/null << END_
+unload to ${INFO_ZERO}
+select tabid from systables where tabname = "$TBL"; 
+END_
+
+TABID=`awk -F"|" ' {{ print $1 }} ' ${INFO_ZERO}`
+
+
+$INX_SQL $DB 2>/dev/null<< END_
+unload to ${INFO_ONE}
+select colname    ,  colno    , coltype , collength  
+  from syscolumns where tabid = $TABID 
+ order by colno
+
+END_
+}
+#############################################################################
+cnvt_data_types()
+{
+
+LINECNT=`wc -l ${INFO_ONE} | $AWK ' { print $1 } '` 
+$AWK -F"|" ' { printf("%s %s %s %s\n", $1, $2, $3, $4 ) } 
+' ${INFO_ONE} | while read colname col_ord coltype collength
+do
+ convert_type
+done > ${INFO_TWO}
+
+}
+#############################################################################
+make_attr_list()
+{
+sed -e 's/ //g' ${INFO_TWO} > ${INFO_THREE}
+
+$AWK -F"|" ' BEGIN { tag_mkr=0; count=0; tbl_col=""; div_cnt=0; scr_cnt=0
+    alpha = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" 
+             one_cntr = 0; sub_str=""; fld_wdth=0; req_string="";
+                   }
+{
+    { if ( $2 == "char" )     {  count=$3  } }
+    { if ( $2 == "smallint" ) {  count=$3  } }
+    { if ( $2 == "integer" )  {  count=$3  } }
+    { if ( $2 == "float" )    {  count=$3  } }
+    { if ( $2 == "decimal" )  {  count=$3  } }
+    { if ( $2 == "serial" )   {  count=$3  } }
+    { if ( $2 == "date" )     {  count=$3  } }
+    { if ( $2 == "money" )    {  count=$3  } }
+    { if ( $2 == "datetime" ) {  count=$3  } }
+    { if ( $2 == "byte" )     {  count=$3  } }
+    { if ( $2 == "text" )     {  count=$3  } }
+    { if ( $2 == "varchar" )  {  count=$3  } }
+    { if ( $2 == "interval" ) {  count=$3  } }
+    
+    { if ( $5 == "N" )     {  req_string=", REQUIRED "  } }
+    { if ( $5 == "Y" )     {  req_string=" "  } }
+
+    fld_wdth=40
+#-------
+    { if ( count == 1 )
+         {
+          ++one_cntr
+          sub_str = substr( alpha, one_cntr, 1 )
+          { printf("%s| = '$TBL'.|%s|, COMMENTS = \"%s - %s %d\"%s;|%d| \n",  sub_str,  $1 , $1, $2, count, req_string, count ) } 
+         }
+    }
+#-------
+    { if ( ( count > 1 )  && ( count <= fld_wdth ) )
+         {
+         { printf("f%0u | = '$TBL'.|%s|, COMMENTS = \"%s - %s %d\"%s;|%d|\n", tag_mkr, $1 , $1, $2, count,  req_string, count ) }
+         }
+    } 
+#-------
+ { if ( count > fld_wdth )    
+      {
+        lin_cnt=( count / fld_wdth );         # establish number of lines
+        { if ( lin_cnt < 2 ) { lin_cnt=2; } }
+        start_pos=-39; end_pos=0;                       # initial values
+
+     #  { printf("%d %d %d \n", start_pos, end_pos, fld_wdth ) }
+
+        { for( i = 0; i <= lin_cnt; i++ )
+             {
+               start_pos+=fld_wdth;
+               end_pos+=fld_wdth;
+               
+	           { if ( end_pos > count )
+	           {
+                     end_pos = count;
+		            fld_wdth = count - start_pos;
+	           }
+               }
+
+	           { if ( ( start_pos == end_pos ) || ( fld_wdth <= 0 ) )
+	           	{
+			break;
+		   	}
+		    else
+			{
+                    { printf("fz%0u%d| = '$TBL'.|%s|[%d,%d], COMMENTS = \"%s - %s %d\"%s;|%d|\n", tag_mkr,i, $1 ,start_pos, end_pos,  $1, $2, count, req_string, fld_wdth ) }
+				    }
+               }
+            }
+        }
+      }
+  }
+    ++tag_mkr;
+}
+
+' ${INFO_THREE} > ${ATTR_FILE}
+
+}
+################################################################################
+draw_screen()
+{
+$AWK -F"|" ' BEGIN { tag_mkr = 0; count = 0; one_cntr = 0; sub_str="" }
+     attr=$1
+     column_name=$3
+     count=$5
+     { if ( count == 1 )
+          {
+          { printf("%20s:[%s]\n", column_name, attr ) }
+          }
+     }
+     { if ( count > 1 )
+          {
+           ln_chk= length( attr )
+           count = count - ln_chk
+           { printf("%20s:[%s ", column_name, attr ) }
+           { for ( i = 1; i < count ; ++i  )
+                 {
+                   { printf(" ") }
+                 }
+           }
+           { printf("]\n") }
+          }
+     }
+     ++tag_mkr
+' ${ATTR_FILE} > $SCREEN_TMP
+grep ":" ${SCREEN_TMP} > FOO.tmp
+mv FOO.tmp $SCREEN_TMP
+}
+#############################################################################
+build_screen()
+{
+echo "DATABASE $DB " > $NEW_PER
+$AWK '  BEGIN { line_cnt=0; prj="'${PROJECT}'"; db="'$DB'"; tbl="'$TBL'"; scr_hdr_flag="'$SCR_HDR_FLAG'" ;
+               page_no=1;
+               scr_header()
+             }
+      # { printf("%s\n",$0 ) }
+      ++line_cnt
+      { if ( line_cnt == 16 )
+	 {
+	    { printf ("}\n") }
+            ++page_no;
+            scr_header()
+	    line_cnt=0;
+	 }
+      }
+     function scr_header()
+     {
+     { printf("SCREEN\n\{\n" ) }
+            { if ( scr_hdr_flag != 0 )
+                 {
+     { printf(" %8-s %10s.%18-s Table Maintenance Screen        %2d \n\n" , prj, db, tbl, page_no ) }
+     { printf("\\gt-----------------------------------------------------------------------------u\n" ) }  
+                 }
+            }
+
+     } ' $SCREEN_TMP >> $NEW_PER
+echo "}
+
+TABLES
+$TBL
+
+ATTRIBUTES 
+" >> $NEW_PER
+$AWK -F"|" ' { printf("%s %s%s %s\n", $1, $2 , $3, $4 )} ' $ATTR_FILE >> $NEW_PER
+echo "INSTRUCTIONS
+DELIMITERS \"  \" 
+" >> $NEW_PER
+
+}
+################################################################################
+compile_form()
+{
+   BASE_PER=`basename ${NEW_PER} .per`
+   echo -n "Compile Form ( sformbld ) $BASE_PER ? : "
+   read answer
+    case $answer in
+          Y|y) sformbld $BASE_PER
+               ;;
+          N|n) break
+               ;;
+            *) compile_form
+               ;;
+    esac
+}
+################################################################################
+add_req_cmts()
+{
+sed 's/\", REQUIRED/  - REQUIRED \", REQUIRED/' $NEW_PER > FOO.TMP
+mv FOO.TMP $NEW_PER
+}
+################################################################################
+put_borders()
+{
+$AWK ' BEGIN { ln_len=0 ; end_pt=0; start_pt=0; cnt=0;
+			   pad_cnt=0; pad_char=" "; trip_wire=0;
+               max_width=76;
+             }
+/^\{/ {  trip_wire=1; cnt=1 }
+/^\}/ {  trip_wire=2; cnt=1 }
+{
+    ++cnt
+	ln_len  = length( $0 )
+    pad_cnt = max_width - ln_len 
+    # { printf("%d : %d \n", NR, ln_len ) }
+ { if ( trip_wire == 2 )
+      {
+      { if ( ln_len == 1 ) 
+           { 
+           # { printf("%s\n",$0 ) }  
+           { printf("\\gb-----------------------------------------------------------------------------d\n" ) }  
+           } 
+      }
+      }
+ }
+      # { print cnt }
+ { if ( trip_wire == 1 )
+      {
+      pad_cnt = max_width - ln_len 
+      { if ( ln_len == 1 ) 
+           { 
+           { printf("%s\n",$0 ) }  
+           { printf("\\gp-----------------------------------------------------------------------------q\n" ) }  
+           } 
+      }
+      { if ( ln_len > 1 )
+         {
+         { if ( cnt == 5 )
+         	  {
+              { printf("%s\n" ,$0 ) }
+         	  }
+			else
+              {
+              { printf("\\g\|\\g %s" ,$0 ) }
+		      { if ( ln_len < max_width )
+                   {
+                   pad_cnt = max_width - ln_len 
+                   # { print pad_cnt " " ln_len }
+                   { for ( i=0; i < pad_cnt; i++ )
+				         {
+         			     { printf("%s", pad_char ) }
+				         }
+                   }
+                   }
+              }
+ 		      { printf("\\g\|\\g\n", $0 ) }
+         	  }
+       	 }
+       	 }
+      }
+    # { printf("%d : %d : %s \n", NR, ln_len, $0 ) }
+      }
+	else
+	   {
+       { printf("%s\n", $0 ) }
+	   }
+  }
+}
+
+' $NEW_PER > FOO.TMP
+mv FOO.TMP $NEW_PER
+}
+########################### mk_scrg: Make an INFORMIX screen #################
+disp_vars()
+{
+echo "DB=$DB                     "
+echo "TBL=$TBL                   "
+echo "NEW_PER=$NEW_PER           "
+echo "PROJECT=$PROJECT           "
+echo "SCR_HDR_FLAG=$SCR_HDR_FLAG "
+echo "SCR_REC_NAME=$SCR_REC_NAME "
+echo "AUTOCOMPILE=$AUTOCOMPILE   "
+}
+################################################################################
+DB=$1
+TBL=$2
+NEW_PER=$3
+PROJECT=$4
+SCR_HDR_FLAG=$5
+SCR_REC_NAME=$6
+AUTOCOMPILE=$7
+################################################################################
+if [ $# -lt 3 ]; then
+   disp_vars
+   echo "
+mk_scrg - Copyright 1992 Tim Schaefer tschaefe@mindspring.com All Rights Reserved
+
+Usage: mk_scrg database  table  new_per_file [1|0] project scr_record_name
+
+where
+	mk_scrg		-	this program
+	database	-	name of a valid informix data base
+	table		-	name of a valid informix table in the given data base
+	new_per_file	-	name of the new per file
+	project		-	A string that appears at the top of your screen
+	1 or 0 (zero)	-	1 = put borders around screen
+				0 = no borders
+				( You can always put borders on later with boxper )
+	scr_record_name	-	Name of screen record for 4GL
+	1		-	If present, automagically compile the form
+"
+   exit
+
+else
+   init_vars
+   # disp_vars
+   get_data_types
+   cnvt_data_types
+   make_attr_list
+   draw_screen
+   build_screen
+   add_req_cmts
+   if [ $SCR_HDR_FLAG -eq 1 ] ; then
+      put_borders
+   fi
+   clean_up
+   if [ $# -eq 7 ] ; then
+      if [ $AUTOCOMPILE -eq 1 ] ; then
+	sformbld $NEW_PER
+      fi
+   fi
+fi

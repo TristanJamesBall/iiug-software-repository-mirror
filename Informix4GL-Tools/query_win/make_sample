@@ -1,0 +1,22 @@
+:
+fglpc coxxq01.4gl
+fglpc coxxx03.4gl
+fglpc coxxx12.4gl
+fglpc sample.4gl
+cat coxxq01.4go > sample.4gi
+cat coxxx03.4go >> sample.4gi
+cat coxxx12.4go >> sample.4gi
+cat sample.4go >> sample.4gi
+mkdir forms
+form4gl coxxq01a.per
+form4gl coxxq01b.per
+form4gl coxxq01c.per
+form4gl coxxq01d.per
+form4gl coxxq01e.per
+form4gl coxxq01f.per
+form4gl coxxq01g.per
+form4gl coxxq01h.per
+form4gl coxxq01i.per
+form4gl coxxq01j.per
+mv *frm forms/.
+fglgo sample

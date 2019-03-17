@@ -1,0 +1,52 @@
+#!/bin/sh
+#
+#   stell   Perform an sccs tell
+#
+#
+#   SCCS ID: @(#) stell 1.5 11/13/01 10:51:28
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Make sure $PROJECTDIR is not set
+#
+
+if [ -n "$PROJECTDIR" ]
+then
+    echo 'stell:  this command does not support the use of $PROJECTDIR' 1>&2
+    exit 1
+fi
+
+
+if [ $# -le 0 ]
+then
+
+    if [ ! -d SCCS ]
+    then
+        echo "stell:  no SCCS directory" 1>&2
+        exit 1
+    fi
+
+    sccs tell
+    exit
+
+else
+
+    for DIR in $*
+    do
+        if [ -d "$DIR" ]
+        then
+            if [ -d "$DIR/SCCS" ]
+            then
+                echo $DIR:
+                ( cd $DIR ; sccs tell )
+            else
+                echo "stell:  no SCCS directory in $DIR" 1>&2
+            fi
+        else
+            echo "stell:  $DIR is not a directory" 1>&2
+        fi
+    done
+fi

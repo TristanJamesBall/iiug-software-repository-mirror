@@ -1,0 +1,155 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSdb_disks
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:43 $
+#     $Locker:  $
+#        $Log: IDSdb_disks,v $
+#        Revision 1.1  2000/06/24 16:42:43  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+get_data()
+{
+dbaccess sysmaster 2>/dev/null <<+
+UNLOAD TO ${DATA_FILE}
+SELECT  partdbsnum(systabnames.partnum) ,
+	partdbsnum(sysdatabases.partnum),
+	sysdatabases.partnum,
+	systabnames.dbsname,
+	sysdbspaces.dbsnum,
+	sysdatabases.name,
+	sysdbspaces.name,
+	syschunks.fname,
+    sysdatabases.name,
+    sysdatabases.owner,
+    sysdatabases.created,
+    sysdatabases.is_logging,
+    sysdatabases.is_buff_log,
+    sysdatabases.is_ansi,
+    sysdatabases.is_nls,
+    sysdatabases.flags,
+    sysdatabases.partnum
+   FROM sysdatabases , sysdbspaces , syschunks, systabnames
+  WHERE sysdbspaces.dbsnum  = partdbsnum( sysdatabases.partnum  )
+    AND syschunks.dbsnum  = partdbsnum( sysdatabases.partnum  )
+    AND systabnames.partnum  = sysdatabases.partnum 
+  ORDER BY 1,2,3,4,5,6,7,8
++
+}
+################################################################################
+prt_report()
+{
+awk -F"|" '
+BEGIN  {
+	tabnames_partnum ="" ;
+	sysdatabases_partnum="" ;
+	sysdatabases_partnum_raw="" ;
+	systabnames_dbsname="" ;
+	sysdbspaces_dbsnum="" ;
+	sysdatabases_name="" ;
+	sysdbspaces_name="" ;
+	syschunks_fname="" ;
+	# prt_header() ;
+       }
+{
+	        tabnames_partnum=$1
+               _tabnames_partnum=$1
+	    sysdatabases_partnum=$2
+	   _sysdatabases_partnum=$2
+	sysdatabases_partnum_raw=$3
+       _sysdatabases_partnum_raw=$3
+	     systabnames_dbsname=$4
+	    _systabnames_dbsname=$4
+	      sysdbspaces_dbsnum=$5
+	       sysdatabases_name=$6
+	        sysdbspaces_name=$7
+	         syschunks_fname=$8
+
+
+{ if ( last_dbnum != _tabnames_partnum )
+     {
+     prt_header();
+     }
+}
+
+
+{ if ( l_sysdatabases_partnum     == _sysdatabases_partnum ) 
+     {
+     { sysdatabases_partnum ="" } 
+     }
+}
+{ if ( l_sysdatabases_partnum_raw == _sysdatabases_partnum_raw )
+     {
+     { sysdatabases_partnum_raw ="" }
+     }
+} 
+
+{ if ( l_systabnames_dbsname      == _systabnames_dbsname      )
+     {
+     { systabnames_dbsname  = "" }
+     }
+}
+
+{ printf("%3s %10s %-18s %-18s %-s\n", sysdatabases_partnum, sysdatabases_partnum_raw, systabnames_dbsname, sysdbspaces_name, syschunks_fname ) }
+  last_dbnum=$1
+last_dbsname=$4
+l_sysdatabases_partnum=$2
+l_sysdatabases_partnum_raw=$3
+l_systabnames_dbsname=$4
+
+}
+function prt_header()
+{
+{ printf("--------------------------------------------------------------------------------" ) }
+{ printf("--------------------\n" ) }
+{ printf("%3s %10s %-18s %-18s %-s\n", "DBS", "Partnum", "Data Base", "DBspace", "Disk" ) }
+
+}
+END {
+	{ printf("\n") }
+    }
+' $DATA_FILE
+
+
+}
+################################################################################
+DATA_FILE=/tmp/$LOGNAME.IDSdb_disks.dat
+>$DATA_FILE
+get_data
+prt_report
+

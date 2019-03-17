@@ -1,0 +1,20 @@
+#!/bin/sh
+#
+#    diag_fgo:  Extracts "fglgo" or sql process lines from ps list for
+#               audit trail.
+#       Author: Another Tim Schaefer creation
+#       Latest: Wed Nov 30 15:29:46 EST 1994
+#        Notes: DG/UX version
+#
+#	DG/UX version of awk prints every line even if you don't want it to,
+#	therefore, this script uses the output accordingly.  
+#
+#	Add 10 minutes to the idle time you're figuring, so that those users
+#	with idle times close to the high-water mark that don't get wacked on
+#	one pass will get wacked on the next one.
+#
+ps -ef | egrep "fglgo|sql" | \
+nawk ' {
+{ printf("%10s %10d %10d %10s %10s %10s\n", $1, $2, $3, $7, $8, $9 ) } 
+}
+'  | sort

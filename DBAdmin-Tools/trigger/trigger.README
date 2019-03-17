@@ -1,0 +1,16 @@
+trigger.README
+
+
+trigger.c    Attaches to the end of a file and spawns processes whenever
+             a key string is added (e. g., a message log file for something
+             that doesn't have an alarm).
+
+
+N.B. --- this is 'as is' only
+
+--
+---------------------------------------
+Madison Pruet
+Enterprise Replication Product Development
+IBM Informix Dynamic Server
+Dallas, Texas

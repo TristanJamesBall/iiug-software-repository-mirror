@@ -1,0 +1,53 @@
+.\" @(#)$Id: p4gl.1,v 1.1 2010/02/28 22:02:56 jleffler Exp $
+.\" @(#)Manual page: P4GL - Compiler/linker for I4GL-RDS (P-Code)
+.ds fC "Version: $Revision: 1.1 $ ($Date: 2010/02/28 22:02:56 $)
+.TH PROG 1S "JLSS Informix Tools"
+.SH NAME
+p4gl \(em Compiler/linker control script for Informix 4GL RDS (p-code)
+.SH SYNOPSIS
+\fBp4gl\fP [-chV] [-o output.4gi] [file.4gl] [file.4go] [-L libdir] [-l libname]
+.SH DESCRIPTION
+The \fBp4gl\fP command is analogous to the \fBc4gl\fP
+command used to compile Informix 4GL (c-code).
+It allows you to compile and link multiple files at a time,
+and supports the p-code libraries provided by the
+\fBrdslib\fP program.
+Of necessity, therefore, it uses the p-code linker
+\fBrdslink\fP too.
+.P
+The `\*c-c\*d' option suppresses the link phase.
+.P
+The `\*c-h\*d' options prints a moderately verbose help
+message and exits.
+.P
+The `\*c-V\*d' option prints the version information and exits.
+.P
+The `\*c-o\*d' option specifies the name of the output file.
+Conventionally, this name ends `\*c.4gi\*d' though the
+system does not enforce this and, with some caveats, does
+not require it either.
+.P
+The `\*c-L\*d' option specifies a directory to be search for
+library files.
+This option can be repeated as often as desired.
+The current directory is always on the search list.
+.P
+The `\*c-l\*d' option specifies the name of a p-code library
+processed by \fBrdslib\fP.
+You might specify `\*c-lxyz\*d', in which case the p-code
+linker will look for a file \*clibxyz.4ga\*d in one of the
+directories specified by the `\*c-L\*d' options.
+.SH "SEE ALSO"
+rdslib, rdslink
+.SH DIAGNOSTICS
+Should be self-explanatory.
+.SH BUGS
+Probably - please report them.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+jonathan.leffler@gmail.com
+.br
+28th February 2010

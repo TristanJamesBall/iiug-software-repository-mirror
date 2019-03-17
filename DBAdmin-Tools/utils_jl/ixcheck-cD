@@ -1,0 +1,4 @@
+#	@(#)$Id: ixcheck-cD,v 1.2 1995/03/31 11:30:05 johnl Exp $ -- sed script for post-processing oncheck or tbcheck -cD output
+s/[ 	][ 	]*$//
+/^$/d
+/TBLSpace data check for/d

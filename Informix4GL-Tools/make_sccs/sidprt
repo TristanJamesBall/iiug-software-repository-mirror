@@ -1,0 +1,19 @@
+#!/bin/sh
+#
+#   sidprt   Print appropriate unexpanded SCCS ID
+#
+#
+#   SCCS ID:  @(#) sidprt 1.3 11/19/01 09:32:24
+#             @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+G=\%G\%
+I=\%I\%
+M=\%M\%
+U=\%U\%
+Z=\%Z\%
+
+
+echo "SCCS ID: $Z $M $I $G $U"

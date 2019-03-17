@@ -1,0 +1,502 @@
+#
+#                          INFORMIX SOFTWARE, INC.
+#
+#                             PROPRIETARY DATA
+#
+#       THIS DOCUMENT CONTAINS TRADE SECRET DATA WHICH IS THE PROPERTY OF
+#       INFORMIX SOFTWARE, INC.  THIS DOCUMENT IS SUBMITTED TO RECIPIENT IN
+#       CONFIDENCE.  INFORMATION CONTAINED HEREIN MAY NOT BE USED, COPIED OR
+#       DISCLOSED IN WHOLE OR IN PART EXCEPT AS PERMITTED BY WRITTEN AGREEMENT
+#       SIGNED BY AN OFFICER OF INFORMIX SOFTWARE, INC.
+#
+#       THIS MATERIAL IS ALSO COPYRIGHTED AS AN UNPUBLISHED WORK UNDER
+#       SECTIONS 104 AND 408 OF TITLE 17 OF THE UNITED STATES CODE.
+#       UNAUTHORIZED USE, COPYING OR OTHER REPRODUCTION IS PROHIBITED BY LAW.
+
+# Installation program for onweb on Unix: Phase 2
+#
+# The Phase 2 install is primarily responsible for
+# configuring the HTTP server. There are five key
+# pieces of information:
+#
+# What port number to use
+#
+# What is the hostname of this machine
+#
+# Where should we send e-mail about problems?
+#
+# What username do you want to use for HTTP security?
+#
+# What password should we use for that user?
+#
+# We can provide good defaults for all but the first
+# and last:
+#
+# Hostname: `hostname`
+# E-mail:   onweb-admin@hostname
+# Username: informix
+#
+# The password we delay until we're running htpasswd.
+#
+# The path to the source directory is passed as first
+# argument to this program.
+
+use strict;
+use lib "sbin";
+use strings;
+use Socket;
+
+my $port     = 0;     # The port number
+my $user     = "";    # HTTP security username
+my $hostname = "";    # Hostname of this computer
+my $email    = "";    # E-mail address for trouble
+my $dir      = "";    # Path to the source directory
+my $in_view  = 0;     # True for in-view installs; internal use only
+my $uid      = 0;     # informix's uid
+my $gid      = 0;     # informix's gid
+
+&main();
+
+1;
+
+# Main function
+
+sub main {
+    
+    # Make note of the path to our source directory
+    $dir = $ARGV[0];
+    die($strings::NOARG) unless defined($dir);
+    
+    # First a banner string
+    print $strings::BANNER;
+    
+    # check manifest
+    &manifest();
+    
+    # Get info from user
+    &interact();
+    
+    # Set up the username & passwd
+    &passwd();
+    
+    print "\n";
+
+    # Configure onweb server
+    &confonweb();
+    
+    # Create onwebctl file
+    &onwebctl();
+    
+    # Create onwebcfg file
+    &onwebcfg();
+    
+    # Create onwebenv file
+    &onwebenv();
+    
+    # Don't forget '.'
+    chmod(0755, '.')
+	or die(sprintf($strings::PERMS, '.', '0755'));
+    chown($uid, $gid, '.') 
+	or die(sprintf($strings::CHOWN, '.'));
+    
+    # All done! Auto start?
+    
+    my $answer = &qna(sprintf($strings::ALL_DONE, 
+			      $dir, 
+			      $strings::LONG_YES,
+			      $hostname, 
+			      $port),
+		      $strings::AUTO_PROMPT,
+		      $strings::NO);
+    
+    if ($answer =~ m/^$strings::SHORT_YES/) {
+	system("$dir/sbin/onwebctl start");
+    }
+
+}
+
+# Checks the manifest
+
+sub manifest {
+    
+    my $pwd = `pwd`;
+    chomp $pwd;
+    if ($pwd =~ m!/vobs/admin_tools/onweb!) {
+	my $answer = &qna("Informix internal use only\n\n", 
+			  "Do you want to do an in-view install?",
+			  "no");
+	$in_view = 1 if $answer =~ m/^y/;
+    }
+    my $line = "";
+    my $manifest = "$dir/etc/onwebfiles";
+
+    print $strings::MANIFEST;
+
+    $uid = (getpwnam("informix"))[2] 
+	or die(sprintf($strings::UID, $!));
+
+    $gid = (getgrnam("informix"))[2] 
+	or die(sprintf($strings::GID, $!));
+
+    open(MANIFEST, "<$manifest") 
+	or die(sprintf($strings::CANT_OPEN_READ,  $manifest, $!));
+
+    while ($line = <MANIFEST>) {
+	chomp $line;
+	next if $line =~ m/^#/;
+	next if $line eq "";
+
+	my ($name, $user, $group, $mode) = split(" ", $line);
+	$mode = oct $mode;
+
+	if (-e "$dir/$name") {
+	    if ($in_view == 0) {
+		chmod($mode, "$dir/$name")
+ 		    or die(sprintf($strings::PERMS, "$dir/$name", $mode));
+		chown($uid, $gid, "$dir/$name") 
+		    or die(sprintf($strings::CHOWN, "$dir/$name"));
+	    }
+	} else {
+	    die(sprintf($strings::NOT_FOUND, "$dir/$name"));
+	}
+    }
+    print $strings::DONE;
+}
+
+# Check to see if the port is in /etc/services or otherwise in use
+
+sub badport {
+    my ($port) = @_;
+
+    # First, is it in /etc/services?
+
+    my $service = getservbyport($port, 'tcp');
+
+    # Yes..., check if it is in use
+    if ($service ne "") {
+	if (&connectport($port)) {
+	    print sprintf $strings::IS_RESERVED_USED,
+			  $port, $service;
+	    return 1;
+	} else {
+	    print sprintf $strings::IS_RESERVED,
+			  $port, $service;
+	    return 2;
+	}
+    }
+
+    if (&connectport($port)) {
+	print sprintf $strings::IN_USE, $port;
+	return 1;	
+    }
+
+    # otherwise must be OK for us to use.
+    return 0;
+}
+
+sub connectport {
+    my $port = $_[0];
+
+    # Nope... try connecting to it.
+
+    my $host  = 'localhost'; 
+    my $pname = 'tcp';
+    my $iaddr = inet_aton($host)           or die sprintf $strings::NO_HOST, $host;
+    my $paddr = sockaddr_in($port, $iaddr) or die $strings::NO_ADDR;
+    my $proto = getprotobyname($pname)     or die sprintf $strings::NO_PROTO, $pname;
+
+    socket(SOCK, PF_INET, SOCK_STREAM, $proto) or die sprintf $strings::NO_SOCK, $!;
+
+    if (connect(SOCK, $paddr)) {
+	close SOCK;
+	return 1;	
+    }
+    
+    # otherwise must be OK for us to use.
+    return 0;
+}
+
+# Handle user interaction
+
+sub interact {
+
+    # Now get the port number. Loop until we get a reasonable one.
+    # The port number will be stored in $port
+
+    print $strings::PORT_INTRO;
+    
+    for (;;) {
+	print $strings::PORT_PROMPT;
+	my $line = &read_value();
+	
+	next if ($line eq "");
+	next if ($line < 1025 or $line > 16383);
+
+	my $ret = &badport($line);
+	next if ($ret == 1);
+	if ($ret == 2) {
+	    my $answer = &qna("", $strings::ACCEPT_PORT,
+			      $strings::NO);
+    	    if ($answer =~ m/^$strings::SHORT_YES/) {
+		$port = $line;
+		last;
+	    } else {
+		next;
+	    }
+	}	
+	$port = $line;
+	last;
+    }
+
+    # Next it's time for the hostname; we 
+    # supply the output of 'hostname' as 
+    # a default. We store the result
+    # in $hostname
+
+    my $tmp = `hostname`;
+    chomp $tmp;
+    
+    $hostname = &qna($strings::HOSTNAME_INTRO,
+		     $strings::HOSTNAME_PROMPT,
+		     $tmp);
+
+    # Next, e-mail address. We supply
+    # a default. We store the result in
+    # $email.
+
+    $email = &qna($strings::EMAIL_INTRO,
+		  $strings::EMAIL_PROMPT,
+		  "onweb-admin\@$hostname");
+
+    # We don't ask them about user name anymore
+    $user = "informix";
+}
+
+# Configure onweb server
+
+sub confonweb {
+
+    my $line    = "";
+    my $file    = "";
+    my $infile  = "$dir/httpd/etc/httpd.conf.orig";
+    my $outfile = "$dir/httpd/etc/httpd.conf";
+    my $skip    = 0;
+
+    # First, fix up httpd.conf
+    # 
+    # Rewrite the Port, ServerAdmin, and ServerName lines;
+    # and replace any occurance of /vobs/admin_tools/onweb/svr
+    # with the actual source directory path
+
+    print $strings::MODIFYING_CONF;
+
+    rename($outfile, $infile);
+    open(IN, "<$infile") 
+	or die(sprintf($strings::CANT_OPEN_READ,  $infile, $!));
+
+    open(OUT, ">$outfile") 
+	or die(sprintf($strings::CANT_OPEN_WRITE, $outfile, $!));
+
+    chmod(0664, $outfile)	
+	or die(sprintf($strings::PERMS, $outfile, '0664'));
+
+    chown($uid, $gid, $outfile) 
+	or die(sprintf($strings::CHOWN, $outfile));
+	
+    while ($line = <IN>) {
+
+	if ($line =~ m/#START DEVELOPMENT ONLY/ and $in_view == 0) {
+	    $skip = 1;
+	} elsif ($line =~ m/^Port/) {
+	    $line = "Port $port\n";
+	} elsif ($line =~ m/^ServerAdmin/) {
+	    $line = "ServerAdmin $email\n";
+	} elsif ($line =~ m/^ServerName/) {
+	    $line = "ServerName $hostname\n";
+	} else {
+	    $line =~ s!/vobs/admin_tools/onweb/svr!$dir!g;
+	}
+	print OUT $line unless $skip == 1;
+
+	$skip = 0 if $line =~ m/#END DEVELOPMENT ONLY/ and $in_view == 0;
+    }
+
+    close(IN);
+    close(OUT);
+
+    print $strings::DONE;
+
+    # Then the htaccess files in bin, local-bin,
+    # html, and images
+
+    print $strings::MODIFYING_ACCESS;
+
+    foreach $file ("bin", "local-bin", "html", "images") {
+	my $wholething = "$dir/$file/.htaccess";
+	open(ACCESS, ">$wholething")
+	    or die(sprintf($strings::CANT_OPEN_WRITE, "$wholething", $!));
+	print ACCESS "AuthType Basic\n";
+	print ACCESS "AuthName Informix-onweb\n";
+	print ACCESS "AuthUserFile $dir/httpd/etc/passwd\n";
+	print ACCESS "require valid-user\n";
+	close ACCESS;
+	chmod(0664, $wholething)	
+	    or die(sprintf($strings::PERMS, $wholething, '0664'));
+	chown($uid, $gid, $wholething) 
+	    or die(sprintf($strings::CHOWN, $wholething));
+    }
+    print $strings::DONE;
+}
+
+# Fix password file
+
+sub passwd {
+
+    my $notyet = 1;
+
+    print $strings::PASSWORD_INTRO;
+    
+    while ($notyet) {
+	my $ret = system("$dir/httpd/bin/htpasswd -c $dir/httpd/etc/passwd $user");
+ 
+	if ($ret / 256 == 0) {
+	    $notyet = 0;
+	}
+    }
+}
+
+# Generate the onwebctl program
+# We do this by reading apachectl in, substituting
+# the correct paths, and then writing it back out
+# as onwebctl. Note that this does leave a broken
+# apachectl on the disk.
+sub onwebctl {
+    
+    my $infile  = "$dir/httpd/sbin/apachectl";
+    my $outfile = "$dir/sbin/onwebctl";
+    my $line    = "";
+    
+    print $strings::CONTROL_PROG;
+    
+    open(IN,  "<$infile")
+	or die(sprintf($strings::CANT_OPEN_READ,  $infile, $!));
+    open(OUT, ">$outfile")
+	or die(sprintf($strings::CANT_OPEN_WRITE, $outfile, $!));
+    
+    while ($line = <IN>) {
+	if ($line =~ m/^HTTPD/) {
+	    print OUT qq(HTTPD="$dir/httpd/sbin/httpd -f $dir/httpd/etc/httpd.conf"\n);
+	} else {
+	    $line =~ s!/vobs/admin_tools/onweb/svr!$dir!g;
+	    print OUT $line;
+	}
+    }
+
+    close(IN);
+    close(OUT);
+    
+    chmod 0755, $outfile;
+    chown($uid, $gid, $outfile) 
+	or die(sprintf($strings::CHOWN, $outfile));
+    print $strings::DONE;
+}
+
+# Generate the onwebcfg file. If there isn't
+# already an onwebcfg file, we copy onwebcfg.template
+# into place. Otherwise, we leave onwebcfg alone.
+sub onwebcfg {
+    
+    my $infile  = "$dir/etc/onwebcfg.template";
+    my $outfile = "$dir/etc/onwebcfg";
+    my $line    = "";
+    
+    if (-e $outfile) {
+	print $strings::SAVE_CONFIG_FILE;
+    } else {
+	print $strings::GEN_CONFIG_FILE;
+    
+	open(IN,  "<$infile")
+	    or die(sprintf($strings::CANT_OPEN_READ,  $infile, $!));
+	open(OUT, ">$outfile")
+	    or die(sprintf($strings::CANT_OPEN_WRITE, $outfile, $!));
+    
+	chmod(0664, $outfile)	
+	    or die(sprintf($strings::PERMS, $outfile, '0664'));
+
+	chown($uid, $gid, $outfile) 
+	    or die(sprintf($strings::CHOWN, $outfile));
+
+	while ($line = <IN>) {
+	    print OUT $line;
+	}
+    }
+    
+    close(IN);
+    close(OUT);
+    
+    print $strings::DONE;
+}
+
+# Generate the onwebenv program
+sub onwebenv {
+    
+    my $outfile = "$dir/sbin/onwebenv";
+    my $line    = "";
+    
+    print $strings::ENV_PROG;
+    
+    open OUT, ">$outfile"
+	or die(sprintf($strings::CANT_OPEN_WRITE, $outfile, $!));
+    
+    print OUT "#!$dir/perl/bin/perl -I$dir/perl/lib\n";
+    print OUT $strings::ENV_PROG_TXT_1;
+    print OUT "use lib \"$dir/bin\";\n";
+    print OUT $strings::ENV_PROG_TXT_2;
+    print OUT "chdir(\"$dir/bin\");\n";
+    print OUT $strings::ENV_PROG_TXT_3;
+    close OUT;
+    
+    chmod 0755, $outfile;
+    chown($uid, $gid, $outfile) 
+	or die(sprintf($strings::CHOWN, $outfile));
+
+    print $strings::DONE;
+}
+
+# Takes 2 or 3 arguments:
+#   The intro blurb to print.
+#   The prompt.
+#   The default (optional).
+# Prints the intro blurb, then the prompt
+# (possibly including the default); then reads
+# an answer and returns it (or the default
+# if the answer is blank).
+
+sub qna {
+    my ($intro, $prompt, $default) = @_;
+
+    print $intro;
+    
+    if ($default ne "") {
+	print "$prompt [$default]: ";
+    } else {
+	print "$prompt: ";
+    }
+
+    my $input = &read_value();
+
+    return ($input ne "") ? $input : $default;
+}
+
+# Read and chomp a line of input
+
+sub read_value {
+    
+    my $line = <STDIN>;
+    chomp $line;
+    return $line;
+}
+
+
+
+

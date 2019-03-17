@@ -1,0 +1,70 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+
+<h3><font color="#0000CC">About ON-Bar Restore Functionality </h3></font>
+<p> 
+The <font color="0000CC">ON-Bar Restore</font> page
+lets you restore the entire database server or only
+logical logs or storage spaces. For 
+detailed information about restoring the database server, 
+logical logs, and
+storage spaces, refer to the <i>Backup and Restore Guide</i>.
+ </p>
+<ul>
+<li>To restore  the databases to an earlier
+state  in a cold restore, you can specify the time of the last transaction
+to be restored from the logical logs.
+Enter the date and time in the appropriate format for your locale. 
+For the English locale, the format  is <i>yyyy-mm-dd hh:mm:ss</i>.
+</li>
+</ul>
+
+<p><b>Restore Server</b></A>
+<BR> Use this page to restore the entire database server by executing
+the <font color="0000CC"> onbar -r </font>  command.
+</p>
+<ul>
+<li>
+To restore the entire database server
+make sure that the database server is in an appropriate mode, and click
+<font color="0000CC"> Restore Server</font>.</li>
+</ul>
+
+
+<p><b>Restore Logical Logs</b><br>
+To restore the database from logical logs, enter
+information as appropriate and click <font color="0000CC"> 
+Restore Logical Logs</font> to execute
+ the <font color="0000CC"> onbar -r -l </font>  command.
+</p>
+<p> 
+For IDS  and IDS with the UD Option, if you check the
+ <font color="0000CC"> File</font> check box you
+are prompted to enter the name of a file that contains a list of
+dbspaces for which you want to restore logical logs.
+ For IDS with AX and XP 
+Options database servers, the file should contain a list of logstreams
+to restore.
+</p>
+<p><b>Restore Storage Spaces </b><BR>
+To restore storage spaces only, enter appropriate information and 
+click <font color="0000CC"> Restore Storage Spaces</font> to 
+execute the <font color="0000CC"> onbar -r d </font>  command.</p>
+<ul>
+<li style="margin-bottom:4"> To restore storage spaces that are currently on-line,
+check the <font color="0000CC"> On-line Spaces</font> check box.</li>
+<li style="margin-bottom:4"> To enter the name of a file that contains a list of spaces or 
+dbslices to restore, check the <font color="0000CC"> File</font>
+check box.</li>
+</ul>
+<p><b>Restart</b></A>
+<BR> Restarts a restore after a database
+server or ON-Bar failure.</p>
+<p>
+For the restore to be restartable, the
+RESTARTABLE_RESTORE configuration parameter
+must be ON when the restore failure occurs. If
+RESTARTABLE_RESTORE is OFF, you cannot restart a restore.
+</TD></TR></TABLE>

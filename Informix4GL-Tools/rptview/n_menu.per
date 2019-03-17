@@ -1,0 +1,34 @@
+
+database formonly
+
+screen
+{
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+[a                                                           ]
+
+ Your choice ( 0/Esc = exit ):         [i ]
+}
+end
+
+attributes
+
+  a = formonly.text;
+  i = formonly.izbor type integer, format="##", reverse;
+
+end
+
+instructions
+
+  delimiters "  "
+  screen record menu_scr_arr [10] ( formonly.text )
+
+end
+

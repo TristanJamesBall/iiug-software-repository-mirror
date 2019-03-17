@@ -1,0 +1,401 @@
+# Makefile.in generated automatically by automake 1.4 from Makefile.am
+
+# Copyright (C) 1994, 1995-8, 1999 Free Software Foundation, Inc.
+# This Makefile.in is free software; the Free Software Foundation
+# gives unlimited permission to copy and/or distribute it,
+# with or without modifications, as long as this notice is preserved.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY, to the extent permitted by law; without
+# even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+# PARTICULAR PURPOSE.
+
+# set ts=4
+
+# ESQL/C Compiler
+include esqlc.mk
+
+SHELL          = @SHELL@
+
+srcdir         = @srcdir@
+top_srcdir     = @top_srcdir@
+
+DESTDIR        =
+
+top_builddir   = ..
+
+AUTOCONF       = autoconf
+
+INSTALL         = ../install-sh 
+transform       = @program_transform_name@
+
+CC = @CC@
+ESQLC_AIXLOCT      = @ESQLC_AIXLOCT@
+ESQLC_COMMAND      = @ESQLC_COMMAND@
+ESQLC_INCLDIR      = @ESQLC_INCLDIR@
+ESQLC_VERSION      = @ESQLC_VERSION@
+ESQLC_VERTEXT      = @ESQLC_VERTEXT@
+HAVE_WORKING_CONST = @HAVE_WORKING_CONST@
+INFORMIXDIR        = @INFORMIXDIR@
+DBW_INDENT         = @DBW_INDENT@
+DBW_NOINFORMIX     = @DBW_NOINFORMIX@
+DBW_NODBA          = @DBW_NODBA@
+DBW_TMP            = @DBW_TMP@
+DBW_ABSHTMLROOT    = @DBW_ABSHTMLROOT@
+DBW_HTMLROOT       = @DBW_HTMLROOT@
+DBW_ALARM          = @DBW_ALARM@
+DBW_PORT           = @DBW_PORT@
+DBW_EXPIRY         = @DBW_EXPIRY@
+DBW_MAXLINE        = @DBW_MAXLINE@
+DBW_TABFIXEDWIDTH  = @DBW_TABFIXEDWIDTH@
+DBW_TABWIDTH       = @DBW_TABWIDTH@
+DBW_CGIBIN         = @DBW_CGIBIN@
+DBW_ABSCGIBIN      = @DBW_ABSCGIBIN@
+DBW_BINPATH        = @DBW_BINPATH@
+
+OFLAGS    = -g -DDEBUG_MALLOC
+OFLAGS    = -O2
+XFLAGS    = -v
+XFLAGS    =
+HAVE_CONFIG_H = @DEFS@
+UFLAGS    = # User flags for C compiler; always overridable on command line
+PFLAGS    = ${HAVE_CONFIG_H} ${ESQLC_AIXLOCT}
+STRIP     = #-s
+LDFLAGS   = ${STRIP} @LDFLAGS@
+CFLAGS    = ${UFLAGS} ${INCDIRS} ${OFLAGS} ${XFLAGS} ${PFLAGS} 
+MX        = chmod a+x
+RM        = rm -f
+CP        = cp
+MV        = mv 
+
+PACKAGE = @PACKAGE@
+VERSION = @VERSION@
+
+
+# Complete commands for compiling and linking -- seldom changed
+bin_PROGRAMS = dbweb
+
+SRCS_EC = coltype.ec \
+			dbchunks.ec \
+			dbconnect.ec \
+			dberr.ec \
+			dbidx.ec \
+			dbinfo.ec \
+			dbmonitor.ec \
+			dbperms.ec \
+			dbref.ec \
+			dbserver.ec \
+			sysinfo.ec 
+
+SRCS_C = alias.c \
+		alias_info.c \
+		cast.c \
+		collection.c \
+		column.c \
+		condition.c \
+		database.c \
+		datatype.c \
+		dbcom.c \
+		dbcon.c \
+		dbformat.c \
+		dbio.c \
+		dbmain.c \
+		dbspace.c \
+		dbuser.c \
+		dbutil.c \
+		dbweb_hooks.c \
+		delete.c \
+		directives.c \
+		drop.c \
+		esqlc.c \
+		expression.c \
+		for_ro_upd.c \
+		fragment.c \
+		from.c \
+		grant.c \
+		having.c \
+		html.c \
+		identifier.c \
+		index.c \
+		insert.c \
+		literal.c \
+		opaque.c \
+		order.c \
+		owner.c \
+		routine.c \
+		row.c \
+		select.c \
+		set.c \
+		spl.c \
+		sql.c \
+		strutil.c \
+		tabinfo.c \
+		table.c \
+		token.c \
+		transaction.c \
+		trigger.c \
+		update.c \
+		updstats.c \
+		view.c \
+		where.c
+
+OBS_O = alias.o \
+		alias_info.o \
+		cast.o \
+		collection.o \
+		coltype.o \
+		column.o \
+		condition.o \
+		database.o \
+		datatype.o \
+		dbchunks.o \
+		dbcom.o \
+		dbcon.o \
+		dbconnect.o \
+		dberr.o \
+		dbformat.o \
+		dbidx.o \
+		dbinfo.o \
+		dbio.o \
+		dbmain.o \
+		dbmonitor.o \
+		dbperms.o \
+		dbref.o \
+		dbserver.o \
+		dbspace.o \
+		dbuser.o \
+		dbutil.o \
+		dbweb_hooks.o \
+		delete.o \
+		directives.o \
+		drop.o \
+		esqlc.o \
+		expression.o \
+		for_ro_upd.o \
+		fragment.o \
+		from.o \
+		grant.o \
+		having.o \
+		html.o \
+		identifier.o \
+		index.o \
+		insert.o \
+		literal.o \
+		opaque.o \
+		order.o \
+		owner.o \
+		routine.o \
+		row.o \
+		select.o \
+		set.o \
+		spl.o \
+		sql.o \
+		strutil.o \
+		sysinfo.o \
+		tabinfo.o \
+		table.o \
+		token.o \
+		transaction.o \
+		trigger.o \
+		update.o \
+		updstats.o \
+		view.o \
+		where.o
+
+SRCD_O = dbwebd.o dbio.o
+SRCD_C = dbwebd.c dbio.c
+
+# Include all the header files needed for a release
+HEADER_FILES = alias.h \
+				alias_info.h \
+				cast.h \
+				collection.h \
+				coltype.h \
+				column.h \
+				condition.h \
+				database.h \
+				datatype.h \
+				dbspace.h \
+				dbutil.h \
+				dbweb.eh \
+				dbweb.h \
+				dbweb_hooks.h \
+				dbwebd.h \
+				delete.h \
+				directives.h \
+				drop.h \
+				esqlc.h \
+				expression.h \
+				for_ro_upd.h \
+				fragment.h \
+				from.h \
+				grant.h \
+				having.h \
+				html.h \
+				identifier.h \
+				index.h \
+				insert.h \
+				literal.h \
+				opaque.h \
+				order.h \
+				owner.h \
+				routine.h \
+				row.h \
+				select.h \
+				set.h \
+				spl.h \
+				sql.h \
+				strutil.h \
+				sysinfo.h \
+				tabinfo.h \
+				table.h \
+				token.h \
+				transaction.h \
+				trigger.h \
+				update.h \
+				updstats.h \
+				view.h \
+				where.h
+
+# A Solaris Library
+DLIB = -ll -lnsl -lsocket
+
+CONFIG_HEADER = config.h
+PROGRAMS =  $(bin_PROGRAMS)
+
+DEFS = @DEFS@ -I. -I$(srcdir) -I..
+LIBS = @LIBS@
+DIST_COMMON =  Makefile.in config.h.in $(SRCS_C) $(SRCD_C) $(SRCS_EC) $(HEADER_FILES) esqlc.mk
+
+DISTFILES = $(DIST_COMMON) $(EXTRA_DIST)
+
+# I hate it when this says nothing to be done
+all: all-redirect
+	@-ls -il 1>/dev/null 2>/dev/null
+
+
+.sh:
+	${RM} $@; 
+	${CP} $< $@; 
+	${MX} $@
+
+Makefile: $(srcdir)/Makefile.in  $(top_builddir)/config.status 
+	@cd $(top_builddir) \
+	  && CONFIG_FILES=$@ CONFIG_HEADERS= $(SHELL) ./config.status
+
+client: dbwebd 
+
+install-binPROGRAMS: $(bin_PROGRAMS)
+	@list='$(bin_PROGRAMS)'; for p in $$list; do \
+	  if test -f $$p; then \
+	    echo "$(INSTALL) $$p -m 555 $(DBW_BINPATH)/"; \
+	     $(INSTALL) $$p -555 $(DBW_BINPATH)/; \
+	  fi; \
+	done
+
+distdir = $(top_builddir)/$(PACKAGE)-$(VERSION)/$(subdir)
+
+subdir = src
+
+distdir: $(DISTFILES)
+	@here=`cd $(top_builddir) && pwd`; \
+	top_distdir=`cd $(top_distdir) && pwd`; \
+	distdir=`cd $(distdir) && pwd`; \
+	cd $(top_srcdir) ;
+	@for file in $(DISTFILES); do \
+	  d=$(srcdir); \
+	  if test -d $$d/$$file; then \
+	    cp -pr $$/$$file $(distdir)/$$file; \
+	  else \
+	    test -f $(distdir)/$$file \
+	    || ln $$d/$$file $(distdir)/$$file 2> /dev/null \
+	    || cp -p $$d/$$file $(distdir)/$$file || :; \
+	  fi; \
+	done
+install: install-binPROGRAMS
+# I hate it when this says nothing to be done
+all-redirect: Makefile $(PROGRAMS) 
+	@-ls -il 1>/dev/null 2>/dev/null
+
+clean: 
+	@-rm -rf *.o $(PROGRAMS) $(OBS_O) $(SRCD_O) dbwebd 
+
+.PHONY: install-binPROGRAMS distdir \
+install all-redirect all clean 
+
+dbwebd: $(SRCD_O)
+	${ESQL} -o $@ ${SRCD_O} ${LDFLAGS} ${LIBS}
+	@echo "Stripping the binary"
+	@strip dbwebd
+	@cp dbwebd $(top_srcdir)/
+
+${PROGRAMS}: $(OBS_O)
+	${ESQL} -o $@ ${OBS_O} ${LDFLAGS} 
+	@echo "Stripping the binary"
+	@strip ${PROGRAMS}
+
+alias.o : alias.h identifier.h tabinfo.h token.h 
+alias_info.o : alias_info.h strutil.h tabinfo.h table.h token.h 
+cast.o : cast.h datatype.h literal.h routine.h token.h 
+collection.o : cast.h collection.h identifier.h literal.h select.h token.h 
+coltype.o : dbweb.eh coltype.h dbweb.h sysinfo.h 
+column.o : alias.h column.h expression.h identifier.h literal.h table.h token.h 
+condition.o : condition.h expression.h identifier.h literal.h select.h token.h 
+database.o : database.h esqlc.h identifier.h tabinfo.h token.h 
+datatype.o : datatype.h identifier.h literal.h owner.h tabinfo.h table.h token.h 
+dbchunks.o : dbweb.eh coltype.h dbweb.h strutil.h 
+dbcom.o : dbwebd.h 
+dbcon.o : dbweb.h 
+dbconnect.o : dbweb.eh dbweb.h 
+dberr.o : dbweb.h 
+dbformat.o : dbweb.h dbweb_hooks.h 
+dbidx.o : dbweb.eh coltype.h dbweb.h strutil.h 
+dbinfo.o : dbweb.eh coltype.h dbweb.h strutil.h sysinfo.h 
+dbio.o : dbwebd.h dbweb.h 
+dbmain.o : dbweb.h 
+dbmonitor.o : dbweb.eh dbweb.h 
+dbperms.o : dbweb.eh coltype.h dbweb.h strutil.h sysinfo.h 
+dbref.o : dbweb.eh dbweb.h strutil.h sysinfo.h 
+dbserver.o : dbweb.eh dbweb.h 
+dbspace.o : condition.h dbspace.h identifier.h tabinfo.h token.h 
+dbuser.o : dbweb.h 
+dbutil.o : dbweb.h 
+dbweb_hooks.o : alias_info.h database.h dbweb.h dbweb_hooks.h sql.h tabinfo.h token.h 
+dbwebd.o : dbwebd.h 
+delete.o : condition.h delete.h table.h token.h 
+directives.o : alias_info.h directives.h identifier.h index.h literal.h select.h table.h token.h 
+drop.o : database.h datatype.h drop.h identifier.h index.h routine.h spl.h table.h token.h trigger.h 
+esqlc.o : esqlc.h identifier.h token.h 
+expression.o : alias.h cast.h collection.h column.h datatype.h esqlc.h expression.h identifier.h literal.h routine.h select.h token.h 
+for_ro_upd.o : for_ro_upd.h identifier.h token.h 
+from.o : from.h table.h token.h 
+grant.o : datatype.h grant.h identifier.h routine.h table.h token.h 
+having.o : condition.h having.h token.h 
+html.o : dbweb.h html.h strutil.h 
+identifier.o : cast.h identifier.h literal.h token.h 
+index.o : identifier.h index.h literal.h owner.h routine.h tabinfo.h table.h token.h 
+insert.o : expression.h identifier.h insert.h literal.h routine.h select.h spl.h table.h token.h 
+literal.o : datatype.h identifier.h literal.h token.h 
+opaque.o : datatype.h literal.h opaque.h tabinfo.h table.h token.h 
+order.o : column.h index.h order.h token.h 
+owner.o : identifier.h owner.h tabinfo.h token.h 
+routine.o : database.h datatype.h expression.h identifier.h owner.h routine.h select.h spl.h tabinfo.h token.h 
+row.o : datatype.h row.h tabinfo.h table.h token.h 
+select.o : column.h directives.h esqlc.h for_ro_upd.h from.h having.h identifier.h literal.h order.h select.h tabinfo.h token.h where.h 
+set.o : expression.h identifier.h literal.h set.h token.h 
+spl.o : column.h condition.h datatype.h esqlc.h expression.h identifier.h literal.h routine.h select.h spl.h sql.h token.h 
+sql.o : cast.h delete.h drop.h grant.h index.h insert.h opaque.h routine.h row.h select.h set.h sql.h table.h token.h trigger.h update.h view.h 
+strutil.o : strutil.h 
+sysinfo.o : sysinfo.h 
+tabinfo.o : tabinfo.h 
+table.o : alias.h alias_info.h collection.h condition.h database.h datatype.h dbspace.h esqlc.h expression.h identifier.h literal.h owner.h routine.h select.h tabinfo.h table.h token.h 
+token.o : strutil.h token.h 
+trigger.o : condition.h delete.h identifier.h insert.h routine.h table.h token.h trigger.h update.h 
+update.o : condition.h directives.h expression.h identifier.h table.h token.h update.h 
+view.o : datatype.h identifier.h select.h tabinfo.h table.h token.h view.h 
+where.o : condition.h token.h where.h 
+fragment.o : condition.h dbspace.h expression.h fragment.h index.h table.h token.h 
+
+# Tell versions [3.59,3.63) of GNU make to not export all variables.
+# Otherwise a system limit (for SysV at least) may be exceeded.
+.NOEXPORT:

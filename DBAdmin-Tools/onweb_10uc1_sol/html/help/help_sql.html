@@ -1,0 +1,90 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD></TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About SQL </h3></font>
+<p> 
+Use the SQL page to browse through the schema of a selected database and
+enter queries and insert, update, and delete statements for tables in the database. 
+ </p>
+<p>
+ Note that you cannot view schema information for the <font color="0000CC">  sysmaster </font> database, 
+which contains information about the state of the database server. However, 
+you can execute SQL queries against tables in the <font color="0000CC"> sysmaster </font> database. For 
+information about the <font color="0000CC"> sysmaster </font> database schema, refer to the
+ <i>Administrator's Guide</i>. 
+</p>
+<p> <A name=#query> <b>Query</b> </A>
+<BR> 
+In the Query page you can select a database from the drop-down list box and enter
+an SQL statement against tables in that database.
+</p>
+
+<ul>
+<li>To refresh your memory about the table names, table definitions, permissions,
+procedures, and defined synonyms, click the <font color="#0000CC">Schema</font> submenu.
+ </li>
+</ul>
+<DL>
+<dt><b>NOTE:</b></dt>
+<dd>An SQL statement that runs more than a few minutes
+might time out. The timeout period depends on your
+browser. For long running commands, use <b>dbaccess</b> or another
+SQL client application.</dd>
+</DL>
+<p> <A name=#schema> <b>Schema  </b></A>
+<BR>
+The Schema page lists the names of databases that are available on the database server. Click a database name to view the names of the tables that it contains.
+ </p>
+<ul>
+<li>To change the logging
+mode of a specified database to or from buffered logging, click <font color="0000CC"> Change Logging Mode</font>. In the screen that appears, 
+enter the database name and select the appropriate
+radio button. Then click <font color="0000CC"> Change</font> to use the <font color="0000CC">ondblog</font> utility to make the specified change.
+<p>To change the logging status of several databases, check the <font color="0000CC"> File</font> 
+checkbox and enter the name of a 
+text file in which databases are listed,
+one database on a line.
+Using a file that lists databases is
+useful if the list of databases is long or you often change their
+logging status.</p>
+</li>
+</ul>
+<p>
+The database names appear in the Schema grid. 
+To get information about a database, 
+click its name. In the screen that appears, click one of the following
+options:
+</p> 
+
+<ul>
+<li style="margin-bottom:4"> <font color="#0000CC">Tables</font> lets you
+enter a table name with wildcard characters to see a list of tables
+in the database when you click <font color="0000CC"> Submit</FONT>.
+When the table names appear, you can click a table name and select an option to view
+information about that table only, or you can select any of the options that 
+appear above the list.
+
+<li style="margin-bottom:4"> <font color="0000CC"> DDL</FONT> displays
+ the Data Definition  Language statements that define
+the table. This information is the output <font color="0000CC">dbschema -t 
+<I>table</I> -d <I>database</I></font>.
+</li>
+
+<li style="margin-bottom:4"> <font color="#0000CC">Permissions</font> displays
+ the user-access privileges for the database.This information is
+part of the output of <font color="#0000CC">dbschema -p "all" -d <I>database</I></font>.</li> 
+
+<li style="margin-bottom:4"> <font color="#0000CC">Procedures</font> displays
+ defined procedures for the database. This information is part of the output of <font color="#0000CC">dbschema -f "all" -d <I>database</I></font>.
+</li>
+
+<li style="margin-bottom:4"> <font color="#0000CC">Synonyms</font> displays
+ defined synonyms for the database.  This information is part of the output of <font color="#0000CC">dbschema -s "all" -d <I>database</I></font>.
+</li>
+
+<li style="margin-bottom:4"> <font color="#0000CC">Histograms</font> uses the output
+of <font color="0000CC"> dbschema -hd</font> to list the data distributions and the
+last time UPDATE STATISTICS was run for a selected table.
+</ul>
+</TD></TABLE>

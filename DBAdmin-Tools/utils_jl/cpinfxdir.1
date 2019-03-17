@@ -1,0 +1,37 @@
+.\" @(#)$Id: cpinfxdir.1,v 1.1 1997/02/10 14:36:55 johnl Exp $
+.\" @(#)Manual page: Informix Install Utilities
+.ds fC "Version: $Revision: 1.1 $ ($Date: 1997/02/10 14:36:55 $)
+.TH PROG 1S "JLSS Informix Tools"
+.SH NAME
+cpinfxdir \(em create an Informix directory using minimal disk space
+.SH SYNOPSIS
+\fBc[infxdir\fP [-fv] [-L local] [-R remote] [directory ...]
+.SH DESCRIPTION
+The directory specified by the \-L option (defaulting to
+${LOCAL:-$INFORMIXDIR}) is populated with the named directories
+(defaulting to etc and msg/en_us/0333), and then symbolic links are
+created to the INFORMIXDIR specified by the \-R option (defaulting to
+${REMOTE:-$ESQLCDIR}) so that the resulting local directory is
+complete.
+This allows you to create, for example, a directory where you can have
+local OnLine configuration files in the new Informix directory, but
+still refer to the remote directory (which might typically be
+NFS-mounted and readonly) for everything else.
+.P
+The \-v option is verbose and cpinfxdir tells you what it is doing as
+it does it.
+.P
+The \-f option is forceful and removes everything in the local
+directory before doing the copy.
+.SH FILES
+.SH "SEE ALSO"
+.SH DIAGNOSTICS
+.SH BUGS
+The third-level fallbacks for $LOCAL and $REMOTE (absolute path names)
+are obscure to the point of uselessness.
+.SH AUTHOR
+Jonathan Leffler
+.br
+JLSS
+.br
+10th February 1997

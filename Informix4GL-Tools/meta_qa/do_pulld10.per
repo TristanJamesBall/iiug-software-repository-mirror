@@ -1,0 +1,36 @@
+{#	@(#) do_pulld10.per 1.1.1.4 03/05/05}
+database formonly
+
+screen
+{
+[title             ]
+
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+[a|f001            ]
+
+[m                 ]
+
+}
+end
+
+
+attributes
+	title= formonly.title type char,noentry,reverse;
+	a	 = formonly.flag type char,autonext;
+	f001 = formonly.selection type char,noentry;
+	m	 = formonly.msgline type char,noentry;
+end
+
+instructions
+	delimiters "  ";
+	screen record s_do_pulld[10] (flag,selection);
+end
+

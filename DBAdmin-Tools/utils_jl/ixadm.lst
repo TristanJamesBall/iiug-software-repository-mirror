@@ -1,0 +1,100 @@
+#   @(#)$Id: ixadm.lst,v 1.4 1997/05/12 11:42:32 johnl Exp $
+#
+#   @(#)JLSS Informix Administration Tools Version 2 (1997-05-12)
+#   @(#)Definitive list of files -- Installed Software
+#
+#   -- The installed file column contains the name of the file to be
+#      installed.  The name is quoted relative to the base directory.
+#      The name could also be prefixed with an environment variable
+#      which would be set by the installation script.
+#
+#   -- The type of file indicates what sort of file is to be installed.
+#   -- The type "file" indicates an ordinary file.
+#   -- The type "directory" indicates that the file is the name of a
+#      directory which must exist when the software is installed.
+#      The installation program will create the directory
+#      if it does not already exist.  The directory entry must come before
+#      the first file entry which lives in the directory.
+#   -- The type "deleted" means that this file used to exist in a previous
+#      release of the software and is no longer relevant.  The file will
+#      be removed from the installed system.  It can also be used to clean
+#      up after the installation process.
+#   -- The type "link" means that the installed file is a link to a file
+#      already installed.  The name in the Link column is the name of the
+#      file which the file is to be linked to.
+#      This file must already exist.  If the line is not a link entry, a
+#      dummy value (conventionally '-') must be present in the column.
+#   -- The type "exec" means that the installed file is executed.  If the
+#      link field is not '-', then it is passed to the program as its sole
+#      argument.  The configuration file (ixadm.ins) should have set any
+#      extra environment variables needed.  Note that the installed file
+#      must be executable.
+#
+#   -- Permissions are the file permissions to be set on the file.
+#      The three subfields are owner, group, mode.
+#      The owner - is used to indicate the owner of CODE.
+#      The group - is used to indicate the group of CODE.
+#      Other owner/group values are treated as literal values.
+#
+#   -- Comment lines start with a hash (#)
+#   -- Blank lines are ignored
+#   -- Tabs are non-preferred characters
+#
+# Installed file        Type            Link            Permissions
+
+.                       directory       -               -       -       755
+jlss                    file            -               -       -       544
+
+# Programs
+bin                     directory       -               -       -       755
+bin/cpinfxdir           file            -               -       -       755
+bin/fl                  file            -               -       -       755
+bin/ixcheck             file            -               -       -       755
+bin/ixchkperm           file            -               -       -       755
+bin/ixclean             file            -               -       -       755
+bin/ixcomp              file            -               -       -       755
+bin/ixconfig            file            -               -       -       755
+bin/ixcreate            file            -               -       -       755
+bin/ixcrontab           file            -               -       -       755
+bin/ixdaily             file            -               -       -       755
+bin/ixhourly            file            -               -       -       755
+bin/ixmail              file            -               -       -       755
+bin/ixmsgpath           file            -               -       -       755
+bin/ixremove            file            -               -       -       755
+bin/ixrestart           file            -               -       -       755
+bin/ixrstmsg            file            -               -       -       755
+bin/ixsetperm           file            -               -       -       755
+bin/ixstats             file            -               -       -       755
+bin/ixwarn              file            -               -       -       755
+bin/ixweekly            file            -               -       -       755
+bin/ixzero              file            -               -       -       755
+bin/mkinfxdir           file            -               -       -       755
+bin/mkixcpio            file            -               -       -       755
+bin/unixwarn            file            -               -       -       755
+
+# Documentation
+man                     directory       -               -       -       755
+man/man1                directory       -               -       -       755
+man/man1/cpinfxdir.1    file            -               -       -       644
+man/man1/informix.1     file            -               -       -       644
+man/man1/ixcreate.1     file            -               -       -       644
+man/man1/ixremove.1     file            -               -       -       644
+man/man1/mkinfxdir.1    file            -               -       -       644
+man/man1/mkixcpio.1     file            -               -       -       644
+
+# Configuration files
+etc                     directory       -               -       -       755
+etc/crontab             file            -               -       -       644
+etc/ius.rc              file            -               -       -       644
+etc/ixcheck-cD          file            -               -       -       644
+etc/ixcheck-cI          file            -               -       -       644
+etc/ixcheck-cc          file            -               -       -       644
+etc/ixcheck-ce          file            -               -       -       644
+etc/ixcheck-cr          file            -               -       -       644
+etc/ods.rc              file            -               -       -       644
+
+# Distribution tools
+etc/ixadm.ins           file            -               -       -       444
+etc/ixadm.lst           file            -               -       -       444
+etc/jlss                link            jlss            -       -       544
+jlss                    deleted         -               -       -       -

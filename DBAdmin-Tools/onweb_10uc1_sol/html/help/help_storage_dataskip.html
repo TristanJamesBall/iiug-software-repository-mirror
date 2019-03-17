@@ -1,0 +1,41 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="#0000CC">About Dataskip </h3></font>
+<p> 
+The <font color="0000CC"> Dataskip</font> page uses the output
+of <font color="0000CC"> onstat -f</font> to display the list
+of dbspaces that queries can skip if the dbspaces
+are not available.
+ </p>
+
+<p>
+For IDS, IDS with the UD Option, and IDS 2000 database servers you can
+turn DATASKIP off and on for all or for selected dbspaces.
+For IDS with AD and XP Options and IEDS database servers
+you can set DATASKIP only by changing
+the DATASKIP parameter in the ONCONFIG file and restarting the database server.
+
+</p>
+
+<p> 
+If DATASKIP is on for this database server, the names of dbspaces
+that can be skipped are listed in the <font color="0000CC"> Dataskip</font>
+page. If any dbspace can be skipped, <font color="0000CC"> All</font> appears.
+</p>
+<UL>
+<li style="margin-bottom:4"> To turn DATASKIP on, click 
+<font color="0000CC"> Turn Dataskip On</font>.
+In the page that appears after you click the button, enter the names 
+of specific dbspaces for DATASKIP, or select <font color="0000CC"> All</font>
+to turn DATASKIP on or off for all dbspaces on the database server.
+</li>
+<li style="margin-bottom:4"> To turn DATASKIP off, click <font color="0000CC"> Turn
+Dataskip Off</font>.
+
+Enter the names of dbspaces that you want to remove
+from the list of dbspaces that can be skipped or select <font color="0000CC"> All</font>
+to turn DATASKIP off for all dbspaces.
+</li>
+</TD></TR></TABLE>

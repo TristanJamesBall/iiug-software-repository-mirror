@@ -1,0 +1,561 @@
+'\" @(#)$Id: i4glrds.doc,v 3.3 2010/02/28 07:50:40 jleffler Exp $
+'\" @(#)Informix-4GL RDS: Structure of P-code Files
+'\"
+.PH "''\s12\fHJLSS Informix-4GL Tools\fP\s0''"
+.PF "'\s8JLSS\s0'Page %'\s8Version $Revision: 3.3 $ $Date: 2010/02/28 07:50:40 $\s0'"
+'\"
+'\" -----------------------------------------------------
+'\"
+.S 18
+.ft B
+.ce 99
+The Structure of P-code Files
+for
+Informix-4GL Rapid Development System
+.ce 0
+.ft R
+.S 12
+.sp 2
+.PH "'Document'P-code File Structure'JLSS'"
+'\"
+'\" -----------------------------------------------------
+'\"
+.H 1 "INTRODUCTION"
+This document outlines the structure of the data in the object files
+produced by the Informix-4GL Rapid Development System (RDS).
+This information was gleaned by reverse engineering the output of a
+number of pieces of I4GL code.
+It contains information about p-code versions 6, 7, 8, 10, 12, 414, 602,
+720, 730, 732 and 750.
+You should never see p-code version 12 in your files.
+'\"
+'\" -----------------------------------------------------
+'\"
+.H 1 "GENERAL PRINCIPLES"
+The files are byte-aligned rather than two-byte or four-byte aligned.
+A `\*c.4go\*d' file is split into blocks.
+A `\*c.4gi\*d' file may be the result of concatenating a number of `\*c.4go\*d'
+files to produce a larger file.
+The RDS system would not be concerned if the concatenated file were given the
+`\*c.4go\*d' extension.
+Each component `\*c.4go\*d' file is distinguishable in the `\*c.4gi\*d' file.
+.P
+Every block has a starting opcode between 0x01 and 0x1B.
+Most blocks have a two-byte count after the opcode (e.g. 0x03).
+This is followed by a variable amount of data, which is always an integer
+multiple of the value in the count, but the multiplier varies from block
+to block.
+Some blocks do not have a count but have a fixed amount of data
+after them (e.g. 0x01).
+Some blocks have both a count and a fixed amount of data (0x02);
+when this happens, the variable data precedes the fixed data.
+The table below indicates the details of the information:
+.DF
+.TB "I4GL-RDS Block Codes"
+.na
+.TS H
+center, box;
+c|c|c|c
+l|l|n|n.
+Opcode	Flags	Constant	Multiplier
+=
+.TH
+0x01	P	2	0
+0x02	P	6	1
+0x03	P	0	16\(dg
+0x04	N	4	0
+0x05	S	0	1\(dg
+0x06	P	6	1
+0x07	N	0	1
+0x08	S	0	1
+0x09	N	0	16\(dg
+0x0A	N	4	0
+0x0B	N	0	4
+0x0C	N	0	8
+0x0D	N	0	2
+0x0E	N	0	2
+0x0F	N	0	10
+0x10	N	0	6
+0x11	N	0	12
+0x12	N	0	4
+0x13	N	40	0
+0x14	N	12	0
+0x15	N	0	12
+0x16	N	0	2
+0x17	N	0	6
+0x18	N	0	1
+0x19	P	0	2\(dg
+0x1A	P	0	4
+0x1B	N	0	6
+_
+0x93	N	4	0
+0x9C	M	4	0
+0x9D	N	4	0
+_
+0xAC	N	0	6
+0xAD	N	0	6
+0xB2	N	0	2
+.TE
+.sp
+.TS H
+center, box;
+c|c
+l|l.
+Code	Meaning
+=
+.TH
+P	Needs processing
+S	Needs to be saved for processing later
+N	Neutral \(em can be skipped
+M	Multiplier (see text)
+\(dg	Value is version specific (see text)
+.TE
+.ad
+.DE
+.H 2 "Opcode 0x00"
+This block was not observed.
+.H 2 "Opcode 0x01"
+This block indicates the P-code version number in its
+2-bytes of data.
+.TS H
+center, box;
+c|c
+l|l.
+P-Code	RDS Versions
+=
+.TH
+6	1.10.03x
+7	4.00
+8	4.10 .. 4.12
+8	4.13 (incompatible with earlier versions)
+414	4.14 .. 4.20
+_
+9	NewEra
+_
+10	6.00, 6.01
+602	6.02 .. 7.20.UDx
+602 7.20.UDx (x >= 6; incompatible with earlier versions)
+720	7.20.UE1
+12	7.30.UC1A2 (not released to customers)
+730	7.30.UC1 .. 7.31.UCx
+732	7.32.UC1
+.TE
+.ne 3
+.H 2 "Opcode 0x02"
+This block is a description of the file.
+It contains the name of the `\*c.4gl\*d' file which was compiled,
+the time stamp and two other bytes of data whose purpose is unknown.
+The file name is terminated by two nulls; all other strings are terminated
+by a single null.
+Both nulls are included in the count, so there is no problem.
+The timestamp is the value returned by the system call \fItime(2)\fP
+and is the number of seconds since 00:00:00 Jan 1st 1970.
+.H 2 "Opcode 0x03"
+This block always occurs at the end of the file.
+It contains the definitions of global variables defined in this file.
+The data records have the same structure as those for block 0x09;
+.nr @J \n(H1+1
+the structure is described in section \n(@J.
+The associated string list is defined by block 0x05 which precedes
+it in the `\*c.4go\*d' file.
+With p-code versions 12, 720, 730, the multiplier is 18, not 16; the
+offset to the name in the string table is a 4-byte number instead of
+a 2-byte number.
+.H 2 "Opcode 0x04"
+This block marks the end of the file.
+It is followed by 4 bytes of data whose purpose is unknown.
+.H 2 "Opcode 0x05"
+This block contains a list of null-terminated strings.
+These are cross-referenced from blocks 0x03 and 0x19.
+With p-code versions 12, 720, 730, the count is a 4-byte count instead
+of a 2-byte count.
+.H 2 "Opcode 0x06"
+This block marks a function definition.
+It contains the function name and 6 bytes of data.
+The first two bytes of the data are a count of the number of arguments
+to the function; the purpose of the other 4 bytes  is unknown.
+.H 2 "Opcode 0x07"
+This block contains the actual P-code which is interpreted.
+There is a complex substructure to this data.
+The code 0x53 is followed by 2-bytes which encode the line number
+in the original source code.
+Other opcodes have had there purpose determined; the details are
+.nr @J +1
+discussed in section \n(@J.
+.H 2 "Opcode 0x08"
+This block contains a list of null-terminated strings,
+all of which have a meaning only within the preceding function.
+This list is cross-referenced by block 0x09 which preceded this block,
+and also by block 0x1A which follows this block.
+.H 2 "Opcode 0x09"
+This block defines the variables defined by the preceding function.
+The strings for the variable names ar in the 0x08 block which preceded
+this block.
+.nr @J -1
+The data records have the same structure as those for block 0x03;
+the structure is described in section \n(@J.
+With p-code versions 12, 720, 730, the multiplier is 18, not 16; the
+offset to the name in the string table is a 4-byte number instead of
+a 2-byte number.
+.H 2 "Opcode 0x0A"
+This block indicates how much stack space is required for local variables
+when the function is run.
+.H 2 "Opcode 0x0B"
+This block is associated with menus.
+Its contents have not been interpreted.
+.H 2 "Opcode 0x0C"
+This block is associated with menus.
+Its contents have not been interpreted.
+.H 2 "Opcode 0x0D"
+This block is associated with menus.
+Its contents have not been interpreted.
+.H 2 "Opcode 0x0E"
+This block is associated with input, input array and construct statements.
+.H 2 "Opcode 0x0F"
+This block is associated with input, input array and construct statements.
+.H 2 "Opcode 0x10"
+This block is associated with input, input array and construct statements.
+.H 2 "Opcode 0x11"
+This block is associated with input, input array and construct statements.
+.H 2 "Opcode 0x12"
+This block is associated with input, input array and construct statements.
+.H 2 "Opcode 0x13"
+This block describes the output section of a report.
+It has been partially decoded.
+.TS H
+center, box;
+c|c
+c|l.
+Bytes	Meaning
+=
+.TH
+6	Unknown
+2	Page length
+2	Top margin
+2	Bottom margin
+2	Left margin
+2	Right margin
+24	Unknown
+.TE
+.H 2 "Opcode 0x14"
+This is another control block used in reports.
+.H 2 "Opcode 0x15"
+This block is used when there is an order by clause in a report.
+.H 2 "Opcode 0x16"
+This is another control block used in reports.
+.H 2 "Opcode 0x17"
+This is another control block used in reports.
+.H 2 "Opcode 0x18"
+This block contains the data for decimal literal values.
+The structure within the block consists of a 1-byte count
+indicating the number of data bytes following, and the data
+bytes represent the packed form of a decimal number (such as
+would be stored in the database).
+.H 2 "Opcode 0x19"
+This block lists the global variables (and the module variables)
+referred to by preceding function.
+Each variable is a described by its offset in the 0x05 string list
+at the end of the file.
+It is therefore necessary to accumulate the list of distinct names
+referred to by the entire file.
+With p-code versions 12, 720, 730, the multiplier is 4 bytes instead
+of 2 bytes.
+.H 2 "Opcode 0x1A"
+This block is a list of functions and windows referred to by the preceding
+function.
+Each entry consists of a 2-byte offset into the preceding 0x08 string list
+plus a 2-byte code describing the type of object.
+.na
+.TS H
+center, box;
+c|c
+l|l.
+Classification	Meaning
+=
+.TH
+0x4002	T{
+Statement id, implicit statement id or cursor id
+T}
+0x4003	Function name
+0x400D	Window name
+.TE
+.ad
+.H 2 "Opcode 0x1B"
+This block contains the line number control needed by the
+Informix-4GL Interactive Debugger.
+.H 2 "Opcode 0x93"
+Opcode first used in RDS 4.00 (p-code version 7).
+.H 2 "Opcode 0x9C"
+Opcode first used in RDS 4.00 (p-code version 7).
+The actual structure of this opcode is unique.
+It is followed by two 2-byte numbers, A and B.
+The data which follows this is (2 * A * B) bytes long.
+.H 2 "Opcode 0x9D	N	4	0
+Opcode first used in RDS 4.00 (p-code version 7).
+.H 2 "Opcode 0xAC"
+Opcode first used in RDS 4.10 (p-code version 8).
+.H 2 "Opcode 0xAD"
+Opcode first used in RDS 4.10 (p-code version 8).
+.H 2 "Opcode 0xB2"
+Opcode first used in RDS 4.10 (p-code version 8).
+'\"
+'\" -----------------------------------------------------
+'\"
+.H 1 "VARIABLE DESCRIPTORS"
+All variables are described by 16-byte descriptors
+(18 bytes in p-code versions 12, 720 and 730, 20 bytes in p-code version 732).
+Each descriptor has the following sub-structure:
+.na
+.TS H
+center, box;
+c|c
+c|lp10w(5.2i).
+Bytes	Meaning
+=
+.TH
+2	T{
+Offset of name in string list (0x05 or 0x08).
+This is 4 bytes long in p-code versions 12, 720 and 730.
+T}
+_
+4	T{
+Offset in stack for variable,
+or from start of record for elements of record.
+T}
+_
+2	T{
+Type.
+.br
+The first byte defines characteristics and is a combination of flags:
+.br
+0x80 array
+.br
+0x40 record
+.br
+0x20 static (module variable)
+T}
+_
+2	T{
+Dimension of object
+.br
+Of a variable, 0x0001 (its dimension as an array)
+.br
+Of an array, the dimension
+.br
+Of a record, the number of elements
+T}
+_
+2	0x0000
+_
+2	T{
+Length of type.
+.br
+Decimals are coded as precision and scale.
+String length include 1 over length declared in I4GL source for terminal null.
+T}
+_
+2	T{
+Number of descriptors for this entity.
+.br
+Number of descriptor records describing complete object.
+The current record is included in the count.
+A 1-dimensional array of a simple type has two descriptors.
+A structure has one descriptor for its name and at least one
+descriptor for each element of the record.
+This is needed to enable programs to step through a list of
+descriptors picking up the external objects (as opposed to
+internal elements of the object) correctly.
+T}
+.TE
+In p-code version 732, the size is 2 bytes offset 18; in p-code
+versions 12, 720 and 730, the size is at offset 16, and in
+earlier versions, it is at offset 14.
+Similarly, the flag byte is at offsets 10 (p-code 732), 8 (p-code
+versions 12, 720, 730) and 6 (earlier versions).
+The extra information has not been decoded for lack of a reason
+to do so.
+.ad
+.H 1 "CODE STRUCTURE"
+The following opcodes have been observed and decoded.
+This list is by no means complete.
+Note that the file level opcodes are from the same set of numbers
+as the detailed code structures, and are therefore disjoint from
+the file-level opcodes.
+.TS H
+center, box;
+c|c|c
+^|c|^
+l|n|lp10w(4.0i).
+Opcode	Data	Meaning
+	Bytes
+=
+.TH
+0x1C	2	Increment for loop
+_
+0x20	4	T{
+Call function: 2 bytes function, 2 bytes number of arguments
+T}
+0x21	0	Clipped
+0x22	2	Close cursor
+0x25	0	Clear form
+0x29	8	Construct
+0x2A	10	Declare cursor
+_
+0x30	2	Display number of items
+0x33	0	Logical and
+0x35	2	Evaluate comparison
+0x37	0	Test for null
+0x3D	0	Test used in reports (?)
+0x3F	2	Push (as part of case)
+_
+0x40	4	Error
+0x44	6	Fetch next
+0x45	2	Finish report
+0x48	2	Goto offset in current code segment
+0x49	2	T{
+If comparison false goto offset in current code segment
+T}
+0x4A	2	Jump if fetch failed (?)
+_
+0x50	2	Concatenate n strings
+0x51	2	Memory copy of number of bytes
+0x52	2	Clear stack of returned values (?)
+0x53	2	Line number
+0x54	2	Evaluate address of record element
+0x55	4	Set up using descriptor
+0x56	2	Something to do with menus
+0x57	2	End menu
+0x58	2	Start menu
+0x59	4	Message
+0x5D	4	T{
+Open cursor using: 2 bytes cursor, 2 bytes number of using parameters
+T}
+_
+0x61	2	Pop to specified variable (non-local)
+0x63	2	Pop into local variable
+0x64	2	Prepare statement
+0x68	2	Push address of local variable
+0x6B	2	Push decimal literal
+0x6C	2	Push address of non-local variable
+0x6E	2	Push non-local integer
+0x6F	2	Push short integer
+_
+0x72	2	Push string literal
+0x73	2	Push address of local record
+0x75	2	Push values of n elements of record
+0x77	2	Push local variable
+0x79	2	T{
+Return (data is number of return values)
+T}
+0x7D	0	Set null
+0x7E	2	Zero global variable
+_
+0x80	0	Sleep
+0x82	6	Prepare and execute
+0x84	4	Declare
+0x86	4	Start report
+0x89	2	Substring (?)
+0x8B	2	T{
+Check that the correct number of arguments were received
+T}
+0x8C	0	Format using
+0x8F	2	Close window
+_
+0x91	4	T{
+Check that stack etc is OK.
+Always followed by 0x00040000
+T}
+0x92	4	Open window
+.TE
+.H 1 "GLOBALS DEFINED VERSUS GLOBALS REFERENCED"
+.AL
+.LI
+Block 0x19 defines the global variable referred to by each function.
+The names are defined in 0x05 at the end of the file.
+The numbers need to be saved, though only one instance of each number is needed.
+.LI
+Block 0x08 must be saved for further processing.
+.LI
+Block 0x1A uses the names from block 0x08.
+It needs to be scanned for class 0x4003 references,
+and unique instances of each such name should be saved.
+These are the functions called by the preceding function.
+.LI
+Block 0x06 defines the name of a function.
+.LI
+Block 0x05 is the string list for block 0x19 and 0x03 processing.
+.LI
+Defined globals have a full definition placed in the block 0x03
+(with the name specified in the preceding 0x05 section as usual).
+.LI
+Declared globals have the names listed in the block 0x05,
+but no definition in the block 0x03.
+.LI
+Any names listed in block 0x05 and not defined in block 0x03 are therefore
+external variable references (untyped) which need to be satisfied.
+.LI
+Note that every file has the global variables \s-2STATUS\s0,
+\s-2INT_FLAG\s0, \s-2QUIT_FLAG\s0 and \s-2SQLCA\s0 defined in the
+0x05 and 0x03 blocks.
+This is a fib; they are not defined in every file, and should therefore
+be treated as undefined global variables.
+They are actually defined inside the \s-2FGLGO\s0 and \s-2FGLDB\s0 interpreters.
+It is a pity that these are included because the linker has to ignore them.
+.LI
+I4GL-RDS cannot detect whether a window is defined until it is referred
+to at runtime.
+The RDS loader does not have to worry about windows,
+though a nice extension would be to do so.
+This would involve scanning 0x07 blocks as well as 0x1A blocks.
+.LE
+.H 1 "ATTACHMENTS"
+A set of programs is attached in which there is at least one example of
+each of the blocks found above.
+There is also a set of programs which were used to establish that the 
+linker process does do not need to try locating window definitions.
+The files where the various opcodes can be found is documented in the
+table below:
+.TS H
+center, box;
+c1|c1|c1|c1|c1|c1|c1|c1.
+Block	chkd.4gl	chkf.4gl	chkg.4gl	chki.4gl	chkm.4gl	chkn.4gl	chkr.4gl
+=
+.TH
+0x01	Y	Y	Y	Y	Y	Y	Y
+0x02	Y	Y	Y	Y	Y	Y	Y
+0x03	Y	Y	Y	Y	Y	Y	Y
+0x04	Y	Y	Y	Y	Y	Y	Y
+0x05	Y	Y	Y	Y	Y	Y	Y
+0x06	Y	Y	-	Y	Y	Y	Y
+0x07	Y	Y	-	Y	Y	Y	Y
+0x08	Y	Y	-	Y	Y	Y	Y
+0x09	Y	Y	-	Y	Y	Y	Y
+0x0A	Y	Y	-	Y	Y	Y	Y
+0x0B	-	-	-	-	-	Y	-
+0x0C	-	-	-	-	-	Y	-
+0x0D	-	-	-	-	-	Y	-
+0x0E	-	-	-	-	Y	-	-
+0x0F	-	-	-	-	Y	-	-
+0x10	-	-	-	-	Y	-	-
+0x11	-	-	-	-	Y	-	-
+0x12	-	-	-	-	Y	-	-
+0x13	-	-	-	-	-	-	Y
+0x14	-	-	-	-	-	-	Y
+0x15	-	-	-	-	-	-	Y
+0x16	-	-	-	-	-	-	Y
+0x17	-	-	-	-	-	-	Y
+0x18	-	-	-	-	Y	-	-
+0x19	Y	-	-	-	Y	-	-
+0x1A	Y	Y	-	Y	Y	Y	Y
+0x1B	Y	Y	-	Y	Y	Y	Y
+.TE
+'\"
+'\" -----------------------------------------------------
+'\"
+.sp 3
+.ne 3
+Jonathan Leffler
+.br
+IBM Informix Database Engineering
+.br
+27th February 2010

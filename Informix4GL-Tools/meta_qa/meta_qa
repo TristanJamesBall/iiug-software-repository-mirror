@@ -1,0 +1,47 @@
+:
+####################################################################
+# Purpose: set up the run environment for meta_qa.4ge
+# Author : MB.  Mon Apr 16 15:04:37 USAST 2007
+####################################################################
+
+[ -z "$meta" ] && export meta='/unloads1/meta_data'
+OBJ="$meta/bin/"
+BIN=/dwh/bin
+LIB=/dwh/lib
+export OBJ LIB BIN
+
+TERM=vt100x
+TERMCAP=/dwh/etc/termcap
+export TERM TERMCAP
+export PATH=$PATH:$BIN
+export DBPATH=$DBPATH:$BIN
+
+#echo "Sorry, $0 locked for debugging."
+#exit
+
+export PSORT_DBTEMP=/rdf_sort1,/rdf_sort2,/rdf_sort3,/rdf_sort4
+export DBPATH=$DBPATH:/dwh/bin/:/dwh/etc/:/dwh/lib/
+TTY=`tty | sed 's/\/dev\///`
+#export REMOTE_HOST=`who -uH | awk "/$TTY/ {print $6}"`
+export REMOTE_HOST="unknown_host"
+
+#echo "\nRun with standard Informix RDS runner."
+#fglgo meta_qa.4gi $*
+
+#echo "\n$0 Running machine code version."
+#meta_qa.4ge $*
+
+echo "\n$0 Running C function linked Informix RDS runner."
+/dwh/bin/c4glgo $OBJ/meta_qa.4gi $* -u $REMOTE_HOST
+
+# This code consolidates the local log and the global log.
+LOGGLOBAL="$meta/meta_qa.log"
+LOGLOCAL='./meta_qa.log'
+LOGTMP="$meta/meta_qa.log.tmp"
+while [ -f "$LOGTMP" ]
+do
+	sleep 2           # Wait for other processes to finish with the temp file.
+done
+head -1 $LOGLOCAL > $LOGTMP
+cat $LOGGLOBAL $LOGLOCAL | sort -u >> $LOGTMP
+mv $LOGTMP $LOGGLOBAL

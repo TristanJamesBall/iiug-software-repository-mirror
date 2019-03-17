@@ -1,0 +1,77 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSdate_fmts
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:42 $
+#     $Locker:  $
+#        $Log: IDSdate_fmts,v $
+#        Revision 1.1  2000/06/24 16:42:42  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+echo "date '+%Y-%m-%d %T' [`date '+%Y-%m-%d %T'`]
+date '+%m%d%Y'      [`date '+%m%d%Y'     `]
+date '+%m.%d.%Y'    [`date '+%m.%d.%Y'   `]
+date '+%Y.%m.%d'    [`date '+%Y.%m.%d'   `]
+date +%a            [`date +%a`]
+date +%A            [`date +%A`]
+date +%b            [`date +%b`]
+date +%B            [`date +%B`]
+date +%d            [`date +%d`]
+date +%D            [`date +%D`]
+date +%E            [`date +%E`]
+date +%h            [`date +%h`]
+date +%H            [`date +%H`]
+date +%I            [`date +%I`]
+date +%j            [`date +%j`]
+date +%m            [`date +%m`]
+date +%n            [`date +%n`]
+date +%p            [`date +%p`]
+date +%r            [`date +%r`]
+date +%R            [`date +%R`]
+date +%S            [`date +%S`]
+date +%t            [`date +%t`]
+date +%T            [`date +%T`]
+date +%U            [`date +%U`]
+date +%w            [`date +%w`]
+date +%W            [`date +%W`]
+date +%x            [`date +%x`]
+date +%S            [`date +%S`]
+date +%y            [`date +%y`]
+date +%Y            [`date +%Y`]
+date +%Z            [`date +%Z`]"
+

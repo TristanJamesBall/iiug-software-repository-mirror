@@ -1,0 +1,2929 @@
+#!/bin/sh
+###############################################################################
+#                                   mkhdrdtl
+###############################################################################
+#      AUTHOR:  Tim Schaefer, 
+#               Copyright 1991, 1992, 1993, 1994  ALL RIGHTS RESERVED
+#       LATEST: Thu Mar  2 17:30:16 EST 1995
+#        USAGE: SEE BELOW
+#  DESCRIPTION: Make HEADER DETAIL 4gl source code.
+#               This program takes a one-table header single-row PER file 
+#               and a one-table detail multi-row form, combines them into
+#               one PER screen, and generates the 4GL source code to use
+#               the new screen.  Yes, it really works.
+#               
+#  NOTES:
+#
+#  1.	Create a HEADER one-table screen with the fields you want to 
+#	represent the header portion.
+#
+#  2.	Create a DETAIL one-table screen you would use with a DISPLAY ARRAY
+#	or INPUT ARRAY.
+#
+#	a.	put a FORMONLY.rowid field at the end of each line and an
+#		attribute tag for this rowid.  It need be only 1 char wide:
+#
+#		[f1  ][f2  ][f3      ][z]
+#		[f1  ][f2  ][f3      ][z]
+#		[f1  ][f2  ][f3      ][z]
+#
+#		z = FORMONLY.rowid, NOENTRY, NOUPDATE, INVISIBLE ;
+#
+#	b.	Keep in mind that this screen will be merged with the HEADER,
+#		so don't exceed your screen size.  Both screens combine to
+#               form 1 screen, so the total screen merge has to fit in a 
+#               space 80x24.
+#
+#  3.	Make a simple SCREEN RECORD for the array in the INSTRUCTIONS section.
+#       SCREEN RECORD my_scr[3] ( table.col1, table.col2, table.col3 ) ;
+#
+#  4.	If you use the mk_popup tool, RENAME THE TAGS in the popup from f1,f2,
+#	etc. to something else like a1,a2,a3.  This is so that when the two
+#	screens are merged the tags won't collide at compile time.
+#
+#  5.	Run mkhdrdtl with the arguments and see your results.  This program
+#	will produce compilable code in most instances but the results may
+#	vary, so you will have to experiment.
+#
+#  -------------------------------------------------------------------
+#      $Author: informix $
+#        $Date: 1999/07/24 01:07:23 $
+#     $Modtime:$
+#         $Log: mkhdrdtl,v $
+#         Revision 1.1  1999/07/24 01:07:23  informix
+#         Initial revision
+#
+#  -------------------------------------------------------------------
+###############################################################################
+DB=$1
+PER_A=$2
+PER_B=$3
+TABLE_A=$4
+TABLE_B=$5
+PRIMARY_KEY=$6
+NEW_PER_FILE=$7
+NEW_FGL_FILE=$8
+TRANSACTIONS=$9 
+DEBUG=1
+DEBUG_VAL=0
+DEBUG_VAL=`expr $DEBUG_VAL + 1`
+echo "$DEBUG_VAL"
+if [ $DEBUG -eq  1 ] ; then
+   echo "-0"
+fi
+echo $@
+usage_disp()
+{
+echo "
+mkhdrdtl   Copyright 1992-1995 Tim Schaefer             All rights reserved
+
+Usage:
+
+mkhdrdtl db header.per detail.per table_a table_b primary_key new.per new.4gl [ ON|OFF ]
+
+where   
+	db              = Data base of header and detail tables
+	header.per      = Header per-file to get many-list with
+	detail.per      = Scroll_array many-list per-file
+	table_a         = Header table
+	table_b         = Detail table
+	primary_key     = Column to join header with detail records
+	new.per         = New per file created for use with new source code
+	new.4gl         = New 4GL source file where main startup to be found
+
+and	one or the other of:
+
+	ON              = Use Transactions  
+	OFF             = No transactions  
+"
+}
+################################################################################
+if [ $# -lt 8 ]; then
+   usage_disp
+   exit
+else
+   # trap "rm *.tmp *.scr *.dat *.hdr *.dtl ; exit " 0 1 2 3 15 
+	echo "START"
+fi
+###############################################################################
+# BEGIN SITE SPECIFIC CONFIGURATION                                           #
+#  Here you edit the definitions for the rollout of the code.  This is a      #
+#  trickle-down method, so be careful about sorting the list for readability. #
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-1"
+fi
+        PREFIX_A=`echo ${PER_A} | sed 's/\.per//'`
+        PREFIX_AA=`echo ${PREFIX_A} | cut -c1-4`
+        PREFIX_B=`echo ${PER_B} | sed 's/\.per//'`
+        PREFIX_BB=`echo ${PREFIX_B} | cut -c1-4`
+             NPH=`prefix 4 ${PREFIX_A}`
+             NPD=`prefix 4 ${PREFIX_B}`
+NEW_BAS_SCR_NAME=${NPH}_${NPD}
+         NEW_SCR=${NEW_BAS_SCR_NAME}
+    NEW_PER_FILE=${NEW_BAS_SCR_NAME}.per
+        FGL_FILE=${NEW_FGL_FILE}
+   BASE_FGL_FILE=`echo $FGL_FILE | sed 's/\.4gl//'`
+         FGL_EXE=${BASE_FGL_FILE}.4ge
+     DESCRIPTION="${TABLE_A} TABLE MAINTENANCE PROGRAM"
+       MAIN_MENU=`echo "${TABLE_A}" | tr [a-z] [A-Z]`
+        MAKEFILE=${BASE_FGL_FILE}.mk
+         PROGRAM=${FGL_EXE}
+         SCREENS=${NEW_SCR}.per
+        FUNCNAME=${PREFIX_AA}
+    BLOB_TMP_HDR=blob_flds.hdr
+    BLOB_TMP_DTL=blob_flds.dtl
+     SLEEP_SPEED=1
+    CTX_HELP_KEY="CONTROL-W" # Context-Sensitive Help
+    CTX_POP_LIST="CONTROL-I" # Activate Pop-up
+    GEN_HELP_KEY="CONTROL-T" # Generic Help
+      ACCEPT_KEY="ESC" # <- Default is the ESC key
+           A_KEY="ESC" # <- message string telling user what ACCEPT KEY is.
+           ROWID=rowid
+          LATEST=`date`
+          AUTHOR="Tim Schaefer, The Computer Business Company, Inc.
+               PAGER:  VOC/DIG: (305)660-9643 
+               Copyright 1991, 1992, 1993, 1994, 1995 ALL RIGHTS RESERVED"
+            TBLS="${TABLE_A} ${TABLE_B}"
+          BUFFER=${PREFIX_AA}_buf
+         ARR_BUF=arr_${BUFFER}
+     ARR_HLD_BUF=hld_arr_${BUFFER}
+       BUF_ROWID=${BUFFER}_${ROWID}
+         HLD_BUF=hold_${BUFFER}
+       HLD_ROWID=hold_${BUF_ROWID}
+          F_CHAR=`echo ${PREFIX_AA} | cut -c1 `
+
+     CONSTRUCT_A=${PREFIX_AA}_con
+     CONSTRUCT_B=${PREFIX_B}_con
+        CURSOR_A=${PREFIX_AA}_cur
+        CURSOR_B=${PREFIX_B}_cur
+       GLOB_BASE=${BUFFER}_glob
+   SET_GLOB_BASE=${BUFFER}_set
+   POP_SCRS_BASE=${BUFFER}_mgr
+   POP_MODS_BASE=${BUFFER}_pop
+     SET_GLOBALS=set_glob_${PREFIX_AA}
+
+   BASE_HLP_FILE=gen_hlp
+        HLP_FILE=${BASE_HLP_FILE}.4gl
+
+ BASE_HLP_SCREEN=${BASE_HLP_FILE}
+      HLP_SCREEN=${BASE_HLP_SCREEN}.per
+
+  BASE_GLOB_FILE=${BASE_FGL_FILE}01
+       GLOB_FILE=${BASE_GLOB_FILE}.4gl
+
+   BASE_SET_GLOB=${BASE_FGL_FILE}02
+        SET_GLOB=${BASE_SET_GLOB}.4gl
+
+   BASE_POP_SCRS=${BASE_FGL_FILE}03
+        POP_SCRS=${BASE_POP_SCRS}.4gl
+
+   BASE_POP_MODS=${BASE_FGL_FILE}04
+        POP_MODS=${BASE_POP_MODS}.4gl
+
+   BASE_AQU_FILE=${BASE_FGL_FILE}05
+        AQU_FILE=${BASE_AQU_FILE}.4gl
+   
+   BASE_VAL_FILE=${BASE_FGL_FILE}06
+        VAL_FILE=${BASE_VAL_FILE}.4gl
+
+   BASE_RPT_FILE=${BASE_FGL_FILE}07
+        RPT_FILE=${BASE_RPT_FILE}.4gl
+
+   BASE_RPT_MENU=${BASE_FGL_FILE}08
+   RPT_MENU_FILE=${BASE_RPT_MENU}.4gl
+
+   BASE_EDIT_ARR=${BASE_FGL_FILE}09
+    EDIT_ARR_MOD=${BASE_EDIT_ARR}.4gl
+
+    RPT_RPT_FILE=${TABLE_A}.rpt
+    RPT_FGL_FILE=${RPT_FILE}
+      RPT_RECORD=${TABLE_A}_rpt_rec
+      RPT_CURSOR=${TABLE_A}_rpt_cur
+        RPT_NAME=${TABLE_A}_rpt
+
+ MASTER_COL_HDR=mastercol.hdr
+ MASTER_REC_HDR=masterrec.hdr
+
+ MASTER_COL_DTL=mastercol.dtl
+ MASTER_REC_DTL=masterrec.dtl
+
+  MASTER_COL_ORI_HDR=o_${MASTER_COL_HDR}
+  MASTER_COL_ORI_DTL=o_${MASTER_COL_DTL}
+
+   ATTR_DATA_HDR=${TABLE_A}_attrs.hdr
+   ATTR_DATA_DTL=${TABLE_B}_attrs.dtl
+
+ RECORD_FILE_HDR=r_${MASTER_COL_HDR}.hdr
+ RECORD_FILE_DTL=r_${MASTER_COL_DTL}.dtl
+
+ COLUMN_FILE_HDR=${MASTER_COL_HDR}
+ COLUMN_FILE_DTL=${MASTER_COL_DTL}
+
+FORMONLY_REC_HDR=formonly_rec.hdr
+FORMONLY_REC_DTL=formonly_rec.dtl
+
+ PRIMARY_DATA_FILE=primary.dat
+
+        ARR_SIZE=1000
+      ARR_HEADER="ARRAY[${ARR_SIZE}] OF RECORD "
+
+      SCR_RECORD=${ARR_BUF}_scr
+         INS_CNT=0
+HDR_DTL_DATA_FILE=${NPH}_{NPD}.dat
+###############################################################################
+# END SITE SPECIFIC CONFIGURATION                                             #
+###############################################################################
+# GET ATTRIBUTES FROM A PER FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-2"
+fi
+attr_per()
+{
+awk ' BEGIN { lncnt = 0 ; eq_flag = 0 ; i = 0; j = 0 ; k = 0 }
+/DATABASE|database/ { db_name = $2 }
+/^ATTRIBUTES|^attributes/, /^END|^end|^instructions|^INSTRUCTIONS/ { 
+   { gsub( ";", " ; ", $0 ) }
+   { gsub( "=", " = ", $0 ) }
+   { gsub( "\\(", " \( ", $0 ) }
+   { gsub( "\\)", " \) ", $0 ) }
+   { gsub( "\\[", " \[ ", $0 ) }
+   { gsub( "\\]", " \] ", $0 ) }
+   { gsub( ",", " , ", $0 ) }
+   { gsub( "\\.", " . ", $0 ) }
+   { gsub( "\"", " \" ", $0 ) }
+
+    arr_cnt = split( $0, tok_arr , " " )
+
+    { for ( i = 0; i <= arr_cnt; i++ )
+          {
+          {   if ( ( tok_arr[i] == "=" )  && ( lncnt == 0 ) )
+                 {
+                 j=i+1
+                 k=i+3
+                 printf("%s|%s|%s|\n", db_name, tok_arr[j], tok_arr[k] ) 
+                 ++lncnt;
+                 }
+          }
+          {   if ( tok_arr[i] == ";" ) { lncnt=0 } }
+          }
+    }
+}
+' ${RAW_PER} > ${ATTR_DATA_FILE}
+}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-3"
+fi
+###############################################################################
+# GRAB ATTRIBUTE LIST FROM HEADER AND DETAIL PER FILES
+###############################################################################
+RAW_PER=${PER_A} 
+ATTR_DATA_FILE=${ATTR_DATA_HDR}
+attr_per 
+###############################################################################
+RAW_PER=${PER_B} 
+ATTR_DATA_FILE=${ATTR_DATA_DTL}
+attr_per 
+###############################################################################
+echo $3    > ${PRIMARY_DATA_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-4"
+fi
+###############################################################################
+# GET HEADER RECORD STRUCTURE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-5"
+fi
+awk -F"|" 'system("1col.4ge "$1"  "$2"  "$3 ) ' ${ATTR_DATA_HDR} > ${MASTER_REC_HDR} 2>/dev/null
+sed -e 's/SERIAL/INTEGER/g' -e 's/NOT NULL//' -e 's/serial/integer/g' -e 's/not null//' ${MASTER_REC_HDR} > FUBR.TMP
+mv FUBR.TMP ${MASTER_REC_HDR}
+awk ' { print $1 } '  ${MASTER_REC_HDR} > ${MASTER_COL_HDR}
+echo "Header record file completed based on order of screen fields..."   
+###############################################################################
+# GET DETAIL RECORD STRUCTURE
+###############################################################################
+awk -F"|" 'system("1col.4ge "$1"  "$2"  "$3 ) ' ${ATTR_DATA_DTL} > ${MASTER_REC_DTL} 2>/dev/null
+sed -e 's/SERIAL/INTEGER/g' -e 's/NOT NULL//' -e 's/serial/integer/g' -e 's/not null//' ${MASTER_REC_DTL} > FUBR.TMP
+mv FUBR.TMP ${MASTER_REC_DTL}
+awk ' { print $1  } '  ${MASTER_REC_DTL} > ${MASTER_COL_DTL}
+awk ' { printf("\t\t%s,\n", $0 ) } '  ${MASTER_REC_DTL} > FOO.TMP
+mv FOO.TMP ${MASTER_REC_DTL}
+cat ${MASTER_REC_DTL}
+echo "Detail record file completed based on order of screen fields..."   
+###############################################################################
+# GET FORMONLYs RECORD STRUCTURES
+###############################################################################
+grep -i FORMONLY ${ATTR_DATA_HDR} > $FORMONLY_REC_HDR
+grep -i FORMONLY ${ATTR_DATA_DTL} > $FORMONLY_REC_DTL
+###############################################################################
+# CREATE NEW DEFAULT SCREEN FROM HEADER AND DETAIL RECORDS
+###############################################################################
+# cat ${ATTR_DATA_HDR} ${ATTR_DATA_DTL} > ${HDR_DTL_DATA_FILE}
+###############################################################################
+# MERGE TWO SCREENS INTO ONE HEADER-DETAIL SCREEN
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6"
+fi
+awk ' /^TABLES|tables/, /^ATTRIBUTES|attributes/  { print $0 } 
+' ${PER_A}  | sed -e '/TABLES/d' -e '/ATTRIBUTES/d' > hdr_table.dat
+
+awk ' /^TABLES|tables/, /^ATTRIBUTES|attributes/  { print $0 } 
+' ${PER_B}  | sed -e '/TABLES/d' -e '/ATTRIBUTES/d' > dtl_table.dat
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.1"
+fi
+
+awk ' /DATABASE/ { print $0 } ' ${PER_A}  > ${NEW_PER_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.2"
+fi
+echo "SCREEN " >> ${NEW_PER_FILE}
+echo "{" >> ${NEW_PER_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.3"
+fi
+awk ' /\[/,/\}/ { print $0 } ' ${PER_A} | sed -e 's/\}//'  > header.scr
+awk ' /\[/,/\}/ { print $0 } ' ${PER_B} | sed -e '/^SCREEN RECORD/d'  > detail.scr
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.4"
+fi
+cat header.scr detail.scr >> ${NEW_PER_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.5"
+fi
+###############################################################################
+echo "TABLES"  >> ${NEW_PER_FILE}
+sed -e '/^$/d' hdr_table.dat >> ${NEW_PER_FILE}
+sed -e '/^$/d' dtl_table.dat >> ${NEW_PER_FILE}
+echo "ATTRIBUTES"  >> ${NEW_PER_FILE}
+awk ' /^ATTRIBUTES|attributes/, /^END|end|INSTRUC|instruc/ { print $0 } ' ${PER_A}  | sed -e '/ATTRIBUTES/d' -e '/END/d' -e '/INSTRUCTIONS/d' > hdr_attr.dat
+
+awk ' /^ATTRIBUTES|attributes/, /^END|^end|^INSTRUC|^instruc/ { print $0 } ' ${PER_B}   > dtl_attr.dat
+
+sed -e '/^ATTRIBUTES/d' -e '/^END/d' -e '/^INSTRUCTION/d' dtl_attr.dat > foo.foo
+sed -e '/^attributes/d' -e '/^end/d' -e '/^instruction/d' foo.foo > dtl_attr.dat
+
+cat hdr_attr.dat dtl_attr.dat >> ${NEW_PER_FILE}
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.6"
+fi
+
+SCROLL_NUM=`awk -F"[" ' /^SCREEN RECORD|^screen record/  { print $2 } ' ${PER_B}  | awk -F"]" ' { printf("%s", $1 ) } ' `
+
+echo "INSTRUCTIONS 
+DELIMITERS \"  \" 
+SCREEN RECORD ${SCR_RECORD}[${SCROLL_NUM}] ( " >> ${NEW_PER_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.7"
+fi
+DTTL=`wc -l ${MASTER_COL_DTL} | awk ' { print $1 } ' `
+if [ $DEBUG -eq  1 ] ; then
+   echo "-6.8"
+fi
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+    j=`expr $j + 1`
+    if [ $j -eq $DTTL ]; then
+       echo "${TABLE_B}.${col}, FORMONLY.${ROWID} ); " >> ${NEW_PER_FILE}
+    else
+       echo -n "${TABLE_B}.${col}, " >> ${NEW_PER_FILE}
+    fi
+done
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-7"
+fi
+###############################################################################
+# BEGIN ASSEMBLY
+###############################################################################
+echo "$GLOB_FILE:	Creating file containing global variables..."
+echo "
+{------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $GLOB_FILE
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: $DESCRIPTION
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Update, Delete modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+--------------------------------------------------------------------------}
+     DATABASE ${DB}
+
+     GLOBALS 
+
+       DEFINE ${F_CHAR}_cur_open   SMALLINT
+       DEFINE ${F_CHAR}_on_row     INTEGER
+       DEFINE ${F_CHAR}_q_text     CHAR(1000)
+       DEFINE ${F_CHAR}_ret_flag   SMALLINT
+       DEFINE ${F_CHAR}_row_count  INTEGER
+       DEFINE ${F_CHAR}_upd_flag   SMALLINT
+       DEFINE ${F_CHAR}_user_id    CHAR(8)
+       DEFINE ${F_CHAR}_dir_2_go   SMALLINT
+       DEFINE ${CONSTRUCT_A}       CHAR(500)
+
+       DEFINE FAILURE              SMALLINT
+       DEFINE INT_PRESSED          SMALLINT
+       DEFINE SUCCESS              SMALLINT
+       DEFINE tbl_name             CHAR(20)
+       DEFINE col_name             CHAR(20)
+       DEFINE app_name             CHAR(15)
+       DEFINE topic                CHAR(15)
+
+       DEFINE ${CONSTRUCT_B}     CHAR(500)
+       DEFINE count_text           CHAR(1000)
+       DEFINE cur_open             SMALLINT
+       DEFINE on_row               SMALLINT
+       DEFINE arr_q_text               CHAR(1000)
+       DEFINE ret_flag             SMALLINT
+       DEFINE row_count            SMALLINT
+       DEFINE upd_flag             SMALLINT
+       DEFINE user_id              CHAR(8)
+
+       DEFINE ans1                 CHAR(1)
+       DEFINE ans2                 CHAR(1)
+       DEFINE restart              SMALLINT
+
+       DEFINE ${TABLE_B}_txt     CHAR(200)
+       DEFINE qry_${TABLE_B}_txt CHAR(400)
+       DEFINE ${TABLE_B}_con     CHAR(100)
+
+       DEFINE glob_set_count       SMALLINT
+       DEFINE glob_arr_count       SMALLINT
+       DEFINE glob_arr_curr        SMALLINT
+       DEFINE glob_scr_line        SMALLINT
+
+" > ${GLOB_FILE}
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-8"
+fi
+echo "       DEFINE ${ARR_BUF} ${ARR_HEADER} " >> ${GLOB_FILE}
+cat ${MASTER_REC_DTL} >> ${GLOB_FILE}
+echo "              ${BUF_ROWID}    INTEGER
+                END RECORD 
+" >> ${GLOB_FILE}
+echo "       DEFINE ${ARR_HLD_BUF}  ${ARR_HEADER} " >> ${GLOB_FILE}
+cat ${MASTER_REC_DTL} >> ${GLOB_FILE}
+echo "              ${HLD_ROWID}    INTEGER
+                END RECORD 
+" >> ${GLOB_FILE}
+
+echo "{
+       DEFINE aux_buf_hdr   RECORD " >> ${GLOB_FILE}
+if [ -s ${FORMONLY_REC_HDR} ]; then
+awk -F"|" ' { printf("\t\t%s\n", $3 ) } ' ${FORMONLY_REC_HDR} >> ${GLOB_FILE}
+fi
+echo "          END RECORD 
+}
+
+">> ${GLOB_FILE}
+echo "{
+       DEFINE aux_buf_dtl   RECORD " >> ${GLOB_FILE}
+if [ -s ${FORMONLY_REC_DTL} ]; then
+awk -F"|" ' { printf("\t\t%s\n", $3 ) } ' ${FORMONLY_REC_DTL} >> ${GLOB_FILE}
+fi
+echo "          END RECORD 
+}
+
+" >> ${GLOB_FILE}
+
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-9"
+fi
+#############################################################################
+# Build the screen records for the regular structures if they exist         #
+#############################################################################
+echo "`wc -l ${MASTER_COL_HDR} | awk ' {print $1} ' ` columns to build records"
+  HTTL=`wc -l ${MASTER_REC_HDR} | awk ' { print $1 } ' `
+  j=0
+  for column in `cat ${MASTER_REC_HDR} |  awk ' { print $1 } ' `
+  do
+      j=`expr $j + 1`
+      goo=`awk ' { if ( NR == '$j' ) { { print $0 } } } ' ${MASTER_REC_HDR} `
+      if [ $j -eq $HTTL ] ; then
+            echo "              ${goo} "
+      else
+            echo "              ${goo},"
+      fi
+  done > TMP_FILE
+  mv TMP_FILE ${MASTER_REC_HDR} 
+  echo "       DEFINE ${BUFFER}  RECORD " >> ${GLOB_FILE}
+  cat ${MASTER_REC_HDR} >> ${GLOB_FILE}
+  echo "          END RECORD  " >> ${GLOB_FILE}
+  echo "       DEFINE ${BUF_ROWID}     INTEGER " >> ${GLOB_FILE}
+  echo "       DEFINE ${HLD_BUF}       RECORD " >> ${GLOB_FILE}
+  cat ${MASTER_REC_HDR} >> ${GLOB_FILE}
+  echo "          END RECORD  " >> ${GLOB_FILE}
+  echo "       DEFINE ${HLD_ROWID}    INTEGER " >> ${GLOB_FILE}
+  echo "       DEFINE tmp_rec          RECORD " >> ${GLOB_FILE}
+  cat ${MASTER_REC_HDR} >> ${GLOB_FILE}
+  echo "          END RECORD  " >> ${GLOB_FILE}
+
+echo "END GLOBALS" >> ${GLOB_FILE}
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-10"
+fi
+
+################################################################################
+# BLOB MANAGEMENT
+################################################################################
+cp ${MASTER_COL_HDR} ${MASTER_COL_ORI_HDR}
+ORI_TTL_HDR=`wc -l ${MASTER_COL_ORI_HDR} | awk ' { print $1 } ' `
+
+cp ${MASTER_COL_DTL} ${MASTER_COL_ORI_DTL}
+ORI_TTL_DTL=`wc -l ${MASTER_COL_ORI_DTL} | awk ' { print $1 } ' `
+################################################################################
+awk ' / text| TEXT/ { print $1 } ' ${MASTER_REC_HDR}  > ${BLOB_TMP_HDR}
+if [ -s ${BLOB_TMP_HDR} ]; then
+   for column in `cat ${BLOB_TMP_HDR}`
+   do
+        grep -v "${column}" ${MASTER_REC_HDR} > blobfree.hdr
+        mv blobfree.hdr ${MASTER_REC_HDR}
+   done
+   awk ' { print $1 } ' ${MASTER_REC_HDR} > ${MASTER_COL_HDR}
+   HTTL=`wc -l ${MASTER_COL_HDR} | awk ' { print $1 } ' `
+else
+   HTTL=`wc -l ${MASTER_COL_HDR} | awk ' { print $1 } ' `
+fi
+################################################################################
+awk ' / text| TEXT/ { print $1 } ' ${MASTER_REC_DTL}  > ${BLOB_TMP_DTL}
+if [ -s ${BLOB_TMP_DTL} ]; then
+   for column in `cat ${BLOB_TMP_DTL}`
+   do
+        grep -v "${column}" ${MASTER_REC_DTL} > blobfree.dtl
+        mv blobfree.dtl ${MASTER_REC_DTL}
+   done
+   awk ' { print $1 } ' ${MASTER_REC_DTL} > ${MASTER_COL_DTL}
+   DTTL=`wc -l ${MASTER_COL_DTL} | awk ' { print $1 } ' `
+else
+   DTTL=`wc -l ${MASTER_COL_DTL} | awk ' { print $1 } ' `
+fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-11"
+fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-12"
+fi
+################################################################################
+echo "${SET_GLOB}:	Creating 4gl source file to set global variables..."
+echo "
+{-----------------------------------------------------------------------------
+      PROGRAM: $PROGRAM                  
+       MODULE: ${SET_GLOB}
+      GLOBALS: $GLOB_FILE                 
+       LATEST: $LATEST
+  DESCRIPTION: $DESCRIPTION
+               PROGRAM MODULE TO SET GLOBAL VARIABLES
+    DATA BASE: $DB  TABLES: $TBLS       
+      SCREENS: $SCREENS   MAKE: $MAKEFILE
+      LOGNAME: $LOGNAME
+       AUTHOR: $AUTHOR
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+-----------------------------------------------------------------------------}
+" > ${SET_GLOB}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-13"
+fi
+echo "
+GLOBALS  \"$GLOB_FILE\"  
+
+FUNCTION ${SET_GLOBALS}()
+
+    LET SUCCESS         =  1
+    LET FAILURE         = -1
+    LET INT_PRESSED     = -2
+    LET int_flag        =  0
+    LET ${F_CHAR}_ret_flag  =  0
+" >> ${SET_GLOB} 
+echo "
+    INITIALIZE ${CONSTRUCT_A}       TO NULL  
+    INITIALIZE ${F_CHAR}_cur_open   TO NULL  
+    INITIALIZE ${F_CHAR}_on_row     TO NULL  
+    INITIALIZE ${F_CHAR}_q_text     TO NULL  
+    INITIALIZE ${F_CHAR}_ret_flag   TO NULL  
+    INITIALIZE ${F_CHAR}_row_count  TO NULL  
+    INITIALIZE ${F_CHAR}_upd_flag   TO NULL  
+    INITIALIZE ${F_CHAR}_dir_2_go   TO NULL  
+
+    INITIALIZE FAILURE              TO NULL  
+    INITIALIZE INT_PRESSED          TO NULL  
+    INITIALIZE SUCCESS              TO NULL  
+    INITIALIZE tbl_name             TO NULL  
+    INITIALIZE col_name             TO NULL  
+    INITIALIZE app_name             TO NULL  
+    INITIALIZE topic                TO NULL  
+
+    CALL i_${HLD_BUF}()
+    CALL i_${BUFFER}()
+
+END FUNCTION 
+" >> ${SET_GLOB}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14"
+fi
+echo "
+FUNCTION i_${HLD_BUF}() 
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_HDR}`
+do
+echo  "     INITIALIZE ${HLD_BUF}.${col} TO NULL " >> ${SET_GLOB}
+done
+echo  "     INITIALIZE ${HLD_ROWID}  TO NULL " >> ${SET_GLOB}
+echo "
+END FUNCTION
+" >> ${SET_GLOB}
+
+echo "
+FUNCTION i_${BUFFER}()
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_HDR}`
+do
+echo  "     INITIALIZE ${BUFFER}.${col} TO NULL " >> ${SET_GLOB}
+echo  "     INITIALIZE tmp_rec.${col} TO NULL " >> ${SET_GLOB}
+done
+echo  "     INITIALIZE ${BUF_ROWID}  TO NULL " >> ${SET_GLOB}
+echo "
+
+END FUNCTION
+" >> ${SET_GLOB}
+echo "
+FUNCTION dsp_${BUFFER}()
+" >> ${SET_GLOB}
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+echo  "     DISPLAY BY NAME ${BUFFER}.${col} ATTRIBUTE (WHITE)" >> ${SET_GLOB}
+done 
+##--
+echo "
+END FUNCTION                                 
+" >> ${SET_GLOB}
+##--
+echo "
+FUNCTION ${BUFFER}_2_${HLD_BUF}() 
+    CALL i_${HLD_BUF}()
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_HDR}`
+do
+echo  "     LET ${HLD_BUF}.${col}  = ${BUFFER}.${col} " >> ${SET_GLOB}
+done
+echo  "     LET ${HLD_ROWID}  = ${BUF_ROWID} " >> ${SET_GLOB}
+echo "
+END FUNCTION
+" >> ${SET_GLOB}
+
+echo "
+FUNCTION ${HLD_BUF}_2_${BUFFER}()
+    CALL i_${BUFFER}()
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_HDR}`
+do
+echo  "     LET ${BUFFER}.${col}  = ${HLD_BUF}.${col} " >> ${SET_GLOB}
+done
+echo  "     LET ${BUF_ROWID}  = ${HLD_ROWID} " >> ${SET_GLOB}
+echo "
+END FUNCTION
+" >> ${SET_GLOB}
+
+echo "FUNCTION ini_arr_${ARR_HLD_BUF}()
+
+      DEFINE i SMALLINT
+         FOR i = 1 to ${ARR_SIZE}
+" >> $SET_GLOB
+for col in `cat ${MASTER_COL_DTL}`
+do
+     echo "         INITIALIZE ${ARR_HLD_BUF}[i].${col} TO NULL " >> $SET_GLOB
+done
+     echo "         INITIALIZE ${ARR_HLD_BUF}[i].${HLD_ROWID} TO NULL " >> $SET_GLOB
+echo "     END FOR 
+END FUNCTION
+" >> $SET_GLOB
+
+echo "FUNCTION ini_arr_${ARR_BUF}()
+      DEFINE i SMALLINT
+         FOR i = 1 to ${ARR_SIZE}
+" >> $SET_GLOB
+for col in `cat ${MASTER_COL_DTL}`
+do
+     echo "         INITIALIZE ${ARR_BUF}[i].${col} TO NULL " >> $SET_GLOB
+done
+     echo "         INITIALIZE ${ARR_BUF}[i].${BUF_ROWID} TO NULL " >> $SET_GLOB
+echo "     END FOR 
+END FUNCTION
+" >> $SET_GLOB
+
+echo "FUNCTION ${ARR_BUF}_2_${ARR_HLD_BUF}()
+      DEFINE i SMALLINT
+        CALL ini_arr_${ARR_HLD_BUF}()
+         FOR i = 1 to ${ARR_SIZE}
+" >> $SET_GLOB
+for col in `cat ${MASTER_COL_DTL}`
+do
+echo  "        LET ${ARR_HLD_BUF}[i].${col}  = ${ARR_BUF}[i].${col} " >> $SET_GLOB
+done
+echo  "        LET ${ARR_HLD_BUF}[i].${HLD_ROWID} = ${ARR_BUF}[i].${BUF_ROWID} " >> $SET_GLOB
+echo "     END FOR 
+END FUNCTION
+" >> $SET_GLOB
+
+echo "FUNCTION ${ARR_HLD_BUF}_2_${ARR_BUF}()
+      DEFINE i SMALLINT
+        CALL ini_arr_${ARR_BUF}()
+         FOR i = 1 to ${ARR_SIZE}
+" >> $SET_GLOB
+for col in `cat ${MASTER_COL_DTL}`
+do
+echo  "     LET ${ARR_BUF}[i].${col}  = ${ARR_HLD_BUF}[i].${col} " >> $SET_GLOB
+done
+echo  "     LET ${ARR_BUF}[i].${BUF_ROWID} = ${ARR_HLD_BUF}[i].${HLD_ROWID}" >> $SET_GLOB
+echo "     END FOR 
+END FUNCTION
+" >> $SET_GLOB
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-15"
+fi
+################################################################################
+echo "${FGL_FILE}:	Creating main 4gl source file..."
+echo " 
+{------------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $FGL_FILE
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: $DESCRIPTION
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+------------------------------------------------------------------------------}
+" > $FGL_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-15.1"
+fi
+echo "
+GLOBALS  \"$GLOB_FILE\"
+
+MAIN
+
+    DEFINE numargs           SMALLINT
+    DEFINE err_file_name     CHAR(125)
+
+    DEFER INTERRUPT
+    DEFER QUIT
+
+    OPTIONS 
+        ACCEPT KEY $ACCEPT_KEY,
+        INPUT WRAP,
+        PROMPT LINE LAST ,
+        MESSAGE LINE LAST, 
+        NEXT KEY CONTROL-F,
+        PREVIOUS KEY CONTROL-B,
+        INSERT KEY CONTROL-I,
+        DELETE KEY CONTROL-U
+
+    LET numargs = 0
+
+    CALL ${SET_GLOBALS}()
+ INITIALIZE ${F_CHAR}_user_id TO NULL  
+{
+       CALL get_usr_id( numargs ) RETURNING ${F_CHAR}_user_id
+       LET ${F_CHAR}_user_id = \"$FGL_EXE\"
+}
+        LET err_file_name = \"/tmp/\", ${F_CHAR}_user_id clipped,\".errlog\"
+       CALL startlog(err_file_name)
+
+" >> $FGL_FILE
+
+if [ -s ${BLOB_TMP_HDR} ]; then
+for column in `cat ${BLOB_TMP_HDR}`
+do
+echo "       
+     LOCATE ${BUFFER}.${column}  IN FILE   
+     LOCATE ${HLD_BUF}.${column} IN FILE   " >> $FGL_FILE
+done
+fi
+
+echo "        CALL ${PREFIX_AA}_main()
+       EXIT PROGRAM
+END MAIN
+" >> $FGL_FILE
+echo "
+FUNCTION ${PREFIX_AA}_main()
+
+ DEFINE run_str CHAR(50)
+
+    LET ${F_CHAR}_upd_flag   = 0
+    LET int_flag   = 0
+    LET ${F_CHAR}_ret_flag   = 0
+    LET ${F_CHAR}_on_row     = 0
+    LET ${F_CHAR}_row_count  = 0
+    LET ${F_CHAR}_cur_open   = FALSE
+
+       OPEN FORM ${NEW_SCR} FROM \"${NEW_SCR}\"
+    DISPLAY FORM ${NEW_SCR}
+
+    CALL i_${BUFFER}()
+    CALL i_${HLD_BUF}()
+
+INITIALIZE run_str TO NULL 
+
+" >> $FGL_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-15.2"
+fi
+if [ -s ${BLOB_TMP_HDR} ] ; then
+for column in `cat ${BLOB_TMP_HDR}`
+do
+echo "
+    LOCATE ${BUFFER}.${column} IN FILE   
+    LOCATE ${HLD_BUF}.${column} IN FILE   
+" >> $FGL_FILE
+done
+fi
+echo "
+
+    LET app_name =   \"${MAIN_MENU}\"
+    LET topic    = \"MAIN MENU\"
+
+    MESSAGE \"${GEN_HELP_KEY}:General Help     ${CTX_HELP_KEY}:Context-Sensitive Help\" 
+            ATTRIBUTE ( REVERSE )
+
+    MENU \"${MAIN_MENU}\"
+
+        COMMAND KEY (CONTROL-E)
+                CLEAR FORM
+                CALL ${SET_GLOBALS}()
+
+        COMMAND KEY ( ${GEN_HELP_KEY} )
+                CALL show_keys()
+
+        COMMAND KEY ( ${CTX_HELP_KEY} )
+                CALL pop_help(tbl_name, col_name)
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+
+        COMMAND \"Query\" \"Query the ${TABLE_A} table \"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY   \"Query the ${TABLE_A} table \" AT 2,1
+                LET ${F_CHAR}_ret_flag = 0
+                LET ${F_CHAR}_on_row   = 0
+                CALL QUERY_${FUNCNAME}() RETURNING ${F_CHAR}_ret_flag
+                CASE 
+                WHEN ${F_CHAR}_ret_flag = 1 
+                   NEXT OPTION \"Query\"
+                WHEN ${F_CHAR}_ret_flag = 2 
+                   NEXT OPTION \"Next\"
+                WHEN ${F_CHAR}_ret_flag = 3 
+                   LET ${F_CHAR}_cur_open = FALSE
+                END CASE
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+
+        COMMAND \"Next\" \"Get the next row from the ${TABLE_A} table \"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY  \"Get the next row from the ${TABLE_A} table \" AT 2,1
+                LET ${F_CHAR}_ret_flag = 0
+                IF (${F_CHAR}_cur_open = TRUE ) THEN 
+                   LET ${F_CHAR}_dir_2_go = 1
+                   CALL gn_${TABLE_A}() RETURNING ${F_CHAR}_ret_flag
+                   CASE 
+                   WHEN ${F_CHAR}_ret_flag = 1 
+                      NEXT OPTION \"Query\"
+                   WHEN ${F_CHAR}_ret_flag = 2 
+                      NEXT OPTION \"Next\"
+                   END CASE
+                ELSE
+                    MESSAGE \"Query something first...\" ATTRIBUTE (REVERSE)
+                    SLEEP ${SLEEP_SPEED}
+                    MESSAGE \"\"
+                    NEXT OPTION \"Query\"
+                END IF
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+
+        COMMAND \"Prior\" \"Get prior row from the ${TABLE_A} table\"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY  \"Get prior row from the ${TABLE_A} table\" AT 2,1
+                LET ${F_CHAR}_ret_flag = 0
+                IF (${F_CHAR}_cur_open = TRUE ) THEN 
+                   LET ${F_CHAR}_dir_2_go = -1
+                   CALL gn_${TABLE_A}() RETURNING ${F_CHAR}_ret_flag
+                   CASE 
+                   WHEN ${F_CHAR}_ret_flag = 1 
+                      NEXT OPTION \"Query\"
+                   WHEN ${F_CHAR}_ret_flag = 2 
+                      NEXT OPTION \"Prior\"
+                   END CASE
+                ELSE
+                    MESSAGE \"Query something first...\" ATTRIBUTE (REVERSE)
+                    SLEEP ${SLEEP_SPEED}
+                    MESSAGE \"\"
+                    NEXT OPTION \"Query\"
+                END IF
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+
+        COMMAND \"Add\" \"Add a row of data to the ${TABLE_A} table\"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY  \"Add a row of data to the ${TABLE_A} table\" AT 2,1
+                MESSAGE \"\"
+                DISPLAY \"\" AT 23,65
+                CALL ADD_${FUNCNAME}() 
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+
+        COMMAND \"Browse\" \"Browse items in the scrolling list for the ${TABLE_B} table \"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY \"Browse items in the scrolling list for the ${TABLE_B} table \" AT 2,1
+                DISPLAY \"Press ESC to return to top menu\" AT 23,25 ATTRIBUTE (REVERSE)
+                CALL DISPLAY_${FUNCNAME}()
+                DISPLAY \"                               \" AT 23,25 
+
+        COMMAND \"Manage\" \"Edit or Add items in the list to the ${TABLE_B} table \"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY \"Edit or Add items in the list to the ${TABLE_B} table \" AT 2,1
+                CALL edit_${FUNCNAME}()
+
+        COMMAND \"Update\" \"Update a row in the ${TABLE_A} table \"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY  \"Update a row in the ${TABLE_A} table \" AT 2,1
+                MESSAGE \"\"
+                IF ${F_CHAR}_cur_open = TRUE THEN 
+                   CALL UPDATE_${FUNCNAME}() 
+                    IF ${F_CHAR}_upd_flag = 1 THEN
+                       CASE 
+                       WHEN ${F_CHAR}_ret_flag = 1 
+                          NEXT OPTION \"Next\"
+                       WHEN ${F_CHAR}_ret_flag = 2 
+                          NEXT OPTION \"Prior\"
+                       END CASE
+                    END IF
+                ELSE
+                    MESSAGE \"Query something first...\" ATTRIBUTE (REVERSE)
+                    SLEEP ${SLEEP_SPEED}
+                    MESSAGE \"\"
+                    NEXT OPTION \"Query\"
+                END IF
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+" >> $FGL_FILE
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "        COMMAND \"View\" \"View BLOB (Binary Large Object Data) Fields\"
+                DISPLAY   \"                                                             \" AT 2,1
+                     DISPLAY   \"View BLOB (Binary Large Object Data) Fields\" AT 2,1
+                IF (${F_CHAR}_cur_open = TRUE ) THEN
+                   CALL view_${PREFIX_AA}_blobs()
+                END IF
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+" >> $FGL_FILE
+fi
+echo "        COMMAND \"Delete\" \"Delete a row in the ${TABLE_A} table \"
+                DISPLAY   \"                                                             \" AT 2,1
+                      DISPLAY    \"Delete a row in the ${TABLE_A} table \" AT 2,1
+                MESSAGE \"\"
+                IF ( ${F_CHAR}_cur_open = TRUE ) THEN 
+                    CALL DELETE_${FUNCNAME}() 
+                       CASE 
+                       WHEN ${F_CHAR}_ret_flag = 1 
+                          NEXT OPTION \"Next\"
+                       WHEN ${F_CHAR}_ret_flag = 2 
+                          NEXT OPTION \"Prior\"
+                       END CASE
+                ELSE
+                    MESSAGE \"Query something first...\" ATTRIBUTE (REVERSE)
+                    SLEEP ${SLEEP_SPEED}
+                    MESSAGE \"\"
+                    NEXT OPTION \"Query\"
+                END IF
+                LET tbl_name =  \"${MAIN_MENU}\"
+                LET col_name = \"main_menu\"
+
+        COMMAND \"Reports\"    \"Generate output\"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY     \"Generate output\" AT 2,1
+                IF ( ${F_CHAR}_cur_open = TRUE ) THEN 
+                    CALL rpt_${TABLE_A}() 
+                ELSE
+                    MESSAGE \"Query something first...\" ATTRIBUTE (REVERSE)
+                    SLEEP ${SLEEP_SPEED}
+                    MESSAGE \"\"
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"Exit\"    \"Exit this program\"
+                DISPLAY   \"                                                             \" AT 2,1
+                DISPLAY     \"Exit this program\" AT 2,1
+                EXIT MENU
+
+    END MENU
+
+    CLEAR SCREEN
+    CLOSE FORM ${NEW_SCR}
+
+    MESSAGE \"\"
+END FUNCTION {/* ${FUNCNAME}_main() */} 
+" >> $FGL_FILE
+###########################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-16"
+fi
+###########################################################
+echo "${AQU_FILE}:	Creating add, query, update, & delete 4gl module..."
+echo "
+{------------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $AQU_FILE
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: Add, Query, and Delete Modules.
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+------------------------------------------------------------------------------}
+GLOBALS  \"$GLOB_FILE\"
+
+FUNCTION query_${FUNCNAME}()
+
+     DEFINE ret_code    SMALLINT
+     DEFINE ${F_CHAR}_ret_flag    SMALLINT
+     DEFINE field_num   SMALLINT
+     DEFINE ${PREFIX_B}_cnt_txt     char(750)
+     DEFINE ${PREFIX_B}_rwd_txt     char(750)
+
+     INITIALIZE ${PREFIX_B}_cnt_txt TO NULL
+     INITIALIZE ${PREFIX_B}_rwd_txt TO NULL
+     LET int_flag = 0
+     LET ret_code = 0
+     LET ${F_CHAR}_ret_flag = 0
+     CALL i_${BUFFER}()
+     CALL i_${HLD_BUF}()
+     CLEAR FORM
+
+" > $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ;  then
+for column in `cat ${BLOB_TMP_HDR}`
+do
+    echo "
+    LOCATE ${BUFFER}.${column} IN FILE   
+    LOCATE ${HLD_BUF}.${column} IN FILE   
+" >> $AQU_FILE
+done
+fi
+echo "
+     MESSAGE \"$A_KEY:QUERY CTRL-C/DEL:ABORT ${GEN_HELP_KEY}:Gen Help ${CTX_POP_LIST}:Pop-ups\"
+     ATTRIBUTE (REVERSE)
+
+     CONSTRUCT BY NAME ${CONSTRUCT_A} 
+            ON " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $HTTL ] ; then
+echo "               ${col} " >> $AQU_FILE
+else
+echo "               ${col}, " >> $AQU_FILE
+fi
+done 
+echo "
+             ON KEY (CONTROL-E)
+                CLEAR FORM
+                CALL ${SET_GLOBALS}()
+                MESSAGE \"$A_KEY:QUERY  CTRL-C/DEL:ABORT  ${GEN_HELP_KEY}:Gen Help  ${CTX_POP_LIST}:Pop-ups\"
+                ATTRIBUTE (REVERSE)
+
+             ON KEY ( ${GEN_HELP_KEY} )
+                CALL show_keys()
+
+             # ON KEY (CONTROL-C, DELETE, INTERRUPT )
+             ON KEY (CONTROL-C) 
+                LET int_flag = 1
+                LET ${F_CHAR}_ret_flag = 3
+                CALL i_${BUFFER}()
+                CALL i_${HLD_BUF}()
+                CLEAR FORM
+                EXIT CONSTRUCT 
+
+             ON KEY (CONTROL-P)
+                CALL pop_arr_scr(field_num)
+
+             # ON KEY (${CTX_HELP_KEY})
+             ON KEY ( CONTROL-W )
+                CALL pop_help(tbl_name, col_name)
+" >> $AQU_FILE
+j=0
+for column in `cat ${MASTER_COL_HDR}`
+do
+j=`expr $j + 1`
+echo "		BEFORE FIELD ${column} 
+			DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+			LET field_num = $j
+			LET tbl_name = \"${TABLE_A}\"
+			LET col_name = \"${column}\"
+		 AFTER FIELD ${column} 
+                   LET ${BUFFER}.${column} = get_fldbuf( ${TABLE_A}.${column} )
+			DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (WHITE)
+
+" >> $AQU_FILE
+done 
+echo "     END CONSTRUCT    
+
+
+   IF int_flag != 0 THEN
+      LET int_flag = 0
+      LET quit_flag = 0
+      LET ret_code = 1    
+      RETURN ret_code
+   END IF
+   IF quit_flag != 0 THEN
+      LET int_flag = 0
+      LET quit_flag = 0
+      LET ret_code = 1    
+      RETURN ret_code
+   END IF
+
+   IF (int_flag = 0) THEN
+   MESSAGE \"Searching...\" ATTRIBUTE (REVERSE)
+   LET ${F_CHAR}_q_text = \"SELECT  \", " >>$AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $HTTL ] ; then
+echo "                 \" ${TABLE_A}.${col}\" " >> $AQU_FILE
+else
+echo "                 \" ${TABLE_A}.${col},\", " >> $AQU_FILE
+fi
+done 
+echo "                , \" , ${TABLE_A}.rowid FROM ${TABLE_A} WHERE ROWID = ? \"
+
+" >> $AQU_FILE
+echo "                         
+	PREPARE srch_one FROM ${F_CHAR}_q_text
+	DECLARE ${PREFIX_AA}_cur SCROLL CURSOR WITH HOLD FOR srch_one
+
+	LET ${PREFIX_B}_cnt_txt = 
+	\"SELECT count(*) FROM ${TABLE_A} WHERE \", ${CONSTRUCT_A}  CLIPPED
+
+   # TO ORDER BY THE DATA IN THE SELECTED SET ADD COLUMNS HERE TO THE 
+   # SELECT STATEMENT.  USE THE tmp_rec RECORD FIELDS AS PLACEHOLDERS FOR 
+   # COLUMNS USED IN THE SELECT STATEMENT IN THE FOLLOWING FETCH STATEMENT.
+   # 
+   # Remember, you cannot ORDER BY columns that do not exist in the
+   # SELECT statement.
+
+	LET ${PREFIX_B}_rwd_txt = 
+	\"SELECT \",
+" >> $AQU_FILE
+for col in `cat ${MASTER_COL_HDR} `
+do
+echo "	# \" ${TABLE_A}.${col} , \", " >> $AQU_FILE
+done 
+echo " 
+	\" ${TABLE_A}.ROWID FROM ${TABLE_A} WHERE \", ${CONSTRUCT_A} CLIPPED
+	# , \" ORDER BY \"
+" >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $HTTL ] ; then
+echo "	# , \" ${TABLE_A}.${col} \" CLIPPED " >> $AQU_FILE
+else
+echo "	# , \", ${TABLE_A}.${col}  \" " >> $AQU_FILE
+fi
+done 
+
+echo "
+   PREPARE ${PREFIX_B}_s_2 FROM ${PREFIX_B}_cnt_txt
+   DECLARE ${PREFIX_B}_cnt_cur SCROLL CURSOR FOR ${PREFIX_B}_s_2
+       LET ${F_CHAR}_row_count = 0 
+   FOREACH ${PREFIX_B}_cnt_cur INTO ${F_CHAR}_row_count END FOREACH
+
+      IF ${F_CHAR}_row_count = 0 THEN
+          MESSAGE \"There are no rows satisfying the conditions\" 
+          ATTRIBUTE ( REVERSE )
+          SLEEP ${SLEEP_SPEED}
+          MESSAGE \"\"
+          LET int_flag = 0
+          CALL i_${BUFFER}()
+          CALL i_${HLD_BUF}()
+          CALL dsp_${BUFFER}()
+          LET ret_code = 1    { NEXT OPTION \"Query\" }
+      ELSE 
+          LET ${F_CHAR}_on_row = 1 
+          LET ${F_CHAR}_dir_2_go = 0 
+          LET int_flag = 0
+ MESSAGE \"Row count: \",${F_CHAR}_row_count,\"  Please wait...building selected set...\"
+                  ATTRIBUTE ( REVERSE )
+          CALL i_${BUFFER}()
+          CALL i_${HLD_BUF}()
+          PREPARE ${PREFIX_B}_rwd_p FROM ${PREFIX_B}_rwd_txt
+          DECLARE ${PREFIX_B}_rwd_cur SCROLL CURSOR FOR ${PREFIX_B}_rwd_p
+              LET ${F_CHAR}_cur_open = TRUE
+
+   # TO ORDER BY THE DATA IN THE SELECTED SET ADD COLUMNS HERE TO THE 
+   # FETCH STATEMENT \"INTO\" CLAUSE.  MAKE SURE ${BUF_ROWID} IS LAST
+   # IN THE LIST.  MODIFY THE FETCH IN gn_${TABLE_A} IDENTICAL TO THIS 
+   # FETCH.  
+   #
+   # THIS FETCH IS USED FIRST, ALL OTHERS HAPPEN IN gn_${TABLE_A}.
+   # A 4GL BUG PREVENTS USING gn_${TABLE_A} EXCLUSIVELY INSTEAD OF REPEATING
+   # THE FETCH -- ONCE HERE, THEREAFTER IN gn_${TABLE_A}.
+
+           OPEN ${PREFIX_B}_rwd_cur
+          FETCH ${PREFIX_B}_rwd_cur 
+           INTO " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-17"
+fi
+for col in `cat ${MASTER_COL_HDR} `
+do
+echo "		# , tmp_rec.${col} " >> $AQU_FILE
+done
+echo "          # ,
+		${BUF_ROWID}
+
+          CALL gn_${TABLE_A}() RETURNING ${F_CHAR}_ret_flag
+          LET ret_code = 2    { NEXT OPTION \"Next\"  }
+      END IF
+   ELSE
+      LET int_flag = 0
+      LET quit_flag = 0
+      LET ret_code = 1    { NEXT OPTION "Query" }
+   END IF
+
+   MESSAGE \"\"
+   RETURN ret_code 
+
+END FUNCTION
+
+FUNCTION gn_${TABLE_A}()
+
+DEFINE ret_code SMALLINT
+
+   FETCH RELATIVE ${F_CHAR}_dir_2_go ${PREFIX_B}_rwd_cur 
+    INTO 
+" >> $AQU_FILE
+
+for col in `cat ${MASTER_COL_HDR} `
+do
+echo "		# , tmp_rec.${col}  " >> $AQU_FILE
+done
+echo "		${BUF_ROWID} 
+
+    CASE
+         WHEN SQLCA.SQLCODE = 100 
+          MESSAGE \"There are no more records in the direction you are going\"
+                ATTRIBUTE ( REVERSE )
+                SLEEP ${SLEEP_SPEED}
+                MESSAGE \"\"
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                LET ${F_CHAR}_upd_flag = 2
+                LET ret_code = 1
+         
+         WHEN SQLCA.SQLCODE = 0 
+
+              OPEN ${PREFIX_AA}_cur USING ${BUF_ROWID}
+             FETCH ${PREFIX_AA}_cur INTO " >> ${AQU_FILE}
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $HTTL ] ; then
+echo "                  ${BUFFER}.${col}" >> ${AQU_FILE}
+else
+echo "                  ${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+echo "             CLOSE ${PREFIX_AA}_cur
+                IF ${F_CHAR}_dir_2_go =  1 THEN LET ${F_CHAR}_on_row = ${F_CHAR}_on_row + 1 END IF
+                IF ${F_CHAR}_dir_2_go = -1 THEN LET ${F_CHAR}_on_row = ${F_CHAR}_on_row - 1 END IF
+              CALL ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_count )
+
+             #
+             # ADD FORMONLY AND OTHER SINGLETON SELECT LOOKUPS HERE
+             # BE SURE TO ADD \"DISPLAY BY NAME\" STATEMENTS AFTER EACH SELECT
+             #
+
+              CALL dsp_${BUFFER}()
+              CALL ${BUFFER}_2_${HLD_BUF}()
+
+	      CALL get_${TABLE_B}_lst()    { The many for the one }
+
+               LET ${F_CHAR}_upd_flag = 1
+               LET ret_code = 2
+
+" >> $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                CALL get_${PREFIX_AA}_blobs() " >> $AQU_FILE
+fi
+echo "    END CASE
+
+
+  # MESSAGE \"SQLCA.SQLCODE: \", SQLCA.SQLCODE
+    MESSAGE \"\"
+
+    RETURN ret_code
+
+END FUNCTION
+" >> $AQU_FILE
+###############################################################################
+echo "
+FUNCTION get_${TABLE_B}_lst()
+
+      DEFINE i SMALLINT
+      DEFINE j SMALLINT
+
+      DECLARE ${CURSOR_B} SCROLL CURSOR FOR 
+       SELECT  " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+j=`expr $j + 1`
+if [ $j -eq $DTTL ] ; then
+echo "                 ${TABLE_B}.${col} " >> $AQU_FILE
+else
+echo "                 ${TABLE_B}.${col}," >> $AQU_FILE
+fi
+done 
+echo "           ,rowid FROM ${TABLE_B} 
+                 WHERE ${TABLE_B}.${PRIMARY_KEY} = ${BUFFER}.${PRIMARY_KEY}
+                # , 
+                # ORDER BY " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+j=`expr $j + 1`
+if [ $j -eq $DTTL ] ; then
+echo "                #   ${col} " >> $AQU_FILE
+else
+echo "                # , ${col} " >> $AQU_FILE
+fi
+done 
+echo "                         
+	FOR j = 1 TO 1000
+		INITIALIZE ${ARR_BUF}[j].* TO NULL
+	END FOR
+	FOR j = 1 TO ${SCROLL_NUM}
+		DISPLAY ${ARR_BUF}[j].* TO ${SCR_RECORD}[j].*
+	END FOR
+
+      LET i = 1 
+      FOREACH ${CURSOR_B} INTO ${ARR_BUF}[i].* 
+          LET i = i + 1
+          END FOREACH
+          LET i = i - 1
+
+      IF i <= 0 THEN
+          CALL ini_arr_${ARR_BUF}()
+      ELSE
+          LET glob_set_count = i
+          CALL set_count(i)
+
+         { DISPLAY \"Rows: [\",i USING \"<<<<<\",\"]\" AT 4,50 }
+
+         { DISPLAY ARRAY ${ARR_BUF} TO ${SCR_RECORD}.* }
+
+	  FOR j = 1 TO ${SCROLL_NUM}
+		DISPLAY ${ARR_BUF}[j].* TO ${SCR_RECORD}[j].*
+	  END FOR
+
+          DISPLAY \"[\",i, \"] List Records\" AT 23, 1
+
+      END IF
+
+END FUNCTION
+
+FUNCTION display_${FUNCNAME}()
+
+         CALL set_count(glob_set_count)
+
+         DISPLAY ARRAY ${ARR_BUF} TO ${SCR_RECORD}.* 
+
+END FUNCTION
+" >> $AQU_FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-18"
+fi
+###############################################################################
+echo "
+FUNCTION add_${FUNCNAME}()
+
+    DEFINE ret_code     SMALLINT
+    DEFINE ret_val      SMALLINT
+    DEFINE field_num    SMALLINT
+    DEFINE hold_flag    SMALLINT
+
+    LET int_flag = 0
+    LET hold_flag = 0
+    LET ret_code = 0
+
+    IF (${F_CHAR}_cur_open = TRUE ) THEN 
+       CALL ${BUFFER}_2_${HLD_BUF}() 
+       LET hold_flag = 1
+    ELSE
+       CALL i_${HLD_BUF}()
+       CALL i_${BUFFER}()
+       CLEAR FORM
+    END IF
+    
+" >> $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ;  then
+for column in `cat ${BLOB_TMP_HDR}`
+do
+        echo "
+    LOCATE ${BUFFER}.${column} IN FILE   
+    LOCATE ${HLD_BUF}.${column} IN FILE   
+" >> $AQU_FILE
+done
+fi
+echo "
+    
+    MESSAGE \"$A_KEY:ADD    CTRL-C/DEL:ABORT    ${GEN_HELP_KEY}:General Help    ${CTX_POP_LIST}:Pop-up List\"
+    ATTRIBUTE (REVERSE)
+
+    INPUT BY NAME " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $HTTL ] ; then
+   echo  "		${BUFFER}.${col}" >> ${AQU_FILE}
+else
+   echo  "		${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+
+echo "
+     # You may want to pre-load the screen with values the
+     # user MUST use, so don't uncomment unless you want the
+     # user to be able to wipe out your preset values.
+     # See BEFORE INPUT below if it exists.
+
+             # ON KEY (CONTROL-E)
+             #    CLEAR FORM
+             #    CALL ${SET_GLOBALS}()
+
+             ON KEY ( ${GEN_HELP_KEY} )
+                CALL show_keys()
+                MESSAGE \"$A_KEY:ADD    CTRL-C/DEL:ABORT    ${GEN_HELP_KEY}:General Help    ${CTX_POP_LIST}:Pop-up List\"
+                ATTRIBUTE (REVERSE)
+
+             # ON KEY (CONTROL-C, DELETE, INTERRUPT ) 
+             ON KEY (CONTROL-C) 
+                LET int_flag = 1
+                LET ret_code = 3
+                CLEAR FORM
+                CALL i_${BUFFER}()
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                MESSAGE \"$A_KEY:ADD    CTRL-C/DEL:ABORT    ${GEN_HELP_KEY}:General Help    ${CTX_POP_LIST}:Pop-up List\"
+                ATTRIBUTE (REVERSE)
+                EXIT INPUT
+                         
+             ON KEY (CONTROL-P)
+                CALL pop_arr_scr(field_num)
+
+             # ON KEY (${CTX_HELP_KEY})
+             ON KEY ( CONTROL-W )
+                CALL pop_help(tbl_name, col_name)
+
+         " >> $AQU_FILE
+j=0
+for column in `cat ${MASTER_COL_HDR}`
+do
+j=`expr $j + 1`
+echo "
+             BEFORE FIELD ${column} 
+                    LET field_num = $j
+                    LET tbl_name = \"${TABLE_A}\"
+                    LET col_name = \"${column}\"
+                    DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+              AFTER FIELD ${column} 
+                 # LET ${BUFFER}.${column} = get_fldbuf( ${TABLE_A}.${column} )
+                    DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (WHITE)
+                    LET ret_val = 0
+                  # CALL v_${column}() RETURNING ret_val
+                  # IF ret_val != 0 THEN
+                  #    ERROR \"INVALID DATA - PLEASE RE-ENTER - ${CTX_POP_LIST}: Pop-Up\"
+                  #     LET ${BUFFER}.${column} = ${HLD_BUF}.${column}
+                  # DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+                  #    NEXT FIELD ${column}
+                  # END IF
+" >> $AQU_FILE
+done 
+echo "       
+            AFTER INPUT
+            IF ( int_flag != 0 ) THEN
+                MESSAGE \"\"
+                CALL i_${HLD_BUF}()
+                CALL i_${BUFFER}()
+                CLEAR FORM
+                IF hold_flag = 1 THEN
+                   CALL ${HLD_BUF}_2_${BUFFER}()
+                   CALL dsp_${BUFFER}() " >> $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                   CALL get_${PREFIX_AA}_blobs()
+" >> $AQU_FILE
+fi
+echo "                END IF
+                LET int_flag = 0
+                EXIT INPUT
+            ELSE  " >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+            BEGIN WORK" >> $AQU_FILE
+fi
+echo "
+
+            INSERT INTO ${TABLE_A} ( "  >> $AQU_FILE 
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo "                  ${col} " >> ${AQU_FILE}
+else
+echo "                  ${col}, " >> ${AQU_FILE}
+fi
+done 
+echo "                  ) VALUES (  " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo "                  ${BUFFER}.${col}  " >> $AQU_FILE
+else
+echo "                  ${BUFFER}.${col}, " >> $AQU_FILE
+fi
+done 
+echo "                  )
+                IF SQLCA.SQLCODE != 0 THEN
+                       ERROR  \"ERROR: Row not added:\" ,SQLCA.SQLCODE
+                       CALL i_${BUFFER}()
+                       CALL ${HLD_BUF}_2_${BUFFER}()
+                       CALL dsp_${BUFFER}()
+" >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                       ROLLBACK WORK
+                       # UPDATE STATISTICS
+" >> $AQU_FILE
+fi
+echo "
+                ELSE " >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                       COMMIT WORK" >> $AQU_FILE
+fi
+echo "
+                       LET ${BUF_ROWID}      = SQLCA.SQLERRD[6]
+                       CALL ${BUFFER}_2_${HLD_BUF}()
+                       CALL dsp_${BUFFER}()
+                       LET ${F_CHAR}_upd_flag = 1
+                       MESSAGE \"ooo  Row added  ooo\"  ATTRIBUTE ( REVERSE )
+                       # UPDATE STATISTICS
+                       MESSAGE \"\"
+                       DISPLAY \"\" AT 22,1        
+                END IF
+            END IF
+    END INPUT
+    MESSAGE \"\"
+END FUNCTION 
+" >> $AQU_FILE
+###############################################################################
+# AQU_FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19"
+fi
+echo "
+
+FUNCTION update_${FUNCNAME}()
+
+    DEFINE ret_code              SMALLINT
+    DEFINE ret_val               SMALLINT
+    DEFINE field_num             SMALLINT
+    DEFINE input_flag            SMALLINT
+    DEFINE ${BUFFER}_qry_txt     CHAR(1000)
+
+       LET input_flag = 0
+       LET int_flag   = 0
+
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.1"
+fi
+if [ -s ${BLOB_TMP_HDR} ]; then
+for column in `cat ${BLOB_TMP_HDR}`
+do
+echo "       
+     LOCATE ${BUFFER}.${column} IN FILE   
+     LOCATE ${HLD_BUF}.${column} IN FILE   " >> $AQU_FILE
+done
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.2"
+fi
+echo "
+       CALL ${BUFFER}_2_${HLD_BUF}()
+
+	LET ${BUFFER}_qry_txt =
+
+	\" SELECT \", " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.3"
+fi
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo "		\" ${TABLE_A}.${col}   \", " >> $AQU_FILE
+else
+echo "		\" ${TABLE_A}.${col} , \", " >> $AQU_FILE
+fi
+done 
+echo "		\" FROM ${TABLE_A} \", 
+		\" WHERE ROWID = ? FOR UPDATE OF \",
+" >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo "		\" ${TABLE_A}.${col}   \"  " >> $AQU_FILE
+else
+echo "		\" ${TABLE_A}.${col} , \", " >> $AQU_FILE
+fi
+done 
+echo "
+	PREPARE ${TABLE_A}_u_srch FROM ${BUFFER}_qry_txt 
+	DECLARE ${PREFIX_AA}_upd_curs CURSOR FOR ${TABLE_A}_u_srch  
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.4"
+fi
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+          BEGIN WORK" >> $AQU_FILE
+fi
+echo "
+
+	   OPEN ${PREFIX_AA}_upd_curs USING ${BUF_ROWID} 
+	  FETCH ${PREFIX_AA}_upd_curs 
+	   INTO " >> $AQU_FILE
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.5"
+fi
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo -n "                ${BUFFER}.${col} " >> $AQU_FILE
+else
+echo "                ${BUFFER}.${col}, " >> $AQU_FILE
+fi
+done 
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.6"
+fi
+echo "
+         CASE
+           
+		WHEN SQLCA.SQLCODE <> 0 
+			ERROR \"NO UPDATE:\",SQLCA.SQLCODE,\" \", ${BUF_ROWID} 
+                	ATTRIBUTE ( REVERSE )
+                	SLEEP ${SLEEP_SPEED}
+                	CALL i_${BUFFER}()
+                	CALL ${HLD_BUF}_2_${BUFFER}()
+                	CALL dsp_${BUFFER}()
+                	LET ${F_CHAR}_upd_flag = 2
+			CLOSE ${PREFIX_AA}_upd_curs 
+			RETURN
+         
+		WHEN SQLCA.SQLCODE == 0 
+			LET input_flag = 1
+
+		OTHERWISE
+			CLOSE ${PREFIX_AA}_upd_curs 
+			RETURN
+
+	END CASE
+
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.7"
+fi
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                CALL get_${PREFIX_AA}_blobs() " >> $AQU_FILE
+fi
+echo "                CALL ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_count )
+                LET ${F_CHAR}_upd_flag = 1 
+        MESSAGE \"$A_KEY:UPDATE  CTRL-C/DEL:ABORT  ${GEN_HELP_KEY}:Gen Help  ${CTX_HELP_KEY}:Pop-ups\"
+        ATTRIBUTE (REVERSE)
+               CALL ${BUFFER}_2_${HLD_BUF}()
+
+		INPUT BY NAME " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $HTTL ] ; then
+   echo  "			${BUFFER}.${col}" >> ${AQU_FILE}
+else
+   echo  "			${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+echo "			WITHOUT DEFAULTS
+
+             ON KEY ( ${GEN_HELP_KEY} )
+                CALL show_keys()
+        MESSAGE \"$A_KEY:UPDATE  CTRL-C/DEL:ABORT  ${GEN_HELP_KEY}:Gen Help  ${CTX_HELP_KEY}:Pop-ups\"
+                ATTRIBUTE (REVERSE)
+
+             # ON KEY (CONTROL-C,  DELETE, INTERRUPT ) 
+             ON KEY (CONTROL-C) 
+                LET int_flag = 1
+                LET ret_code = 3
+                CLEAR FORM
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}() " >> $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                CALL get_${PREFIX_AA}_blobs()
+" >> $AQU_FILE
+fi
+echo "
+                LET int_flag = 0
+                MESSAGE \"$A_KEY:UPDATE  CTRL-C/DEL:ABORT   ${GEN_HELP_KEY}:General Help   ${CTX_POP_LIST}:Pop-up List\"
+                ATTRIBUTE (REVERSE)
+                EXIT INPUT
+
+             ON KEY (CONTROL-P)
+                CALL pop_arr_scr(field_num)
+
+             # ON KEY (${CTX_HELP_KEY})
+             ON KEY ( CONTROL-W )
+                CALL pop_help(tbl_name, col_name)
+
+           " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.8"
+fi
+j=0
+for column in `cat ${MASTER_COL_HDR}`
+do
+j=`expr $j + 1`
+# LET ${HLD_BUF}.${column} = ${BUFFER}.${column}
+echo "
+             BEFORE FIELD ${column} 
+                    LET field_num = $j
+                    LET tbl_name = \"${TABLE_A}\"
+                    LET col_name = \"${column}\"
+                    DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+              AFTER FIELD ${column}
+                 # LET ${BUFFER}.${column} = get_fldbuf( ${TABLE_A}.${column} )
+                    DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (WHITE)
+                    LET ret_val = 0
+                  # CALL v_${column}() RETURNING ret_val
+                  # IF ret_val != 0 THEN
+                  #    ERROR \"INVALID DATA - RE-ENTER - ${CTX_POP_LIST}:Pop-Ups\"
+                  #     LET ${BUFFER}.${column} = ${HLD_BUF}.${column}
+                  # DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+                  #    NEXT FIELD ${column}
+                  # END IF
+" >> $AQU_FILE
+done 
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.9"
+fi
+echo "         
+            AFTER INPUT
+            IF (int_flag != 0) THEN
+                MESSAGE \"\"
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}() " >> $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                CALL get_${PREFIX_AA}_blobs()
+" >> $AQU_FILE
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.10"
+fi
+echo "
+                LET int_flag = 0
+                EXIT INPUT
+            ELSE
+                UPDATE ${TABLE_A}
+                   SET ( 
+" >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo "                    ${col}  " >> $AQU_FILE
+else
+echo "                    ${col}, " >> $AQU_FILE
+fi
+done 
+echo "
+                     ) = (
+" >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_ORI_HDR} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL_HDR ] ; then
+echo -n "                    ${BUFFER}.${col} " >> $AQU_FILE
+else
+echo "                    ${BUFFER}.${col}, " >> $AQU_FILE
+fi
+done 
+echo "                          
+                        ) WHERE ROWID = ${BUF_ROWID}
+
+                IF SQLCA.SQLCODE = 0 THEN 
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.11"
+fi
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    COMMIT WORK" >> $AQU_FILE
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.12"
+fi
+echo "
+                    MESSAGE \"Row update successful...\" ATTRIBUTE ( REVERSE )
+                    LET ${F_CHAR}_upd_flag = 1
+                    CALL ${BUFFER}_2_${HLD_BUF}()
+                    CALL dsp_${BUFFER}() 
+
+" >> $AQU_FILE
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.13"
+fi
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                    CALL get_${PREFIX_AA}_blobs()
+" >> $AQU_FILE
+fi
+echo "
+                ELSE  " >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    ROLLBACK WORK
+		    # UPDATE STATISTICS
+" >> $AQU_FILE
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19.14"
+fi
+echo "
+                    ERROR  \"Could not update this row :\" , SQLCA.SQLCODE
+                    CALL ${HLD_BUF}_2_${BUFFER}()
+                    CALL dsp_${BUFFER}() 
+                    LET ${F_CHAR}_upd_flag = 2
+" >> $AQU_FILE
+if [ -s ${BLOB_TMP_HDR} ] ; then
+echo "                    CALL get_${PREFIX_AA}_blobs()
+" >> $AQU_FILE
+fi
+echo "
+                END IF
+            END IF
+        END INPUT
+END FUNCTION      {/* UPDATE_${FUNCNAME}() */}
+" >> $AQU_FILE
+echo "
+FUNCTION ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_cnt )
+ DEFINE ${F_CHAR}_on_row  INTEGER
+ DEFINE ${F_CHAR}_row_cnt INTEGER
+DISPLAY \"                          \" AT 23,60
+DISPLAY \"ROW:\",${F_CHAR}_on_row USING \"<<<<<<\",\" OF \",${F_CHAR}_row_cnt USING \"<<<<<<\" AT 23,60 ATTRIBUTE (REVERSE)
+END FUNCTION
+" >> $AQU_FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-20"
+fi
+echo "
+FUNCTION delete_${FUNCNAME}()
+
+        DEFINE ans_yn            CHAR(1)
+        DEFINE ret_code          SMALLINT
+
+    IF ( ${F_CHAR}_cur_open = TRUE  ) THEN
+
+        CALL ${BUFFER}_2_${HLD_BUF}()
+        INITIALIZE ans_yn TO NULL
+        WHILE ans_yn IS NULL
+            PROMPT \"Are you sure (Y/N) ? \" FOR ans_yn
+            LET ans_yn = UPSHIFT(ans_yn)
+            CASE ans_yn
+                WHEN 'Y'
+                    MESSAGE \"Deleting this row\"
+                    DELETE FROM ${TABLE_A} WHERE rowid = ${BUF_ROWID}
+                    IF (SQLCA.SQLCODE = 0) THEN
+                        CALL i_${BUFFER}()
+                        CALL i_${HLD_BUF}()
+                        CALL dsp_${BUFFER}()
+                        MESSAGE \"This Row has been DELETED...\" 
+                        ATTRIBUTE (REVERSE)
+                        SLEEP $SLEEP_SPEED
+                        MESSAGE \"\"
+                        LET ${F_CHAR}_upd_flag = 1
+                        SLEEP $SLEEP_SPEED
+                        MESSAGE \"\"
+                    ELSE
+                        ERROR \"Couldn\'t DELETE this row: \", SQLCA.SQLCODE
+                        LET ${F_CHAR}_ret_flag = FAILURE
+                        CALL ${HLD_BUF}_2_${BUFFER}()
+                        CALL dsp_${BUFFER}()
+                    END IF
+                    EXIT CASE
+                WHEN 'N'
+                    LET ${F_CHAR}_ret_flag = SUCCESS
+                    EXIT CASE
+                OTHERWISE
+                    MESSAGE \"Please answer with Y/N \"
+                    SLEEP $SLEEP_SPEED
+                    MESSAGE \"\"
+                    INITIALIZE ans_yn TO NULL
+                    EXIT CASE
+            END CASE
+        END WHILE
+    END IF
+    MESSAGE \"\"
+END FUNCTION                             
+" >> $AQU_FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-21"
+fi
+if [ -s ${BLOB_TMP_HDR} ] ; then
+   echo "
+FUNCTION view_${PREFIX_AA}_blobs()
+
+ MESSAGE \"VIEW ONLY -- NO UPDATE -- [!] KEY TO VIEW -- ESC|DEL|CTRL-C TO END\"
+           ATTRIBUTE ( REVERSE )
+
+   INPUT BY NAME " >> $AQU_FILE
+
+j=0
+BLOB_TTL=`wc -l ${BLOB_TMP_HDR} | awk ' { print $1 } ' `
+for blob in `cat ${BLOB_TMP_HDR}`
+do
+j=`expr $j + 1`
+if [ $j -eq $BLOB_TTL ] ; then
+echo "               ${BUFFER}.${blob} " >> $AQU_FILE
+else
+echo "               ${BUFFER}.${blob}, " >> $AQU_FILE
+fi
+done 
+#do-me
+echo " WITHOUT DEFAULTS "  >> $AQU_FILE
+echo "
+             # ON KEY (CONTROL-C, DELETE, INTERRUPT )
+             ON KEY (CONTROL-C) 
+                EXIT INPUT
+   END INPUT
+
+   MESSAGE \"\"
+
+END FUNCTION 
+   " >> $AQU_FILE
+echo "
+FUNCTION get_${PREFIX_AA}_blobs()    
+   " >> $AQU_FILE
+   for column in `cat ${BLOB_TMP_HDR}`
+   do
+       echo "
+
+       SELECT ${column}   
+         INTO ${BUFFER}.${column}   
+         FROM ${TABLE_A}
+        WHERE ROWID = ${BUF_ROWID}
+      DISPLAY BY NAME ${BUFFER}.${column} 
+   " >> $AQU_FILE
+
+   done
+   echo "
+END FUNCTION 
+" >> $AQU_FILE
+   fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-22"
+fi
+echo "${POP_SCRS}:	Creating pop-up screen manager..."
+echo "
+{---------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $POP_SCRS
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: Pop-up routine manager.
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+        NOTES: 
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+---------------------------------------------------------------------------}
+
+GLOBALS \"${GLOB_FILE}\"
+
+FUNCTION pop_arr_scr(arr_fld_num)
+
+DEFINE arr_fld_num SMALLINT
+DEFINE answer  CHAR(1)
+
+      CASE
+"  > $POP_SCRS
+j=0
+for column in `cat ${MASTER_COL_HDR}`
+do
+j=`expr $j + 1`
+echo " 
+      WHEN arr_fld_num = $j
+          CALL pop_${column}()
+          MESSAGE \"\" 
+" >> $POP_SCRS
+done
+echo "
+      OTHERWISE
+          MESSAGE \"\" 
+          RETURN
+      END CASE
+
+END FUNCTION
+"  >> $POP_SCRS
+############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-23"
+fi
+echo "${VAL_FILE}:	Creating validate field routines..."
+echo "
+{---------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $VAL_FILE
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: Validate Fields routines.
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+        NOTES: 
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+---------------------------------------------------------------------------}
+GLOBALS \"$GLOB_FILE\"
+
+" > ${VAL_FILE}
+j=0
+for column in `cat ${MASTER_COL_HDR}`
+do
+  j=`expr $j + 1`
+  echo "
+FUNCTION v_${column}()
+
+ # UNCOMMENT THIS ONLY IF YOU CALL IT FROM INPUT BLOCKS IN ${AQU_FILE}
+ 
+ # DEFINE val_${column} LIKE ${TABLE_A}.${column} 
+ #
+ # LET val_${column} = 0      # Use only one of the three!
+ # LET val_${column} = \"\"
+ # INITIALIZE val_${column} TO NULL
+
+ # SELECT UNIQUE ${column}
+ #   INTO val_${column}
+ #   FROM ${TABLE_A}   # <--- This actually should be the look-up table!
+ #  WHERE ${column} = ${BUFFER}.${column}  
+
+ # RETURN SQLCA.SQLCODE
+ 
+END FUNCTION
+" >> ${VAL_FILE}
+done
+############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-24"
+fi
+echo "${POP_MODS}:	Creating pop-up modules..."
+echo "
+{---------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $POP_MODS
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: Pop-up routines.
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+        NOTES: 
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+---------------------------------------------------------------------------}
+GLOBALS \"$GLOB_FILE\"
+
+" > ${POP_MODS}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-25.1"
+fi
+j=0
+for column in `cat ${MASTER_COL_HDR}`
+do
+  j=`expr $j + 1`
+  ARRAY_NAME=arr_${column}
+  ARRAY_CURSOR=pop_${j}_cur
+  POPUP_TBL=${column}
+  POPUP_WIN=pop_${column}
+  SCR_ARRAY=${column}_scr_arr
+  echo "
+FUNCTION pop_${column}()
+
+      # SCR ARR: ${SCR_ARRAY} POPUP TABLE: ${POPUP_TBL}  POPUP: ${POPUP_WIN}
+   {
+      DEFINE answer  CHAR(1)
+
+      DEFINE ${ARRAY_NAME} ARRAY[50] OF RECORD
+" >> ${POP_MODS}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-25.2.$j"
+fi
+awk ' 
+    { gsub( ",", " ", $0 ) }
+    { if ( NR == '$j' ) { printf("          %s\n", $0 ) } } 
+' ${MASTER_REC_HDR} >> ${POP_MODS}
+echo "
+      END RECORD
+
+      DEFINE i smallint
+      DEFINE j smallint
+
+         FOR i = 1 to 100 INITIALIZE ${ARRAY_NAME}[i].* TO NULL END FOR
+
+     DECLARE ${ARRAY_CURSOR} SCROLL CURSOR FOR
+      SELECT ${column} FROM ${POPUP_TBL}
+       ORDER BY ${column}
+
+         LET int_flag = 0
+         LET i = 1
+     FOREACH ${ARRAY_CURSOR} INTO ${ARRAY_NAME}[i].*
+             LET i = i + 1
+             IF STATUS != 0 THEN EXIT FOREACH END IF
+         END FOREACH
+         LET i = i - 1
+
+     MESSAGE \"$A_KEY:Choose  DEL/CTRL-C:Abort  CTRL-F:PG FWD   CTRL-B:PG BKWD\"
+             ATTRIBUTE (REVERSE)
+
+        OPEN WINDOW ${POPUP_WIN} AT 1,1 WITH FORM \"${POPUP_WIN}\"
+             ATTRIBUTE (BORDER)
+
+        CALL set_count(i)
+     DISPLAY ARRAY ${ARRAY_NAME} TO ${SCR_ARRAY}.*
+         LET j = arr_curr()
+
+         IF ( int_flag = 0 ) THEN
+                 LET ${BUFFER}.${column} = ${ARRAY_NAME}[j].${column}
+               # LET ${HLD_BUF}.${column} = ${BUFFER}.${column}
+               CLOSE WINDOW ${POPUP_WIN}
+             DISPLAY BY NAME ${BUFFER}.${column}
+         ELSE
+                 LET int_flag = 0
+               CLOSE WINDOW ${POPUP_WIN}
+         END IF
+
+     MESSAGE \"\"
+   }
+END FUNCTION
+" >> ${POP_MODS}
+done
+################################################################################
+# REPORT MENU MODULE 
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-26"
+fi
+echo " 
+{---------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $RPT_MENU_FILE
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: $DESCRIPTION
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+----------------------------------------------------------------------------}
+GLOBALS \"$GLOB_FILE\"
+
+FUNCTION rpt_${TABLE_A}()
+
+    MENU \"Reports\"
+
+        COMMAND \"1\" \"Screen Dump\"
+                DISPLAY \"                                           \" AT 2,1
+                DISPLAY \"Screen Dump\" AT 2,1
+                CALL rpt_1_${TABLE_A}()
+                CALL mail_rpt()
+
+        COMMAND \"Exit\" \"Return to previous menu\"
+                DISPLAY \"                                           \" AT 2,1
+                DISPLAY \"Return to previous menu\"
+                EXIT MENU
+
+    END MENU
+
+
+END FUNCTION 
+
+FUNCTION mail_rpt()
+
+ DEFINE run_str char(200)
+ DEFINE file_name char(50)
+ DEFINE ANS CHAR(1)
+
+ LET file_name = \"/tmp/\", ${F_CHAR}_user_id clipped,\".rpt\"
+ LET run_str   = \"mailx < \",file_name clipped,\" \",${F_CHAR}_user_id 
+
+ RUN run_str
+
+END FUNCTION
+
+" >> ${RPT_MENU_FILE}
+################################ REPORT MODULE ##############################
+#                              db|table|col
+# awk ' { printf("%s|%s|%s|\n", "'$DB'", "'$TABLE'", $1 ) } ' ${COLUMN_FILE_HDR} > ${RECORD_FILE_HDR} 
+# awk -F"|" 'system("1col.4ge "$1" "$2" "$3 ) ' ${RECORD_FILE_HDR} > ${MASTER_REC_HDR} 2>/dev/null
+sed -e 's/SERIAL/INTEGER/g' -e 's/NOT NULL//' -e 's/serial/integer/g' -e 's/not null//'  ${MASTER_REC_HDR} > FUBR.TMP
+mv FUBR.TMP ${MASTER_REC_HDR}
+########################### 
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27"
+fi
+########################### 
+echo "
+{---------------------------------------------------------------------------
+      PROGRAM: $PROGRAM
+       MODULE: $RPT_FILE 
+      GLOBALS: $GLOB_FILE
+       LATEST: $LATEST
+  DESCRIPTION: A basic report module for modification and customization.
+    DATA BASE: $DB
+       TABLES: $TBLS
+      SCREENS: $SCREENS
+         MAKE: $MAKEFILE
+       AUTHOR: $AUTHOR
+      LOGNAME: $LOGNAME
+        NOTES: 
+      MODULES: $FGL_FILE	Main Menu Code.
+               $GLOB_FILE	Globals File.
+               $SET_GLOB	Sets Globals, does initialization routines.
+               $POP_SCRS	Manages the POP-UPs with a case statement.
+               $POP_MODS	Pop-Up modules.
+               $AQU_FILE	Add, Query, Delete modules.
+               $AQU_FILE	Update modules.
+               $VAL_FILE	Validate Fields Routines.
+               $RPT_FILE	Basic Report Module.
+               ${RPT_MENU_FILE}	Report Menu Module.
+---------------------------------------------------------------------------}
+GLOBALS \"$GLOB_FILE\"  
+" > $RPT_FGL_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.1"
+fi
+echo "FUNCTION rpt_1_${TABLE_A}() " >> $RPT_FGL_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.2"
+fi
+echo "       DEFINE ${RPT_RECORD} RECORD  " >> ${RPT_FGL_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.2.2"
+fi
+HTTL=`wc -l ${MASTER_REC_HDR} | awk ' { print $1 } ' `
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.3"
+fi
+j=0
+cat ${MASTER_REC_HDR} >> ${RPT_FGL_FILE}
+echo "              , r_${ROWID}    INTEGER
+          END RECORD 
+
+       DEFINE file_name            char(125)
+
+       DEFINE rpt_qry_text         char(1000)
+
+   INITIALIZE ${RPT_RECORD}.* TO NULL
+   INITIALIZE file_name      TO NULL
+
+
+    LET rpt_qry_text = 
+       \" SELECT \", " >> ${RPT_FGL_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.3.2"
+fi
+# echo ${COLUMN_FILE_HDR}
+j=0
+for col in ` cat ${COLUMN_FILE_HDR} `
+do
+    j=`expr $j + 1`
+    if [ $j -eq $HTTL ]; then
+         echo "            \"  ${col}, rowid  \", " >> ${RPT_FGL_FILE}
+    else
+         echo "            \"  ${col}, \", " >> ${RPT_FGL_FILE}
+    fi
+done
+echo "         \" FROM ${TABLE_A} \",
+               \" WHERE \", $CONSTRUCT_A CLIPPED
+
+	PREPARE rpt_srch FROM rpt_qry_text
+        DECLARE ${RPT_CURSOR} CURSOR FOR rpt_srch
+
+        # LET file_name = \"${RPT_RPT_FILE}\"
+      LET file_name = \"/tmp/\", ${F_CHAR}_user_id clipped,\".rpt\"
+
+        START REPORT ${RPT_NAME} TO file_name
+
+      FOREACH ${RPT_CURSOR} INTO ${RPT_RECORD}.*
+              IF STATUS != 0 THEN EXIT FOREACH END IF
+              OUTPUT TO REPORT ${RPT_NAME}(${RPT_RECORD}.*)
+                  INITIALIZE ${RPT_RECORD}.* TO NULL
+          END FOREACH
+       FINISH REPORT ${RPT_NAME}
+
+END FUNCTION
+
+REPORT ${RPT_NAME}( r )
+
+       DEFINE r RECORD " >> ${RPT_FGL_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.4"
+fi
+j=0
+cat ${MASTER_REC_HDR} >> ${RPT_FGL_FILE}
+    echo "              , r_${ROWID}    INTEGER
+          END RECORD
+
+OUTPUT
+            PAGE LENGTH 66
+            LEFT MARGIN 0
+           RIGHT MARGIN 80
+             TOP MARGIN 0
+          BOTTOM MARGIN 0
+
+FORMAT
+
+	PAGE HEADER
+		PRINT 	ASCII 12  { CTRL-L }
+		PRINT	COLUMN  1,TODAY,
+			COLUMN 12,TIME,
+			COLUMN 40,\"$TABLE_A Query Report\",
+			COLUMN 75,PAGENO USING \"<<<<<\"
+		PRINT	COLUMN 1,\"______________________________________________________________________________\"
+
+	ON EVERY ROW 
+ " >> ${RPT_FGL_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-27.5"
+fi
+j=0
+awk ' { printf("\t\tPRINT\tCOLUMN 1,\"%20s:\",r.%s\n",$1, $1 ) } 
+' ${COLUMN_FILE_HDR} >> ${RPT_FGL_FILE}
+echo "        SKIP 1 LINES
+     {
+	PAGE TRAILER
+
+		PRINT	COLUMN  1,TODAY USING \"mm/dd/yy\",
+			COLUMN 12,TIME,
+			COLUMN 35,\"Report\",
+			COLUMN 75,PAGENO USING \"<<<<<\"
+		PRINT	COLUMN 1,\"______________________________________________________________________________\"
+
+     }
+END REPORT " >> ${RPT_FGL_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-28"
+fi
+################################################################################
+# edit array
+###############################################################################
+# Separate the data types for each data type.                                 #
+###############################################################################
+A_HOLD_REC=a_${ARR_BUF}
+B_HOLD_REC=b_${ARR_BUF}
+awk -F"|" 'system("1col.4ge "$1" "$2" "$3 ) ' ${ATTR_DATA_DTL} > datatype.tmp
+sed -e 's/serial/integer/g' datatype.tmp > FUBR.tmp
+mv FUBR.tmp datatype.tmp 
+egrep "INTEGER|integer|smallint|SMALLINT" datatype.tmp > ints.tmp
+egrep "FLOAT|float|smallfloat|SMALLFLOAT" datatype.tmp > floats.tmp 
+egrep "DECIMAL|decimal|MONEY|money" datatype.tmp > decimals.tmp 
+egrep "CHAR|char" datatype.tmp > chars.tmp
+egrep "DATE|date" datatype.tmp > dates.tmp
+echo "
+
+GLOBALS  \"$GLOB_FILE\"
+
+FUNCTION edit_${FUNCNAME}( )
+
+    DEFINE field_num     INTEGER
+
+    DEFINE ${B_HOLD_REC} RECORD " >> ${EDIT_ARR_MOD}
+    cat ${MASTER_REC_DTL} >> ${EDIT_ARR_MOD}
+echo "          $HLD_ROWID      INTEGER
+    END RECORD
+
+    DEFINE ${A_HOLD_REC} RECORD " >> ${EDIT_ARR_MOD}
+    cat ${MASTER_REC_DTL} >> ${EDIT_ARR_MOD}
+echo "          $HLD_ROWID      INTEGER
+    END RECORD
+
+    DEFINE i INTEGER
+    DEFINE j INTEGER
+    DEFINE a_date char(10)
+    DEFINE b_date char(10)
+    DEFINE b_str_len INTEGER
+    DEFINE a_str_len INTEGER
+
+    INITIALIZE ${A_HOLD_REC} TO NULL
+    INITIALIZE ${B_HOLD_REC} TO NULL
+    INITIALIZE a_date, b_date TO NULL
+    INITIALIZE a_str_len, b_str_len TO NULL
+
+    IF glob_set_count <= 0 THEN
+        LET glob_set_count = 50 
+    END IF
+
+    CALL set_count( glob_set_count )
+
+    INPUT ARRAY ${ARR_BUF} WITHOUT DEFAULTS FROM ${SCR_RECORD}.*
+    
+          AFTER INPUT
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                #CALL renum_items()   # Uncomment for viewing line numbers
+    
+          AFTER INSERT
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                LET ${A_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                #CALL renum_items()
+
+          AFTER DELETE            
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                #CALL renum_items()
+
+          AFTER ROW
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                #CALL renum_items()
+
+             # ON KEY (CONTROL-C, DELETE, INTERRUPT )
+             ON KEY (CONTROL-C)
+                CLEAR FORM
+                LET int_flag = 0
+                EXIT INPUT
+
+             ON KEY (CONTROL-G )
+                CALL show_keys()
+
+             ON KEY (CONTROL-W)
+                CALL pop_help(tbl_name, col_name)
+
+             ON KEY (CONTROL-P)
+                LET  glob_arr_curr = ARR_CURR()
+                LET  glob_scr_line = SCR_LINE()
+                CALL pop_arr_scr(field_num)
+
+         BEFORE DELETE                          
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$BUF_ROWID IS NOT NULL THEN
+                    MESSAGE \"Deleting...\", ${ARR_BUF}[i].$BUF_ROWID
+                    DELETE FROM ${TABLE_B}
+                    WHERE ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                    INITIALIZE ${ARR_BUF}[i].* TO NULL
+                    MESSAGE \"\"
+                END IF
+
+         BEFORE ROW
+                LET  glob_arr_curr = ARR_CURR()
+                LET  glob_scr_line = SCR_LINE()
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                INITIALIZE ${B_HOLD_REC}.* TO NULL
+                INITIALIZE ${A_HOLD_REC}.* TO NULL
+                INITIALIZE a_date TO NULL
+                INITIALIZE b_date TO NULL 
+
+" >> $EDIT_ARR_MOD
+
+####################################### MONEY AND DECIMAL ##################
+for FIELD in  `awk ' { print $1 } ' decimals.tmp`
+do
+echo "
+         BEFORE FIELD $FIELD
+                LET tbl_name = \"${TABLE_B}\"
+                LET col_name = \"${FIELD}\"
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD IS NULL THEN
+                    LET ${B_HOLD_REC}.$FIELD = 0.00
+                    LET ${ARR_BUF}[i].$FIELD = 0.00
+                ELSE 
+                    LET ${B_HOLD_REC}.$FIELD = ${ARR_BUF}[i].$FIELD
+                END IF
+                LET ${B_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                
+          AFTER FIELD $FIELD
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD != ${B_HOLD_REC}.$FIELD THEN
+                    CASE
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NOT NULL
+                            CALL update_row(i)
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NULL
+                            CALL insert_new_row(i)
+                    END CASE
+                END IF
+"
+done >> $EDIT_ARR_MOD
+####################################### END MONEY AND DECIMAL ##################
+
+####################################### FLOATS   ##################
+for FIELD in  `awk ' { print $1 } ' floats.tmp`
+do
+echo "
+         BEFORE FIELD $FIELD
+                LET tbl_name = \"${TABLE_B}\"
+                LET col_name = \"${FIELD}\"
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD IS NULL THEN
+                    LET ${B_HOLD_REC}.$FIELD = 0.00
+                    LET ${ARR_BUF}[i].$FIELD = 0.00
+                ELSE 
+                    LET ${B_HOLD_REC}.$FIELD = ${ARR_BUF}[i].$FIELD
+                END IF
+                LET ${B_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                
+          AFTER FIELD $FIELD
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD != ${B_HOLD_REC}.$FIELD THEN
+                    CASE
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NOT NULL
+                            CALL update_row(i)
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NULL
+                            CALL insert_new_row(i)
+                    END CASE
+                END IF
+"
+done >> $EDIT_ARR_MOD
+####################################### INTEGERS   ##################
+for FIELD in  `awk ' { print $1 } ' ints.tmp`
+do
+echo "
+         BEFORE FIELD $FIELD
+                LET tbl_name = \"${TABLE_B}\"
+                LET col_name = \"${FIELD}\"
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD IS NULL THEN
+                    LET ${B_HOLD_REC}.$FIELD = 0
+                    LET ${ARR_BUF}[i].$FIELD = 0
+                ELSE 
+                    LET ${B_HOLD_REC}.$FIELD = ${ARR_BUF}[i].$FIELD
+                END IF
+                LET ${B_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                
+          AFTER FIELD $FIELD
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD != ${B_HOLD_REC}.$FIELD THEN
+                    CASE
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NOT NULL
+                            CALL update_row(i)
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NULL
+                            CALL insert_new_row(i)
+                    END CASE
+                END IF
+"
+done >> $EDIT_ARR_MOD
+########################################### CHARS ###########################
+j=0
+for FIELD in  `awk ' { print $1 } ' chars.tmp`
+do
+j=`expr $j + 1`
+echo "
+         BEFORE FIELD ${FIELD} 
+                LET field_num = $j
+                LET tbl_name = \"${TABLE_B}\"
+                LET col_name = \"${FIELD}\"
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                LET b_str_len = LENGTH( ${ARR_BUF}[i].${FIELD} )
+                LET ${B_HOLD_REC}.$FIELD = ${ARR_BUF}[i].$FIELD
+                LET ${B_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                
+          AFTER FIELD $FIELD
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                LET a_str_len = LENGTH( ${ARR_BUF}[i].${FIELD} )
+                LET ${A_HOLD_REC}.$FIELD = ${ARR_BUF}[i].$FIELD
+                LET ${A_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+                IF ${B_HOLD_REC}.$FIELD != ${A_HOLD_REC}.$FIELD 
+                  OR a_str_len != b_str_len
+                  OR a_str_len < b_str_len
+                  OR a_str_len > b_str_len
+                THEN
+                    CASE
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NOT NULL
+                            CALL update_row(i)
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NULL
+                            CALL insert_new_row(i)
+                    END CASE
+                END IF
+"
+done >> $EDIT_ARR_MOD
+########################################### DATES ###########################
+for FIELD in  `awk ' { print $1 } ' dates.tmp`
+do
+echo "
+            BEFORE FIELD $FIELD
+                LET tbl_name = \"${TABLE_B}\"
+                LET col_name = \"${FIELD}\"
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                IF ${ARR_BUF}[i].$FIELD IS NULL THEN
+                    LET ${B_HOLD_REC}.$FIELD = \"\" 
+                    LET ${ARR_BUF}[i].$FIELD = \"\" 
+                    LET b_date = \" \" 
+                ELSE 
+                    LET ${B_HOLD_REC}.$FIELD = ${ARR_BUF}[i].$FIELD
+                    LET b_date = ${ARR_BUF}[i].$FIELD using \"mm/dd/yy\" 
+                END IF
+                LET ${B_HOLD_REC}.$HLD_ROWID = ${ARR_BUF}[i].$BUF_ROWID
+
+            AFTER FIELD $FIELD
+                LET i = ARR_CURR()
+                LET j = SCR_LINE()
+                LET a_date = ${ARR_BUF}[i].$FIELD using \"mm/dd/yy\" 
+                IF a_date != b_date THEN 
+                    CASE
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NOT NULL
+                            CALL update_row(i)
+                        WHEN ${ARR_BUF}[i].$BUF_ROWID IS NULL
+                            CALL insert_new_row(i)
+                    END CASE
+                END IF
+"
+done >> $EDIT_ARR_MOD
+########################################### END B/A  ###########################
+echo "
+    END INPUT
+END FUNCTION  
+
+FUNCTION update_row(i)      { UPDATE ROUTINE }
+
+    DEFINE i INTEGER
+
+            MESSAGE \"Updating ${TABLE_B}...\"
+             UPDATE ${TABLE_B}
+                SET ( " >> $EDIT_ARR_MOD
+
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+        j=`expr $j + 1`
+        if [ $j -eq $DTTL ]; then
+                echo "          ${col} " >> ${EDIT_ARR_MOD}
+        else
+                echo "          ${col}," >> ${EDIT_ARR_MOD}
+        fi
+done 
+echo "                    ) = ( " >> $EDIT_ARR_MOD
+
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+        j=`expr $j + 1`
+        if [ $j -eq $DTTL ]; then
+                echo "          ${ARR_BUF}[i].${col}  " >> ${EDIT_ARR_MOD}
+        else
+                echo "          ${ARR_BUF}[i].${col},  " >> ${EDIT_ARR_MOD}
+        fi
+done 
+echo "                    )
+             WHERE ROWID = ${ARR_BUF}[i].${BUF_ROWID}
+	MESSAGE \"\"
+END FUNCTION
+#######################################################################
+{ INFORMIX SUPPLIED FUNCTION -- see Chapter 13: 13-37 USER GUIDE }
+{ This function is used to renumber an array where the array has
+  numbered items in it.  Un-comment it if you want to renumber the items
+  on your list on screen.  The variable "cntr" is used to number the 
+  array elements.
+
+FUNCTION renum_items()
+
+    DEFINE pa_curr, pa_total, sc_curr, sc_total, k INTEGER
+
+    LET pa_curr = ARR_CURR()
+    LET pa_total = ARR_COUNT()
+    LET sc_curr = SCR_LINE()
+    LET sc_total = 3
+    FOR k = pa_curr TO pa_total
+        LET ${ARR_BUF}[k].cntr = k
+        IF sc_curr <= sc_total THEN
+            DISPLAY k to ${ARR_BUF}[sc_curr].cntr
+            LET sc_curr = sc_curr + 1
+        END IF
+    END FOR
+
+END FUNCTION
+}
+
+FUNCTION insert_new_row(i)
+
+DEFINE i INTEGER
+DEFINE j INTEGER
+
+     MESSAGE \"Inserting new row into ${TABLE_B}...\"
+     SLEEP ${SLEEP_SPEED}
+
+     INSERT INTO ${TABLE_B}( " >> $EDIT_ARR_MOD
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+        j=`expr $j + 1`
+        if [ $j -eq $DTTL ]; then
+                echo "               ${col} " >> ${EDIT_ARR_MOD}
+        else
+                echo "               ${col}," >> ${EDIT_ARR_MOD}
+        fi
+done 
+echo "                        )
+                       VALUES ( " >> $EDIT_ARR_MOD
+j=0
+for col in `cat ${MASTER_COL_DTL} `
+do
+        j=`expr $j + 1`
+        if [ $j -eq $DTTL ]; then
+                echo "               ${ARR_BUF}[i].${col}  " >> ${EDIT_ARR_MOD}
+        else
+                echo "               ${ARR_BUF}[i].${col},  " >> ${EDIT_ARR_MOD}
+        fi
+done 
+echo "                        )
+          message \"\"
+          let j = SCR_LINE()
+          let ${ARR_BUF}[i].$BUF_ROWID = SQLCA.SQLERRD[6]
+
+	MESSAGE \"\"
+END FUNCTION " >> $EDIT_ARR_MOD
+
+# edit array
+if [ $DEBUG -eq  1 ] ; then
+   echo "-29"
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-30"
+fi
+rm *.tmp
+rm *.scr
+rm *.dtl
+rm *.hdr
+rm *.foo
+rm *.dat
+echo "Completed..."
+cp $INX_SRC/showkeys.4gl .
+cp $INX_SRC/pop_help.4gl .
+cp $INX_SRC/pop_help.per .
+
+echo "${MAKEFILE}:		Creating ${MAKEFILE} for ${PROGRAM}..."
+ls *.4gl | grep -v  ${GLOB_FILE} > fl.lst
+ls *.per > pl.lst
+# ls *.c >cl.lst 2>/dev/null 
+echo "$PROGRAM" > ex.lst
+echo "${BASE_GLOB_FILE}.4gl " > gl.lst
+echo "make_mk $MAKEFILE"
+make_mk $MAKEFILE
+rm *.lst
+make -f $MAKEFILE 

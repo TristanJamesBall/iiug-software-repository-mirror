@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+#   remake   Remake files using make
+#
+#
+#   SCCS ID: @(#) remake 1.3 11/13/01 10:51:24
+#            @(#) (c) Copyright 2001.  All rights reserved.
+#
+#
+
+
+#
+#   Check file name(s)
+#
+
+for FILE in $*
+do
+    case $FILE in
+      *.4ge | *.arc | *.frm | *.hx | *.muo | *.mus | *.o | *.x ) ;;
+
+      * )
+        echo "remake: only .4ge, .arc, .frm, .hx and .x files allowed" 1>&2
+        exit 1
+        ;;
+    esac
+done
+
+
+#
+#   Process file argument(s)
+#
+
+for FILE in $*
+do
+
+    #
+    #   Remove file
+    #
+
+    rm $FILE
+
+    STATUS=$?
+
+    if [ $STATUS -ne 0 ]
+    then
+        exit $STATUS
+    fi
+
+
+    #
+    #   Make file
+    #
+
+    make $FILE
+
+done

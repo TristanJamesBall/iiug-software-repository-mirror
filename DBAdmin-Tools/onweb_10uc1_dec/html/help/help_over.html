@@ -1,0 +1,67 @@
+<TABLE BORDER="0" width=100% cellpadding=5>
+</TD>&nbsp;&nbsp;</TR>
+			<TR>
+				<TD ALIGN="LEFT" VALIGN="TOP">
+<h3><font color="0000CC"> Overview of ONWeb</h3></font>
+<p>
+Informix <font color="0000CC">ONWeb</font> lets you
+examine information about the current state of a selected database server and
+perform database server maintenance operations, such as
+changing configuration parameters and database server mode and
+adding chunks to dbspaces.</P>
+<p>Each page in this set of HTML help files describes one of the
+<font color="0000CC"> ONWeb</font> 
+ information and action categories. For the comfort of experienced
+command-line users, the information includes the name of the
+ command-line utilities that
+<font color="0000CC"> ONWeb</font> uses to retrieve the information that appears and to perform actions.
+ </p>
+<p>These documentation pages  provide information
+that <font color="0000CC"> ONWeb</font> users need to understand
+how to use each page. Please let
+us know what else you want to know about <font color="0000CC"> ONWeb</font>
+and its underlying functionality.
+</p>
+<p><b>Supported Informix Database Servers</b>
+<BR>
+You can use <Font color="0000CC"> ONWeb</font> to monitor the following
+Informix database servers:
+</p>
+<ul>
+<li style="margin-bottom:4"> Informix Dynamic Server, version 7.2 and later
+</li>
+<li style="margin-bottom:4"> IDS with the UD Option  and IDS 2000. </li>
+<li style="margin-bottom:4"> IDS with AD and XP Options and Informix Enterprise
+Database Server.
+</li>
+</UL>
+<p> <b>When You First Start ONWeb</b>
+<BR>
+
+When you start <font color="0000CC">ONWeb</font> for the first time, you 
+edit the
+file that <font color="0000CC"> ONWeb</font>  uses to discover  
+database servers and replace
+the dummy template information with your own database server
+information.</p>
+<p> Each database server is identified by a discovery-file
+section that contains the database server
+ environment variables in the following form:</P>
+<PRE>
+        INFORMIXSERVER      my_server
+             INFORMIXDIR         /work2/xps/my_server
+             ONCONFIG            onconfig.$INFORMIXSERVER
+        END
+</PRE>  
+<p>To change the template file, click <font color="0000CC">Configure</font>
+in the page where you select a database server to monitor. You
+can add or remove database servers from the 
+discovery file at any time.</p>
+After you edit and save the list,  <font color="0000CC"> ONWeb</font>
+discovers the database servers that you specify
+and lists them in a grid.
+<ul>
+<li>To open the information and action category list for a database server, 
+click its name in the grid.</li>
+</ul>
+</TD</TR></TABLE>

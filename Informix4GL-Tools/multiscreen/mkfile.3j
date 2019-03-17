@@ -1,0 +1,35 @@
+'\" @(#)$Id: mkfile.3j,v 1.4 1989/08/02 17:04:10 john Exp $
+'\" @(#)Manual page: General Library -- Create temporary file name
+.ds fC "Version: $Revision: 1.4 $ ($Date: 1989/08/02 17:04:10 $)
+.TH MKFILENAME 3S "Sphinx Informix Tools"
+.SH NAME
+mkfilename \(em create unique tempoarary file name
+.SH SYNOPSIS
+\fBfunction mkfilename(template)\fP
+.br
+define
+    template    char(64)
+    return template
+.SH DESCRIPTION
+\fBMkfilename\fP creates a unique file name using the template
+passed as an argument.
+This template must include six `X's in a row, e.g.
+\&``\*c/usr/tmp/trqXXXXXX.tmp\*d'' \(em these will be converted
+into a unique name with the process number and a letter.
+.P
+Beware: if you call this function twice in a row with the same
+template and without creating the file in between, it will
+return the same name twice.
+.P
+This function also checks whether the template
+does contain six `X's and supplies a default name if it does not.
+It also uses the default if it is called with the wrong number of
+arguments.
+.SH "SEE ALSO"
+mktemp(3)
+.SH AUTHOR
+Jonathan Leffler
+.br
+Sphinx Ltd.
+.br
+3rd March 1988

@@ -1,0 +1,89 @@
+#!/bin/sh
+#
+#                          INFORMIX SOFTWARE, INC.
+#
+#                             PROPRIETARY DATA
+#
+#       THIS DOCUMENT CONTAINS TRADE SECRET DATA WHICH IS THE PROPERTY OF
+#       INFORMIX SOFTWARE, INC.  THIS DOCUMENT IS SUBMITTED TO RECIPIENT IN
+#       CONFIDENCE.  INFORMATION CONTAINED HEREIN MAY NOT BE USED, COPIED OR
+#       DISCLOSED IN WHOLE OR IN PART EXCEPT AS PERMITTED BY WRITTEN AGREEMENT
+#       SIGNED BY AN OFFICER OF INFORMIX SOFTWARE, INC.
+#
+#       THIS MATERIAL IS ALSO COPYRIGHTED AS AN UNPUBLISHED WORK UNDER
+#       SECTIONS 104 AND 408 OF TITLE 17 OF THE UNITED STATES CODE.
+#       UNAUTHORIZED USE, COPYING OR OTHER REPRODUCTION IS PROHIBITED BY LAW.
+
+
+# Installation program for onweb on Unix: Phase 1
+#
+# The purpose of Phase 1 is to get Perl configured
+# enough that we can run Phase 2.
+
+# We need to determine what directory onweb is installed
+# into. If the user followed the instructions exactly, pwd
+# will return the right answer, but if they cd'd into sbin
+# or what have you, pwd will return the wrong answer. So
+# we try to determine how we were invoked and go to .. from
+# there; that will be the installation directory.
+
+uid=`id | sed 's/^uid=//; s/(.*$//'`
+
+if test $uid != 0; then
+    echo You must be root to run installonweb
+    exit 2
+fi
+
+src=""
+
+case "$0" in
+    */*) src=`echo $0 | sed -e 's%/[^/][^/]*$%%'`;;
+    *)   src='.';;
+esac
+
+cd $src
+src=`pwd`
+
+# Now we have to find the Config.pm file in the perl
+# distribution and modify it.
+
+config=`find perl -name Config.pm -print`
+
+if test X"$config" = X; then
+    echo
+    echo INSTALLATION CANNOT CONTINUE
+    echo
+    echo Critical files are missing. The install program
+    echo cannot continue. The tar file might be corrupt or
+    echo extracting files from the tar file might have failed.
+    echo 
+    echo Clean up the directory containing the tar file,
+    echo make sure there is enough disk space, and try
+    echo extracting the file again.
+    echo
+    echo If extracting the files again does not work, get 
+    echo a new tarfile. The expected contents of the tar file
+    echo are listed in etc/onwebfiles.
+    exit 2
+fi
+
+# Now replace the old inst* strings in Config.pm with the new:
+cp -f $config $config.orig
+sed s!/vobs/admin_tools/onweb/svr!$src!g < $config.orig > $config
+
+# Build the PERLLIB
+PERLLIB=$src/perl/lib
+export PERLLIB
+
+# Finish installation...
+perl/bin/perl sbin/configure $src
+
+
+
+
+
+
+
+
+
+

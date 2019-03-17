@@ -1,0 +1,22 @@
+#!/bin/bash
+#
+if [ "$1" = ''  ] ; then
+	echo Muestra quienes usan una tabla
+	echo Sintaxis Ejemplo: bloqueos \"turnos\"
+else 
+        . /home/informix/script/ini
+	echo "select lower(hex(partnum)) from systables where tabname=" \"$1\"  > /tmp/1.sql
+        /home/informix/bin/dbaccess db_allende /tmp/1.sql > /tmp/lista.txt 2> /tmp/error.txt
+	cat /tmp/lista.txt | grep 0x > /tmp/lista2.txt	
+	cut -b 5-10 /tmp/lista2.txt > /tmp/lista3.txt
+	onstat -g opn | grep -f /tmp/lista3.txt > /tmp/lista4.txt
+        awk '{print $1}' < /tmp/lista4.txt  > /tmp/lista5.txt
+	sort /tmp/lista5.txt -u > /tmp/lista6.txt
+	onstat -g ath | grep -f /tmp/lista6.txt > /tmp/lista7.txt
+	awk '{print $3}' < /tmp/lista7.txt > /tmp/lista8.txt
+	onstat -u | grep -f /tmp/lista8.txt > /tmp/lista9.txt
+	cat /tmp/lista9.txt
+	onstat -t | grep -f /tmp/lista3.txt | cut -b 26-29
+        cat /tmp/lista9.txt | awk '{print "onmode -z " $3}' > /tmp/lista10.txt
+	. /tmp/lista10.txt
+fi

@@ -1,0 +1,66 @@
+# @(#)$Id: rdslib.ins,v 3.2 1999/08/25 19:24:34 jleffler Exp $
+#
+# Installation configuration file for RDSLIB
+# Used by "jlss" command.
+#
+# @(#)RDSLIB Version 2010.02 (2010-09-04)
+
+################################################################
+# NB: Some variable names in the configuration file are fixed. #
+#     These are: envdir, envusr, envgrp, envtmp, defdir,       #
+#     defusr, defgrp, deftmp, IN_MSG, IN_TRAP, RM_MSG,         #
+#     RM_TRAP, PRODUCT, FILELIST                               #
+# Other variables can be defined to suit the installation.     #
+# eg for FGLGEN, FGLGENBIN can be defined and exported for use #
+# by the customisation script.  The environment variables in   #
+# IN_MSG etc could be spelt out literally (eg SCCSDIR instead  #
+# of $envdir), but envdir etc must be set.                     #
+################################################################
+
+envdir=RDSLIBDIR
+defdir=/usr/local
+envusr=RDSLIBUSR
+defusr=bin
+envgrp=RDSLIBGRP
+defgrp=bin
+envtmp=RDSLIBTMP
+deftmp=${TMPDIR:-/tmp}/jlss
+
+PRODUCT='RDSLIB Version 2010.02 (2010-09-04)'
+
+IN_MSG='
+echo "    Base Directory:  $envdir=$DIR"
+echo "    Owner:           $envusr=$USR"
+echo "    Group:           $envgrp=$GRP"
+echo ""
+echo "The executables   will go in $envdir/bin"
+echo "The documentation will go in $envdir/man/man1"
+echo "The other files   will go in $envdir/etc"
+'
+
+IN_TRAP="
+echo 'Set: $envdir to define the location of the programs'
+echo '     $envusr to define the owner'
+echo '     $envgrp to define the group'
+trap 0
+exit 1"
+
+RM_MSG='
+echo "    Base Directory:  $envdir=$DIR"
+echo "    Owner:           $envusr=$USR"
+echo "    Group:           $envgrp=$GRP"
+echo ""
+echo "The executables   were placed in $envdir/bin"
+echo "The documentation was  placed in $envdir/man/man1"
+echo "The other files   were placed in $envdir/etc"
+'
+
+RM_TRAP="
+echo 'Set: $envdir to define the location of the programs'
+echo '     $envusr to define the owner'
+echo '     $envgrp to define the group'
+echo '     $envtmp to define where the files are to be moved to'
+trap 0
+exit 1"
+
+FILELIST=etc/rdslib.lst
