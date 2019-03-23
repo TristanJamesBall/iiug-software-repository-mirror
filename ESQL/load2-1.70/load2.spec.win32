@@ -1,0 +1,59 @@
+Summary: Informix load/unload utilities.
+Name: load2
+Version: 1.70
+Release: 1
+License: Freeware
+Group: Applications/Databases
+URL: http://www.iiug.org/software/
+Source: %{name}-%{version}.tar.gz
+BuildRoot: %{_tmppath}/%{name}-%{version}-root
+AutoReqProv: no
+
+provides: load.exe unload.exe loadx.exe unloadx.exe loadinc.exe tbcopy.exe dbdiff.exe load2.lib load2.dll
+
+%description
+Library for loading/unloading data within ESQL/C application.
+Collection of utilities to load/unload Informix databases:
+load - for loading, unload - for unloading,
+loadx - loading XML data, unloadx - unloading in XML format,
+loadinc - loading incremental,
+tbcopy - copying data betweentables,
+dbdiff - finding data differences between tables
+
+%prep
+%setup -q
+
+%build
+
+./configure --prefix=/usr/local
+
+export PATH=$PATH:.
+cd src
+make
+cd ..
+
+%install
+rm -rf $RPM_BUILD_ROOT
+
+#makeinstall
+cd src
+make DESTDIR=$RPM_BUILD_ROOT install
+cd ..
+
+%clean
+rm -rf $RPM_BUILD_ROOT
+
+%files
+%defattr(-,informix,informix)
+/usr/local/bin/load.exe
+/usr/local/bin/loadx.exe
+/usr/local/bin/unload.exe
+/usr/local/bin/unloadx.exe
+/usr/local/bin/loadinc.exe
+/usr/local/bin/dbdiff.exe
+/usr/local/bin/tbcopy.exe
+/usr/local/lib/load2.lib
+/usr/local/lib/load2.dll
+
+%doc README.1st dbdiff.txt
+

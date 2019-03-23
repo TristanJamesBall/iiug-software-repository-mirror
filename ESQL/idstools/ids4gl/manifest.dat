@@ -1,0 +1,26 @@
+1col.4gl|Generates a data type if you give it a database, table, and column as args|
+1col.mk|makefile|
+bas_4gl1|4GL Code Generator to generate a 1-table, 1-screen table maintenance screen |
+boxes| Displays termcap characters for boxes|
+boxper|Puts a box around a PERform screen source code file|
+check_strings.4gl| test the fgl_lib.c with this|
+fgl_lib.c| A series of C functions to help your 4GL programming|
+get_uid.c| Grabs the UNIX/Freenix user id out of the operating system|
+get_user.c|Stand-alone version of get_uid.c|
+length.c|Tells you the length of a string - for bourne shell scripts|
+length.mk|makefile|
+make_mk|Generates Makefiles based on little lists|
+mk_isql|Generates shell-script menus to run ISQL screens|
+mk_menus|Generates shell-script menus to run anything|
+mk_scrg|Generates 1-table PERform screens for use with 4GL|
+mkhdrdtl|Generates Header-Detail programs for two tables|
+pop_help.4gl|Pop-up Help 4GL Function|
+pop_help.per|Pop-up Help PER Screen|
+prefix.c|Determines a prefix of a string - for bourne shell scripts|
+prefix.mk|makefile|
+qry_text.4gl|Diagnostic program for SQL Queries|
+qry_text.per|PER screen file for qry_text.4gl |
+rcs_log.txt|RCS Template|
+showkeys.4gl|Pop-up helpful hints|
+suffix.c|Determines the suffix of a string - for bourne shell scripts|
+suffix.mk|makefile|

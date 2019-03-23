@@ -1,0 +1,109 @@
+{psc_cshr1.per FORM Guy St-Amant Aug 1993 }
+database orchestra
+screen
+{
+Patron No. [a4    ]  [f001           ] [mi] [f002            ] Flag [a20]
+------------------------------------------------------------------------------
+ Date Received  [a3        ]
+ How Paid [hp]  Check No. [check         ]
+ CC.#[card             ] Exp [exp ] Trans_type [t] Appv [apvc  ] Seq#[seq_no]
+                                                    Ref_no [ref_no  ]
+ =============================================================================
+ CCode  #Ticks  Stat  Code  Perf Date    Media  Sea   Amt Received
+ -----  ------  ----  ----  ---------    -----  ---   ------------
+ [a5 ]  [a14]   [b]   [aa] [date1     ] [a34  ] [ee] [a6         ]
+ [a7 ]  [a15]   [c]   [bb] [date2     ] [a35  ] [ff] [a8         ]
+ [a9 ]  [a16]   [d]   [cc] [date3     ] [a36  ] [gg] [a10        ]
+ [a11]  [a17]   [e]   [dd] [date4     ] [a37  ] [hh] [a12        ]
+				    	      Total  [a21        ]
+		Is the data Correct? [i]
+ Is this a check refund: "Y" or "N" [f]
+ ty_let [f166 ] Tax-code [f266 ]   User [f167                ]
+ Comments [f067                                              ]
+ IC_MSG [f168                                                              ]
+		Is the data Correct? [g]   Closed [h]
+}
+end
+tables
+receipts
+patron
+attributes
+a4 = *patron.ser_no ;
+     = receipts.patron_id;
+f001 = patron.first_name;
+mi = patron.mi;
+f002 = patron.last_name;
+a20 = patron.p_flag;
+a3 = receipts.daterec;
+hp = receipts.how_pay,
+     DEFAULT="CK",
+     UPSHIFT,
+     COMMENTS="Enter CC = Credit Card, CK = Check, or CA = Cash",
+     INCLUDE=("CC","CK","CA");
+check = receipts.check_no;
+card = receipts.creditcard;
+exp = receipts.exp;
+t = receipts.trans_typ,
+     UPSHIFT,
+     COMMENTS="Enter (S)ales, (V)oid, (R)efund, (F)orce for CC transaction";
+apvc = receipts.apvc;
+seq_no = receipts.seq_no;
+ref_no = receipts.ref_no;
+a5 = receipts.rec_code1, UPSHIFT;
+a14 = receipts.quan1;
+b = receipts.status1, UPSHIFT;
+aa = receipts.p_code1, UPSHIFT;
+date1 = receipts.date1;
+a34 = receipts.r_media1, UPSHIFT;
+ee = receipts.r_season1;
+a6 = receipts.amt1;
+
+a7 = receipts.rec_code2, UPSHIFT;
+a15 = receipts.quan2;
+c = receipts.status2, UPSHIFT;
+bb = receipts.p_code2, UPSHIFT;
+date2 = receipts.date2;
+a35 = receipts.r_media2, UPSHIFT;
+ff = receipts.r_season2;
+a8 = receipts.amt2;
+
+a9 = receipts.rec_code3, UPSHIFT;
+a16 = receipts.quan3;
+d = receipts.status3, UPSHIFT;
+cc = receipts.p_code3, UPSHIFT;
+date3 = receipts.date3;
+a36 = receipts.r_media3, UPSHIFT;
+gg = receipts.r_season3;
+a10 = receipts.amt3;
+
+a11 = receipts.rec_code4, UPSHIFT;
+a17 = receipts.quan4;
+e = receipts.status4, UPSHIFT;
+dd = receipts.p_code4, UPSHIFT;
+date4 = receipts.date4;
+a37 = receipts.r_media4, UPSHIFT;
+hh = receipts.r_season4;
+a12 = receipts.amt4;
+
+a21 = receipts.totalrec;
+i = receipts.fin_close,
+    COMMENTS = "Enter Y or N ",
+    UPSHIFT;
+f = receipts.check_ck,
+    COMMENTS = "Enter Y or N ",
+    DEFAULT = "N",
+    UPSHIFT;
+f166 = receipts.ty_let;
+f266 = receipts.tax_code;
+f067 = receipts.notes;
+f168 = receipts.ic_msg;
+f167 = receipts.c_user;
+h = receipts.clo_se;
+g = receipts.confirm,
+    COMMENTS = "Enter Y or N ",
+    UPSHIFT;
+instructions
+delimiters '[]'
+end
+
+

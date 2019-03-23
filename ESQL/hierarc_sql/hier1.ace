@@ -1,0 +1,125 @@
+-- @(#)hier1.ace	1.1 93/02/27
+-- @(#)Illustrating the Depth-First-Search (DFS) Technique for Hierarchies
+
+-- This illustrates how a Breadth-First-Search (BFS) Technique can be
+-- persuaded to return data so that it can be processed in DFS order.
+-- There is an inductive procedure for generating the Nth temporary
+-- table for N > 1.  The N = 0 table is produced completely differently,
+-- and the N = 1 method is slightly different from the N > 1 method.
+-- Note that an extra column is added to the temporary table every time.
+-- Note the trick of inserting level before b0 in the ORDER BY clause.
+--
+-- More work is needed to investigate whether a surreptitious use of
+-- SERIAL columns will allow the number of extra columns to be limited.
+--
+-- Note that you have to pre-determine how many iterations of SELECTION
+-- are necessary.  At the start of each iteration, you could use the
+-- statement: SELECT COUNT(*) FROM tN, hierarchy h WHERE tN.b0 = h.boss;
+-- If the answer is zero, no more iterations are required.
+
+DATABASE parts END
+
+DEFINE
+    variable n INTEGER
+END
+
+OUTPUT
+    TOP    MARGIN 0
+    BOTTOM MARGIN 0
+    LEFT   MARGIN 0
+END
+
+-- N = 0
+SELECT body b0, 0 level
+    FROM hierarchy
+    WHERE boss = 0				-- Choose your own criteria here!
+    INTO TEMP t0;
+
+--SELECT "T0" tag, t0.*, h.name
+--  FROM t0, hierarchy h
+--  WHERE t0.b0 = h.body
+--  ORDER BY level, b0;
+
+-- N = 1
+SELECT t0.b0 b1, t0.b0 b0, t0.level level
+    FROM t0
+UNION
+SELECT t0.b0, h.body, (t0.level + 1)
+    FROM hierarchy h, t0
+    WHERE t0.b0 = h.boss
+    INTO TEMP t1;
+
+--SELECT "T1" tag, t1.*, h.name
+--  FROM t1, hierarchy h
+--  WHERE t1.b0 = h.body
+--  ORDER BY b1, level, b0;
+
+-- N = 2: Start inductive procedure!
+SELECT t1.b1 b2, t1.b0 b1, t1.b0, t1.level
+    FROM t1
+UNION
+SELECT t1.b1, t1.b0, h.body, (t1.level + 1)
+    FROM hierarchy h, t1
+    WHERE t1.b0 = h.boss
+      AND t1.b1 != t1.b0
+    INTO TEMP t2;
+
+--SELECT "T2" tag, t2.*, h.name
+--  FROM t2, hierarchy h
+--  WHERE t2.b0 = h.body
+--  ORDER BY b2, b1, level, b0;
+
+-- N = 3
+SELECT b2 b3, b1 b2, b0 b1, b0, level
+    FROM t2
+UNION
+SELECT b2, b1, b0, body, (level + 1) level
+    FROM hierarchy h, t2
+    WHERE t2.b0 = h.boss
+      AND t2.b1 != t2.b0
+    INTO TEMP t3;
+
+--SELECT "T3" tag, t3.*, h.name
+--  FROM t3, hierarchy h
+--  WHERE t3.b0 = h.body
+--  ORDER BY b3, b2, b1, level, b0;
+
+-- N = 4
+SELECT b3 b4, b2 b3, b1 b2, b0 b1, b0, level
+    FROM t3
+UNION
+SELECT b3, b2, b1, b0, body, (level + 1) level
+    FROM hierarchy h, t3
+    WHERE t3.b0 = h.boss
+      AND t3.b1 != t3.b0
+    INTO TEMP t4;
+
+--SELECT "T4" tag, t4.*, h.name
+--  FROM t4, hierarchy h
+--  WHERE t4.b0 = h.body
+--  ORDER BY b4, b3, b2, b1, level, b0;
+
+-- N = 5
+SELECT b4 b5, b3 b4, b2 b3, b1 b2, b0 b1, b0, level
+    FROM t4
+UNION
+SELECT b4, b3, b2, b1, b0, body, (level + 1) level
+    FROM hierarchy h, t4
+    WHERE t4.b0 = h.boss
+      AND t4.b1 != t4.b0
+    INTO TEMP t5;
+
+SELECT "T5" tag, t5.*, h.name
+    FROM t5, hierarchy h
+    WHERE t5.b0 = h.body
+    ORDER BY b5, b4, b3, b2, b1, level, b0
+
+END
+
+FORMAT
+
+ON EVERY ROW
+    LET n = 3 * level + 1
+    PRINT COLUMN n, name CLIPPED
+
+END

@@ -1,0 +1,79 @@
+VERS=1.70
+rm -rf load2-${VERS}
+mkdir load2-${VERS}
+mkdir load2-${VERS}/src
+mkdir load2-${VERS}/src/nt
+mkdir load2-${VERS}/src/nt/bcc32
+mkdir load2-${VERS}/src/nt/cygwin
+mkdir load2-${VERS}/src/nt/lcc-win32
+mkdir load2-${VERS}/src/nt/msvc
+
+cp src/nt/bcc32/load2cfg.h load2-${VERS}/src/nt/bcc32/load2cfg.h
+cp src/nt/bcc32/Makefile load2-${VERS}/src/nt/bcc32/Makefile
+cp src/nt/bcc32/Makefile2 load2-${VERS}/src/nt/bcc32/Makefile2
+cp src/nt/bcc32/cc.bat load2-${VERS}/src/nt/bcc32/cc.bat
+cp src/nt/bcc32/bcc32.cfg load2-${VERS}/src/nt/bcc32/bcc32.cfg
+cp src/nt/bcc32/bcc.sh load2-${VERS}/src/nt/bcc32/bcc.sh
+cp src/nt/cygwin/load2cfg.h load2-${VERS}/src/nt/cygwin/load2cfg.h
+cp src/nt/cygwin/Makefile load2-${VERS}/src/nt/cygwin/Makefile
+cp src/nt/lcc-win32/load2cfg.h load2-${VERS}/src/nt/lcc-win32/load2cfg.h
+cp src/nt/lcc-win32/Makefile load2-${VERS}/src/nt/lcc-win32/Makefile
+cp src/nt/lcc-win32/cc.bat load2-${VERS}/src/nt/lcc-win32/cc.bat
+cp src/nt/msvc/load2cfg.h load2-${VERS}/src/nt/msvc/load2cfg.h
+cp src/nt/msvc/load2cfg3.h load2-${VERS}/src/nt/msvc/load2cfg3.h
+cp src/nt/msvc/Makefile load2-${VERS}/src/nt/msvc/Makefile
+cp src/nt/msvc/Makefile2 load2-${VERS}/src/nt/msvc/Makefile2
+cp src/nt/msvc/Makefile3 load2-${VERS}/src/nt/msvc/Makefile3
+cp src/nt/msvc/vc.cmd load2-${VERS}/src/nt/msvc/vc.cmd
+cp src/getopt.c load2-${VERS}/src/getopt.c
+cp src/load2.ec load2-${VERS}/src/load2.ec
+cp src/load2.h load2-${VERS}/src/load2.h
+cp src/load2h.ec load2-${VERS}/src/load2h.ec
+cp src/load.ec load2-${VERS}/src/load.ec
+cp src/loadx.ec load2-${VERS}/src/loadx.ec
+cp src/loadinc.ec load2-${VERS}/src/loadinc.ec
+cp src/unload2.ec load2-${VERS}/src/unload2.ec
+cp src/unload2.h load2-${VERS}/src/unload2.h
+cp src/unload2h.ec load2-${VERS}/src/unload2h.ec
+cp src/unload2x.ec load2-${VERS}/src/unload2x.ec
+cp src/unload.ec load2-${VERS}/src/unload.ec
+cp src/unloadx.ec load2-${VERS}/src/unloadx.ec
+cp src/tempfile.ec load2-${VERS}/src/tempfile.ec
+cp src/tempfile.h load2-${VERS}/src/tempfile.h
+cp src/load2gz.ec load2-${VERS}/src/load2gz.ec
+cp src/unload2gz.ec load2-${VERS}/src/unload2gz.ec
+cp src/unload2gzx.ec load2-${VERS}/src/unload2gzx.ec
+cp src/dbdiff.ec load2-${VERS}/src/dbdiff.ec
+cp src/tbcopy.ec load2-${VERS}/src/tbcopy.ec
+cp src/impgen.c load2-${VERS}/src/impgen.c
+cp src/load2.def load2-${VERS}/src/load2.def
+cp src/load2gz.def load2-${VERS}/src/load2gz.def
+cp ISSUES load2-${VERS}/ISSUES
+cp Makefile.in load2-${VERS}/Makefile.in
+cp Makefile load2-${VERS}/Makefile
+cp README.1st load2-${VERS}/README.1st
+cp dbdiff.txt load2-${VERS}/dbdiff.txt
+cp acixesql.m4 load2-${VERS}/acixesql.m4
+cp iconv.m4 load2-${VERS}/iconv.m4
+cp acsetup.sh load2-${VERS}/acsetup.sh
+cp cc.sh load2-${VERS}/cc.sh
+cp config.guess load2-${VERS}/config.guess
+cp config.sub load2-${VERS}/config.sub
+cp configure load2-${VERS}/configure
+cp configure.ac load2-${VERS}/configure.ac
+cp do_export load2-${VERS}/do_export
+cp install-sh load2-${VERS}/install-sh
+cp inttypes_h.m4 load2-${VERS}/inttypes_h.m4
+cp load2.iss load2-${VERS}/load2.iss
+cp load2.spec load2-${VERS}/load2.spec
+cp load2.spec.win32 load2-${VERS}/load2.spec.win32
+cp load2cfg.h.in load2-${VERS}/load2cfg.h.in
+cp mkinstalldirs load2-${VERS}/mkinstalldirs
+cp stdint_h.m4 load2-${VERS}/stdint_h.m4
+cp top.mk load2-${VERS}/top.mk
+cp uintmax_t.m4 load2-${VERS}/uintmax_t.m4
+cp ulonglong.m4 load2-${VERS}/ulonglong.m4
+rm -f load2-${VERS}.tar load2-${VERS}.tgz
+tar cvf load2-${VERS}.tar load2-${VERS}
+gzip load2-${VERS}.tar
+#mv load2-${VERS}.tar.gz load2-${VERS}.tgz

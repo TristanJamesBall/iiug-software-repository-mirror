@@ -1,0 +1,55 @@
+database db_workar
+screen size 24 by 80
+{
+===============================================================================
+                          M O V E T A B _ S T A T U S
+===============================================================================
+Job_id.........: [f000  ]                Job_created....: [f001               ]
+
+Job_status.....: [a]    Job_comment: [f002                                    ]
+                                     [f003                                    ]
+                                     [g001                                    ]
+-------------------------------------------------------------------------------
+Start_time.....: [f004               ]   Finish_time....: [f005               ]
+Max_commit.....: [f006       ]           Retries........: [f007       ]
+Drop_table.....: [b]   Grant_priv: [c]   Er_flag: [d]  Frag_flag: [e]
+-------------------------------------------------------------------------------
+Dbsrv_source...: [f008              ]    Db_source......: [f009               ]
+Tabn_source....: [f010              ]    Nrows_source...: [f011       ]
+-------------------------------------------------------------------------------
+Dbsrv_target...: [f012              ]    Db_target......: [f013               ]
+Tabn_target....: [f014              ]    Nrows_target...: [f016       ]
+Dbspace_target.: [f015              ]
+-------------------------------------------------------------------------------
+}
+end
+tables
+movetab_status
+attributes
+f000 = movetab_status.job_id, reverse;
+f001 = movetab_status.job_created;
+a = movetab_status.job_status, upshift, reverse;
+f002 = movetab_status.job_comment[1,40];
+f003 = movetab_status.job_comment[41,80];
+g001 = movetab_status.job_comment[81,120];
+f004 = movetab_status.start_time;
+f005 = movetab_status.finish_time, reverse;
+f006 = movetab_status.max_commit;
+b    = movetab_status.drop_table, upshift;
+c    = movetab_status.grant_priv, upshift;
+d    = movetab_status.er_flag, upshift;
+e    = movetab_status.frag_flag, upshift;
+f007 = movetab_status.retries;
+f008 = movetab_status.dbsrv_source;
+f009 = movetab_status.db_source;
+f010 = movetab_status.tabn_source;
+f011 = movetab_status.nrows_source;
+f012 = movetab_status.dbsrv_target;
+f013 = movetab_status.db_target;
+f014 = movetab_status.tabn_target;
+f015 = movetab_status.dbspace_target;
+f016 = movetab_status.nrows_target;
+
+instructions
+delimiters "()"
+end

@@ -1,0 +1,18 @@
+/* **************************************************************************
+ *
+ *  NAME:      config.h.in
+ *             $Id: config.h.in,v 1.1 1999/07/21 21:32:16 hugo Exp $
+ *
+ *  PROJECT:   tbschema
+ *
+ *  TASK:      Defines, changed by configure
+ *
+ *  Copyright: (C) by Martin Garlichs (mg@giant.north.de)
+ *
+ */
+#ifndef CONFIG_HEADER
+#define CONFIG_HEADER
+
+#define HAVE_NCHAR      0       /* GLS sorted chars */
+
+#endif /* CONFIG_HEADER */

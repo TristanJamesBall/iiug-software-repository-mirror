@@ -1,0 +1,88 @@
+#!/bin/sh
+################################################################################
+#     Program: boxper
+#
+#      Module: boxper
+#
+#       Author: Tim Schaefer, Data Design Technologies
+#
+#       Login: informix
+#
+#     Created: 1999-07-23 21:29:43
+#
+# Description: Puts a border on a PER file.
+#
+#       Usage: boxper PER-file
+#
+#-------------------------------------------------------------------------------
+#                              PVCS/RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: informix $
+#      $State: Exp $
+#       $Date: 1999/07/24 01:48:55 $
+#     $Locker:  $
+#        $Log: boxper,v $
+#        Revision 1.1  1999/07/24 01:48:55  informix
+#        Initial revision
+#
+#-------------------------------------------------------------------------------
+#
+################################################################################
+
+awk ' BEGIN { ln_len=0 ; end_pt=0; start_pt=0; cnt=0;
+			   pad_cnt=0; pad_char=" "; trip_wire=0;
+               max_width=76;
+             }
+/^\{/ {  trip_wire=1; cnt=1 }
+/^\}/ {  trip_wire=2; cnt=1 }
+{
+    ++cnt
+	ln_len  = length( $0 )
+    pad_cnt = max_width - ln_len 
+    # { printf("%d : %d \n", NR, ln_len ) }
+ { if ( trip_wire == 2 )
+      {
+      { if ( ln_len == 1 ) 
+           { 
+           # { printf("%s\n",$0 ) }  
+           { printf("\\gb-----------------------------------------------------------------------------d\n" ) }  
+           } 
+      }
+      }
+ }
+      # { print cnt }
+ { if ( trip_wire == 1 )
+      {
+      pad_cnt = max_width - ln_len 
+      { if ( ln_len == 1 ) 
+           { 
+           { printf("%s\n",$0 ) }  
+           { printf("\\gp-----------------------------------------------------------------------------q\n" ) }  
+           } 
+      }
+      { if ( ln_len > 1 )
+         {
+              { printf("\\g\|\\g %s" ,$0 ) }
+		      { if ( ln_len < max_width )
+                   {
+                   pad_cnt = max_width - ln_len 
+                   # { print pad_cnt " " ln_len }
+                   { for ( i=0; i < pad_cnt; i++ )
+				         {
+         			     { printf("%s", pad_char ) }
+				         }
+                   }
+                   }
+              }
+ 		      { printf("\\g\|\\g\n", $0 ) }
+       	  }
+      }
+    # { printf("%d : %d : %s \n", NR, ln_len, $0 ) }
+      }
+	else
+	   {
+       { printf("%s\n", $0 ) }
+	   }
+  }
+} ' $@

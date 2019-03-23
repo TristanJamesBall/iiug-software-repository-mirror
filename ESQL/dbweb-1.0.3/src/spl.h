@@ -1,0 +1,39 @@
+#ifndef SPL_H
+	#define SPL_H
+
+	int	spl_statement_block(void);
+	int	spl_if_stat_list(void);
+	int	spl_return(void);
+	int	spl_continue(void);
+	int	spl_exit(void);
+	int	spl_define(void);
+	int	spl_call(void);
+	int	spl_if(void);
+	int	spl_for_a2z(void);
+	int	spl_for(void);
+	int	spl_let(void);
+	int	spl_foreach(void);
+	int	spl_raise_exception(void);
+	int	spl_system(void);
+	int	spl_trace(void);
+	int	spl_while(void);
+	int	spl_on_exception(void);
+	int	spl_subset(void);
+	int	spl_parameter(void);
+	int	spl_param_list(void);
+	int spl_param_type(void);
+	int	spl_returning(void);
+	int	spl_specific_name(void);
+	int	spl_modifier(void);
+	int spl_modifier_drop(void);
+	int	spl_modifier_list(void);
+	int spl_mod_drop_list(void);
+	int	ext_routine_ref(void);
+	int	so_filename(void);
+	int	c_so_file(void);
+	int	java_so_file(void);
+	int udr_argument(void);
+	int udr_arg_list(void);
+
+	void	spl_document(void);
+#endif

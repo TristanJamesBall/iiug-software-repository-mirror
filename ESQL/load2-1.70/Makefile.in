@@ -1,0 +1,113 @@
+# @configure_input@
+#
+.SUFFIXES: .ec .@OBJEXT@ .c
+
+CFLAGS=@CFLAGS2@
+CC=@CC2@
+ESQL=@ESQLC_COMMAND2@
+ESQL_FLAGS=@ESQL_FLAGS@
+LDFLAGS=@LDFLAGS2@
+LDFLAGSDLL=@LDFLAGSDLL@
+CPPFLAGS=@CPPFLAGS2@
+DESTDIR2=$(DESTDIR)@prefix@
+SHELL=@SHELL@
+@SET_MAKE@
+
+.ec.@OBJEXT@:
+	$(ESQL) $(ESQL_FLAGS) @ONEPASS_SWITCH@ $<
+@ONEPASS_FALSE@	$(CC) $(CPPFLAGS) $(CFLAGS) @ZLIB_INCLUDE@ -I@ESQLC_INCLDIR@ @CC_ONLY@ $*.c @OUT_O@$*.@OBJEXT@
+	@RMC_@
+
+.c.@OBJEXT@:
+	$(CC) $(CPPFLAGS) $(CFLAGS) @ZLIB_INCLUDE@ -I@ESQLC_INCLDIR@ @CC_ONLY@ $*.c @OUT_O@$*.@OBJEXT@
+
+@EXPAT_TRUE@all: load@EXEEXT@ loadx@EXEEXT@ unload@EXEEXT@ unloadx@EXEEXT@ loadinc@EXEEXT@ @LOAD_LIB_DLL@ tbcopy@EXEEXT@ dbdiff@EXEEXT@
+@EXPAT_FALSE@all: load@EXEEXT@ unload@EXEEXT@ unloadx@EXEEXT@ loadinc@EXEEXT@ @LOAD_LIB_DLL@ tbcopy@EXEEXT@ dbdiff@EXEEXT@
+
+clean: 
+	-@rm *.@OBJEXT@ *.lnk *.map load@EXEEXT@ loadx@EXEEXT@ unload@EXEEXT@ unloadx@EXEEXT@ loadinc@EXEEXT@ load2.lib libload2.a @LOAD_LIB_DLL@ load2.exp tbcopy@EXEEXT@ dbdiff@EXEEXT@ *.c_ @PURGE_C_FILES@ @IMPGEN@ *.tds *.pdb unload2gzx.c *.manifest
+
+install: all
+	-@../mkinstalldirs -m 777 $(DESTDIR2)
+	-@../mkinstalldirs -m 777 $(DESTDIR2)/bin
+	-@../mkinstalldirs -m 777 $(DESTDIR2)/lib
+	@INSTALL@ -g informix -o informix -m 755 -s load@EXEEXT@ $(DESTDIR2)/bin
+@EXPAT_TRUE@	@INSTALL@ -g informix -o informix -m 755 -s loadx@EXEEXT@ $(DESTDIR2)/bin
+	@INSTALL@ -g informix -o informix -m 755 -s unload@EXEEXT@ $(DESTDIR2)/bin
+	@INSTALL@ -g informix -o informix -m 755 -s unloadx@EXEEXT@ $(DESTDIR2)/bin
+	@INSTALL@ -g informix -o informix -m 755 -s loadinc@EXEEXT@ $(DESTDIR2)/bin
+	@INSTALL@ -g informix -o informix -m 755 -s tbcopy@EXEEXT@ $(DESTDIR2)/bin
+	@INSTALL@ -g informix -o informix -m 755 -s dbdiff@EXEEXT@ $(DESTDIR2)/bin
+	-@@INSTALL@ -g informix -o informix -m 755 -s @LOAD_LIB_DLL@ $(DESTDIR2)/lib
+	-@@INSTALL@ -g informix -o informix -m 755 -s libload2.a $(DESTDIR2)/lib
+	-@@INSTALL@ -g informix -o informix -m 755 -s load2.lib $(DESTDIR2)/lib
+
+uninstall: all
+	rm -f $(DESTDIR2)/bin/load@EXEEXT@
+@EXPAT_TRUE@	rm -f $(DESTDIR2)/bin/loadx@EXEEXT@
+	rm -f $(DESTDIR2)/bin/unload@EXEEXT@
+	rm -f $(DESTDIR2)/bin/unloadx@EXEEXT@
+	rm -f $(DESTDIR2)/bin/loadinc@EXEEXT@
+	rm -f $(DESTDIR2)/bin/tbcopy@EXEEXT@
+	rm -f $(DESTDIR2)/bin/dbdiff@EXEEXT@
+	-@rm -f $(DESTDIR2)/lib/@LOAD_LIB_DLL@
+	-@rm -f $(DESTDIR2)/lib/libload2.a
+	-@rm -f $(DESTDIR2)/lib/load2.lib
+
+load@EXEEXT@: load2.@OBJEXT@ load2h.@OBJEXT@ tempfile.@OBJEXT@ @LOAD2GZ@ load.@OBJEXT@ @GETOPT_OBJ@
+	$(CC) $(LDFLAGS) load.@OBJEXT@ load2.@OBJEXT@ load2h.@OBJEXT@ tempfile.@OBJEXT@ @LOAD2GZ@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@load@EXEEXT@
+unload@EXEEXT@: unload2.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ unload.@OBJEXT@ @GETOPT_OBJ@
+	$(CC) $(LDFLAGS) unload.@OBJEXT@ unload2.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@unload@EXEEXT@
+dbdiff@EXEEXT@: load2.@OBJEXT@ load2h.@OBJEXT@ @LOAD2GZ@ unload2.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ @GETOPT_OBJ@ dbdiff.@OBJEXT@
+	$(CC) $(LDFLAGS) load2.@OBJEXT@ load2h.@OBJEXT@ @LOAD2GZ@ unload2.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ dbdiff.@OBJEXT@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@dbdiff@EXEEXT@
+tbcopy@EXEEXT@: load2.@OBJEXT@ load2h.@OBJEXT@ @LOAD2GZ@ unload2.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ @GETOPT_OBJ@ tbcopy.@OBJEXT@
+	$(CC) $(LDFLAGS) tbcopy.@OBJEXT@ load2.@OBJEXT@ load2h.@OBJEXT@ @LOAD2GZ@ unload2.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@tbcopy@EXEEXT@
+@ZLIB_FALSE@unloadx@EXEEXT@: unload2.@OBJEXT@ unload2x.@OBJEXT@ unloadx.@OBJEXT@ unload2h.@OBJEXT@ @UNLOAD2GZ@ tempfile.@OBJEXT@ @GETOPT_OBJ@
+@ZLIB_FALSE@	$(CC) $(LDFLAGS) unloadx.@OBJEXT@ unload2.@OBJEXT@ unload2x.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@unloadx@EXEEXT@
+@ZLIB_TRUE@unloadx@EXEEXT@: unload2.@OBJEXT@ unload2gzx.@OBJEXT@ unload2x.@OBJEXT@ unloadx.@OBJEXT@ unload2h.@OBJEXT@ @UNLOAD2GZ@ tempfile.@OBJEXT@ @GETOPT_OBJ@
+@ZLIB_TRUE@	$(CC) $(LDFLAGS) unloadx.@OBJEXT@ unload2.@OBJEXT@ unload2gzx.@OBJEXT@ unload2x.@OBJEXT@ unload2h.@OBJEXT@ tempfile.@OBJEXT@ @UNLOAD2GZ@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@unloadx@EXEEXT@
+loadinc@EXEEXT@: load2.@OBJEXT@ load2h.@OBJEXT@ loadinc.@OBJEXT@ @LOAD2GZ@ tempfile.@OBJEXT@ @GETOPT_OBJ@
+	$(CC) $(LDFLAGS) loadinc.@OBJEXT@ load2.@OBJEXT@ load2h.@OBJEXT@ tempfile.@OBJEXT@ @LOAD2GZ@ @GETOPT_OBJ@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@loadinc@EXEEXT@
+@EXPAT_TRUE@loadx@EXEEXT@: load2.@OBJEXT@ load2h.@OBJEXT@ @LOAD2GZ@ loadx.@OBJEXT@ tempfile.@OBJEXT@ @GETOPT_OBJ@
+@EXPAT_TRUE@@ZLIB_FALSE@	$(CC) $(LDFLAGS) loadx.@OBJEXT@ load2.@OBJEXT@ load2h.@OBJEXT@ tempfile.@OBJEXT@ @GETOPT_OBJ@ @EXPAT_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@loadx@EXEEXT@
+@EXPAT_TRUE@@ZLIB_TRUE@	$(CC) $(LDFLAGS) loadx.@OBJEXT@ load2.@OBJEXT@ load2h.@OBJEXT@ tempfile.@OBJEXT@ @LOAD2GZ@ @GETOPT_OBJ@ @EXPAT_LIB@ @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ @OUT_EXE@loadx@EXEEXT@
+@ZLIB_TRUE@@NT_TRUE@@MSVC_TRUE@@LOAD_LIB_DLL@: load2.obj load2h.obj load2gz.obj tempfile.obj @GETOPT_OBJ@ unload2.obj unload2gzx.obj unload2x.obj unload2h.obj unload2gz.obj
+@ZLIB_TRUE@@NT_TRUE@@MSVC_TRUE@	cl $(LDFLAGSDLL) load2.obj load2h.obj load2gz.obj tempfile.obj @GETOPT_OBJ@ unload2.obj unload2gzx.obj unload2x.obj unload2h.obj unload2gz.obj @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ /Fe@LOAD_LIB_DLL@ /link /def:load2gz.def
+@ZLIB_TRUE@@NT_TRUE@@GCC_TRUE@@LOAD_LIB_DLL@: load2.o load2h.o load2gz.o tempfile.o @GETOPT_OBJ@ unload2.o unload2gzx.o unload2x.o unload2h.o unload2gz.o
+@ZLIB_TRUE@@NT_TRUE@@GCC_TRUE@	gcc $(LDFLAGSDLL) -shared -Wl,--out-implib,libload2.a load2.o load2h.o load2gz.o tempfile.o @GETOPT_OBJ@ unload2.o unload2gzx.o unload2x.o unload2h.o unload2gz.o @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ -o @LOAD_LIB_DLL@
+@ZLIB_TRUE@@NT_FALSE@@STATIC_LIB2_TRUE@@LOAD_LIB_DLL@: load2.o load2h.o load2gz.o tempfile.o @GETOPT_OBJ@ unload2.o unload2gzx.o unload2x.o unload2h.o unload2gz.o
+@ZLIB_TRUE@@NT_FALSE@@STATIC_LIB_TRUE@	@AR_S@ libload2.a load2.o load2h.o load2gz.o tempfile.o @GETOPT_OBJ@ unload2.o unload2gzx.o unload2x.o unload2h.o unload2gz.o
+@ZLIB_TRUE@@NT_FALSE@@SHARED_LIB_TRUE@	$(CC) $(LDFLAGSDLL) load2.o load2h.o load2gz.o tempfile.o @GETOPT_OBJ@ unload2.o unload2gzx.o unload2x.o unload2h.o unload2gz.o @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ -o @LOAD_LIB_DLL@
+@ZLIB_TRUE@@NT_FALSE@@STATIC_LIB_TRUE@	@RANLIB@ libload2.a
+
+@ZLIB_FALSE@@NT_TRUE@@MSVC_TRUE@@LOAD_LIB_DLL@: load2.obj load2h.obj tempfile.obj @GETOPT_OBJ@ unload2.obj unload2x.obj unload2h.obj
+@ZLIB_FALSE@@NT_TRUE@@MSVC_TRUE@	cl $(LDFLAGSDLL) load2.obj load2h.obj tempfile.obj @GETOPT_OBJ@ unload2.obj unload2x.obj unload2h.obj @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ /Fe@LOAD_LIB_DLL@ /link /def:load2.def
+@ZLIB_FALSE@@NT_TRUE@@GCC_TRUE@@LOAD_LIB_DLL@: load2.o load2h.o tempfile.o @GETOPT_OBJ@ unload2.o unload2x.o unload2h.o
+@ZLIB_FALSE@@NT_TRUE@@GCC_TRUE@	gcc $(LDFLAGSDLL) -shared -Wl,--out-implib,libload2.a load2.o load2h.o tempfile.o @GETOPT_OBJ@ unload2.o unload2x.o unload2h.o @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ -o @LOAD_LIB_DLL@
+@ZLIB_FALSE@@NT_FALSE@@STATIC_LIB2_TRUE@@LOAD_LIB_DLL@: load2.o load2h.o tempfile.o @GETOPT_OBJ@ unload2.o unload2x.o unload2h.o
+@ZLIB_FALSE@@NT_FALSE@@STATIC_LIB_TRUE@	@AR_S@ libload2.a load2.o load2h.o tempfile.o @GETOPT_OBJ@ unload2.o unload2x.o unload2h.o
+@ZLIB_FALSE@@NT_FALSE@@SHARED_LIB_TRUE@	$(CC) $(LDFLAGSDLL) load2.o load2h.o tempfile.o @GETOPT_OBJ@ unload2.o unload2x.o unload2h.o @ZLIB_LIB@ @IFX_LIBOBJS@ @IFX_LIBADD@ -o @LOAD_LIB_DLL@
+@ZLIB_FALSE@@NT_FALSE@@STATIC_LIB_TRUE@	@RANLIB@ libload2.a
+
+
+@GETOPT_FALSE@getopt.@OBJEXT@: getopt.c
+
+load2h.@OBJEXT@: load2h.ec load2.h load2cfg.h
+load.@OBJEXT@: load.ec load2.h load2cfg.h
+load2.@OBJEXT@: load2.ec load2.h load2cfg.h tempfile.h
+unload2.@OBJEXT@: unload2.ec unload2.h load2cfg.h tempfile.h
+unload.@OBJEXT@: unload.ec unload2.h load2cfg.h
+unload2h.@OBJEXT@: unload2h.ec unload2.h load2cfg.h
+loadinc.@OBJEXT@: loadinc.ec load2.h load2cfg.h
+
+unloadx.@OBJEXT@: unloadx.ec unload2.h load2cfg.h
+unload2x.@OBJEXT@: unload2x.ec unload2.h load2cfg.h
+@EXPAT_TRUE@loadx.@OBJEXT@: loadx.ec load2.h load2cfg.h
+tempfile.@OBJEXT@: tempfile.ec tempfile.h load2cfg.h
+@ZLIB_TRUE@unload2gz.@OBJEXT@: unload2gz.ec load2cfg.h
+@ZLIB_TRUE@load2gz.@OBJEXT@: load2gz.ec load2cfg.h
+@ZLIB_TRUE@unload2gzx.@OBJEXT@: unload2gzx.ec unload2.h
+dbdiff.@OBJEXT@: dbdiff.ec unload2.h load2.h load2cfg.h
+tbcopy.@OBJEXT@: tbcopy.ec unload2.h load2.h load2cfg.h
+#@NT_TRUE@@GCC_TRUE@impgen.exe: impgen.c
+#@NT_TRUE@@GCC_TRUE@	gcc impgen.c -o impgen.exe

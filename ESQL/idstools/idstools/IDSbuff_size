@@ -1,0 +1,91 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSbuff_size
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:35 $
+#     $Locker:  $
+#        $Log: IDSbuff_size,v $
+#        Revision 1.1  2000/06/24 16:42:35  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+# version 1
+#
+onstat -b | grep "buffer size" | awk '
+BEGIN {
+	  tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+      # { printf ("%d %s\n", i, tok_arr[i] ) }
+      }
+}
+buffer_size=tok_arr[i-3]
+{ printf("%s\n", buffer_size ) }
+} '
+
+#
+# version 2
+#
+BUFF_SIZE=`onstat -b | grep "buffer size" | awk '
+BEGIN {
+      tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+
+	{ if ( tok_arr[i] == "buffer" )
+		{
+		buffer_size=tok_arr[i-1]
+      		{ printf ("%s", buffer_size ) }
+		}
+	}
+      }
+}
+}
+'`
+page_size=$BUFF_SIZE
+
+echo $BUFF_SIZE
+

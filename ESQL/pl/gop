@@ -1,0 +1,167 @@
+#!/bin/sh
+#gop
+PDB="X"
+PTB="X"
+FUNC="X"
+FILE="X"
+J1="X"
+PRJ="0"
+DELI="|"
+cr_dev()
+{
+if [ $PDB = "X" -o $PTB = "X" -o $FILE = "X" ]
+then
+   echo "Not all of the values have been set. Cannot run."
+   sleep 3
+else
+   NUM=`expr 0`
+   for i in `cat $$.files`
+   do
+   NUM=`expr $NUM + 1`
+   echo "execute procedure hpl_adddevice('$J1', $NUM, '$i')" | dbaccess onpload 
+   done
+   go_gen.sh $PRJ $J1 $DELI $PTB $PDB
+   echo "\nPress <ENTER> to Continue"
+   read DUM
+   if [ $FUNC = "RN" -o $FUNC = "rn" ]
+   then
+      echo "\n\n Running Job\n\n"
+      onpload -j $J1 -fl
+      cat /tmp/$J1.log | pg
+      echo "Press <ENTER> to Continue"
+      read dum
+   fi
+   if [ $FUNC = "BK" -o $FUNC = "bk" ]
+   then
+      echo "\n\n Submitting Job\n\n"
+      nohup onpload -j $J1 -fl &
+      echo "Press <ENTER> to Continue"
+      read dum
+   fi
+   getjob
+fi
+}
+getjob()
+{
+J1=`echo "execute procedure jobnum()" | dbaccess onpload 2>/dev/null | grep 'JOBN' | awk '{print $2}' `
+}
+menu()
+{
+echo "\t\tHigh Performance Loader - Load Job Generator\n\n\n"
+echo "01. Database      :   $PDB"
+echo "02. Table         :   $PTB"
+echo "03. Job Name      :   $J1"
+echo "04. Delimiter     :   $DELI"
+echo "05. Load File     :   $FILE"
+echo "06. Project       :   $PRJ"
+echo "\n\n"
+echo "GO. Create Job"
+echo "RN. Create Job & Run"
+echo "BK. Create Job & Run in Background"
+echo "99. Exit"
+echo "\n\n"
+}
+getmult()
+{
+echo "Enter the filenames one line at a time using the full path"
+echo "during the following vi session. Enter a '#' in the 1st"
+echo "position for a comment line"
+echo "\nExample:\n\n/tmp/x\n/tmp/y\n/tmp/z"
+echo "Press <ENTER> to Continue"
+read dum
+vi $$.files
+set `wc $$.files`
+if [ $1 -ne $2 ]
+then
+   echo "Invalid Format"
+   sleep 2
+else
+   FILE=$$.files
+fi
+for i in `cat $$.files`
+do
+  getfile $i
+done
+}
+getfile()
+{
+if [ ! -r $1 ]
+then
+   echo "Cannot read this file"
+   ls -al $1
+   echo "Press <ENTER> to Continue"
+   read dum
+   FILE="X"
+fi
+menu
+}
+gettb()
+{
+if [ $PDB != "X" ]
+then
+   echo "select tabname from systables where tabid > 100" | dbaccess $PDB 2>/dev/null | grep -v "^tabname" > $$.tb
+   PTB=`ckitem -Q -l "Tables" -p "Select a Table" -f $$.tb`
+   rm $$.tb
+   TBC=`echo "select 'CNT:', count(*) from systables where tabname = '$PTB' " | dbaccess $PDB 2>/dev/null | grep 'CNT:' | awk '{print $2}'`
+   if [ $TBC -lt 1 ]
+   then
+      echo "Table does not exist"
+      sleep 2
+      PTB="X"
+   fi
+else
+   echo "Set database value first"
+   sleep 3
+fi
+menu
+}
+getprj()
+{
+echo "select \"'\"||projectid||\" \"||name||\"'\" from project " | dbaccess onpload 2>/dev/null | grep -v "expression" | grep -v "^$" > $$.prj
+PRX=`ckitem -Q -l "Project Selections" -p "Select a Project" -f $$.prj "'0 Default '"`
+rm $$.prj
+PRJ=`echo "$PRX" | cut -c2-99 | cut -f1 -d" "`
+menu
+}
+getdb()
+{
+echo "select name from sysdatabases" | dbaccess sysmaster 2>/dev/null | grep -v "^name" > $$.db
+PDB=`ckitem -Q -l "Database Selections" -p "Select a Datbase" -f $$.db`
+rm $$.db
+DBC=`echo "select 'CNT:', count(*) from sysdatabases where name = '$PDB' " | dbaccess sysmaster 2>/dev/null | grep 'CNT:' | awk '{print $2}'`
+if [ $DBC -lt 1 ]
+then
+   echo "Database does not exist"
+   sleep 2
+   PDB="X"
+fi
+menu
+}
+getfunc()
+{
+clear
+menu
+echo "Enter Function --> \c"
+read FUNC
+case $FUNC in
+  1|01) getdb;;
+  2|02) gettb;;
+  3|03) getjob;;
+  4|04) echo "Not Implemented"
+        sleep 2;;
+  5|05) getmult;;
+    99) echo "Finished";;
+  6|06) getprj;;
+ go|GO) cr_dev;;
+ rn|RN) cr_dev;;
+ bk|BK) cr_dev;;
+     *) echo "Invalid Selection "
+        sleep 2;;
+esac
+}
+################### START #################
+getjob
+while [ "$FUNC" != "99" ]
+do
+  getfunc
+done

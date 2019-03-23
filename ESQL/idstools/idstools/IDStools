@@ -1,0 +1,116 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDStools
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:11 $
+#     $Locker:  $
+#        $Log: IDStools,v $
+#        Revision 1.1  2000/06/24 16:43:11  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+echo "
+--------------------------------------------------------------------------------
+Program			Args			Description
+--------------------------------------------------------------------------------
+
+Data Base Reports  
+
+IDSextents		database		Shows extents for a data base
+IDSidxlevels		database		Shows levels of indexes
+IDSloopsizes		none			Macro for IDSsizes
+IDSseqscans		none       		Shows sequential scans on tables
+IDSshowuniqs		database		Shows % of uniqueness for index
+IDSsizes		database		Shows table space necessary
+IDSsplit_schema		database [1 or 2]	Splits a dbschema script up
+IDSconstraints		database		Shows constraint values
+IDSdb_disks		none			Shows databases on what disks
+IDSdbnames		none			Lists database names
+IDSdefaults		database		Lists default values for all
+IDSmk_select		database table		Generates SQL for a table
+IDSshowcols		database table		Info columns for table
+IDSshowidx		database table		Shows indexes for table
+IDSshowinfo		database table		Info for table
+IDSshowperm		database table		Shows permissions for table
+IDSshowperms		database		Shows all perms for database
+IDSshowtabs		database		Lists tables and tabid for db
+IDStabinfo		database		Lists summary space usage of db
+IDStrg			database [trigger]	Generates HTML rpt of triggers
+IDSusers		database		Generates Xref of users/database
+IDSbuff_size		none			Generates buffer_size display
+
+Engine Reports
+
+IDSchklogs		none			Shows logical log report
+IDSchunks.1		[1,2,3,4]		Chunk Free-Space Report v1
+IDSchunks.2		[1,2,3,4]		Chunk Free-Space Report v2
+IDSdrop_dbs		1 or 2			Generates drop dbspace cmds
+IDSflags		none			Generates flags_text dump
+IDSget_cfg		none			Generates ONCONFIG dump
+IDSget_dbspaces		none			Generates another dbspace rpt
+IDSgen_dtl_info		database		Generates info report & data v1
+IDSgen_sum_info		database		Generates info report & data v2
+IDSkill_pid		none			Kill an IFMX session
+IDSloglogs		none			Generates logical log report
+IDSmk_onspaces		1 or 2			Generates onspaces cmds
+IDSonstat_log		none			Nightly onstat generator
+IDSshmsegs		none			Report like onstat -g seg 
+IDSshowcfg		U, S, 1			Report of active ONCONFIG
+IDSshowdbs		none			Short report of dbspaces
+IDSspaces		none or wildcard	Lists Page/KB use for dbspaces
+IDStree			none			Shows tree of dbspace-->database
+
+System Reports
+
+IDSpasswdrpt		none			Generates /etc/passwd report
+IDSshowgrps		none			Generates /etc/group report 1
+IDSusergrps		none			Generates /etc/group report 2
+IDSvgspace		none			Shows rootvg free space ( AIX )
+IDStreez		[directory]		builds ascii-gfx tree of a dir
+IDStreeza		[directory]		builds ascii tree of a dir
+IDScntr			[directory]		Counts up files sizes in dir
+
+Coding Tools		
+
+IDSgen_header		script file		Generates boilerplate for script
+IDSmk_tab1		data-file		Generates HTML table - v1
+IDSmk_tab2		data-file		Generates HTML table - v2
+IDSmk_tab3		data-file		Generates HTML table - v3
+
+--------------------------------------------------------------------------------			
+"
+

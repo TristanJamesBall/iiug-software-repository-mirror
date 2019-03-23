@@ -1,0 +1,126 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDStabinfo
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:10 $
+#     $Locker:  $
+#        $Log: IDStabinfo,v $
+#        Revision 1.1  2000/06/24 16:43:10  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+disp_usage()
+{
+echo "
+Usage:	tabinfo data-base [U]
+
+	where:
+
+		tabinfo		-	name of this program
+
+		data-base 	-	name of your database
+
+"
+
+}
+################################################################################
+report_tabinfo()
+{
+RUN_DATE="`date '+%Y-%m-%d %T'`"
+awk -F"|" '
+BEGIN { 
+	{ printf ("%-20s%60s\n\n", "'"$DBNAME"'","'"$RUN_DATE"'" ) }
+	{ printf ("%18s %4s %3s %10s %20s %21s\n", "Table","Type", "Idx", "Row Size", "Rows", "Total Bytes" ) }
+	ttl_bytes=0.00 ; ttl_rows=0.00
+        tab_count=0
+      }
+{
+tabtype=$6
+{ if ( tabtype != "E" )
+     {
+	ttl_bytes+=$5
+	ttl_rows+=$4
+        ++tab_count
+     }
+}
+        { printf( "%18s %4s %3d %10s %20s %21s\n", $1, $6, $2, $3, $4, $5 ) }
+}
+END	{
+	{ printf( "%18s %7d %11s %20d %21.1f\n", "Tables:", tab_count, " ", ttl_rows, ttl_bytes) }
+	}
+
+' ${DATA_FILE}
+
+}
+
+################################################################################
+
+get_tabinfo()
+{
+>${DATA_FILE}
+dbaccess $DBNAME 1>/dev/null 2>&1 <<+
+
+SET ISOLATION TO DIRTY READ ;
+
+unload to ${DATA_FILE}
+select tabname, nindexes, rowsize, nrows, nrows*rowsize, tabtype
+  from systables 
+ where tabid > 99 
+   --and tabtype != "E"
+order by tabname ;
+
++
+}
+
+################################################################################
+DBNAME=$1
+UP_STAT=$2
+DATA_FILE=/tmp/${LOGNAME}.tabinfo.${DBNAME}.dat
+################################################################################
+case $# in
+
+0)	disp_usage
+	exit
+	;;
+1)
+	get_tabinfo
+	report_tabinfo
+	;;
+
+esac
+chmod 777 ${DATA_FILE}
+

@@ -1,0 +1,21 @@
+DATABASE FORMONLY
+SCREEN
+{ 
+\g--------------------------------------------------------------w----
+\g[f3                                                          ]|[f1]
+\g[f3                                                          ]|
+\g[f3                                                          ]|
+\g[f3                                                          ]|
+\g[f3                                                          ]|
+\g[f3                                                          ]|
+\g[f3                                                          ]|
+\g[f3                                                          ]|
+}
+END
+ATTRIBUTES 
+f1 = FORMONLY.line_num ;
+f3 = FORMONLY.help_mesg , WORDWRAP ;
+INSTRUCTIONS
+DELIMITERS "  "
+SCREEN RECORD hlp_msg_scr( line_num, help_mesg );
+

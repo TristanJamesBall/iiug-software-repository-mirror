@@ -1,0 +1,385 @@
+<!doctype html public "-//w3c//dtd html 4.0 transitional//en">
+<html>
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+   <meta name="GENERATOR" content="Mozilla/4.7 [en] (Win98; U) [Netscape]">
+   <title>Informix ESQLC Tools</title>
+</head>
+<body text="#000000" bgcolor="#FFFFFF">
+<!-- Column data for each file generated from the distrib.data file using mk_tab3>
+<table WIDTH="100%" NOSAVE >
+<tr BGCOLOR="#FF0000" NOSAVE>
+	<th ALIGN=CENTER VALIGN=TOP COLSPAN="2" NOSAVE><font face="Arial,Helvetica"><font color="#FFFFFF"><font size=3>Data Design Technologies</font></font></font>
+<br><font face="Arial,Helvetica"><font color="#FFFFFF">ESQLC PROGRAM TOOLS</font></font></th>
+</tr>
+
+<tr>
+<th ALIGN=LEFT COLSPAN="2">
+<center><font face="Arial,Helvetica">2002 Release</font>
+<br><font face="Arial,Helvetica">All Programs Copyright Tim Schaefer 1999,
+2000, 2001,2002 All Rights Reserved</font>
+<br><font face="Arial,Helvetica"><font size=-1><a href="mailto:tim@datad.com?Subject=&quot;InxUtil ESQLC Tools&quot;">tim@datad.com</a>&nbsp;
+/&nbsp; <a href="http://www.datad.com">http://www.datad.com&nbsp;</a></font></font></center>
+</th>
+</tr>
+
+<tr NOSAVE>
+	<td ALIGN=LEFT VALIGN=TOP COLSPAN="2" WIDTH="100%" NOSAVE><font face="Arial,Helvetica" SIZE=2>
+This is a collection of some little ESQLC and C programs you can use and modify 
+for use with Informix data bases and for use in UNIX and Linux.&nbsp; All the programs
+were tested with Informix Dynamic Server 7.x on Linux, and the ESQLC compiler
+that comes with it. A makefile runner called make_all.sh will compile the
+programs for you.&nbsp; These were tested on Visual C++ with ESQLC for
+Windows NT approximately 1996, but have not been tested on NT or any Microsoft
+Windows environment since then.&nbsp; If you have suggestions or improvements
+or bugs with these programs, please contact me.  Most of the email-address references
+in the program source are invalid, use tim@datad.com to email me with questions.
+<BR><BR>
+Please note I am a lightweight C programmer, and prefer other languages such as Perl,
+Awk, PHP, instead of C, but have found C and ESQL/C suitable from time to time.  If you 
+are a serious C programmer you will probably chuckle at my coding, but for others who are 
+lightweights like me they will work fine.   :-)  These programs are more for demo purposes
+of using ESQL/C, you will probably be better off changing them to make them better.
+</font></td>
+
+<td><font face="Arial,Helvetica"></font></td>
+</tr>
+
+<tr ALIGN=LEFT VALIGN=TOP BGCOLOR="#FF0000" NOSAVE>
+<th ALIGN=LEFT NOSAVE><font face="Arial,Helvetica"><font color="#FFFFFF">Source
+File</font></font></th>
+
+<th ALIGN=LEFT><font face=Arial,Helvetica SIZE=2><font color="#FFFFFF">Description
+/ Notes</font></font></th>
+</tr>
+
+
+<TR>
+<TD> <A NAME="asc_col_ccx.ec"</A> <A HREF="asc_col_ccx.ec"> <font face=Arial,Helvetica SIZE=2> asc_col_ccx.ec </A> </TD> 
+<TD> <font face=Arial,Helvetica SIZE=2>  Command-line output displays a cross-reference of columns based on a column name passed  </TD> 
+</TR>
+
+<TR>
+<TD> <A NAME="asc_col_ccx.mk"</A> <A HREF="asc_col_ccx.mk"> <font face=Arial,Helvetica SIZE=2> asc_col_ccx.mk </A> </TD> 
+<TD>   <font face=Arial,Helvetica SIZE=2>Makefile  </TD> 
+</TR>
+
+<TR>
+<TD> <A NAME="ascii_lib.ec"</A> <A HREF="ascii_lib.ec"> <font face=Arial,Helvetica SIZE=2> ascii_lib.ec </A> </TD> 
+<TD> <font face=Arial,Helvetica SIZE=2>  Some trim functions and etcetera </TD> 
+</TR>
+
+<TR>
+<TD> <A NAME="ascii_lib.ec"</A> <A HREF="ascii_lib.h"> <font face=Arial,Helvetica SIZE=2> ascii_lib.h </A> </TD> 
+<TD> <font face=Arial,Helvetica SIZE=2>  Some trim functions and etcetera </TD> 
+</TR>
+
+<tr>
+<td><a NAME="calctime.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="calctime.ec">calctime.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Program to calculate elapsed time between
+two points in time - good up to 99 days&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="calctime.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="calctime.mak">calctime.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="calctime.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="calctime.mk">calctime.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="calctime.sh" </A></a><font face=Arial,Helvetica SIZE=2><a href="calctime.sh">calctime.sh&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Test script&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cnvt_type.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="cnvt_type.ec">cnvt_type.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Rosetta stone to convert Informix Data
+Types&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cnvt_type.h" </A></a><font face=Arial,Helvetica SIZE=2><a href="cnvt_type.h">cnvt_type.h&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>C-language header file&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_all_idx.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_all_idx.ec">cr_all_idx.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Creates an SQL DDL output of existing
+indexes in a data base&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_all_idx.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_all_idx.mak">cr_all_idx.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_all_idx.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_all_idx.mk">cr_all_idx.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_dev_table.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_dev_table.ec">cr_dev_table.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Create a new table from an existing one&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_dev_table.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_dev_table.mk">cr_dev_table.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_index.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_index.ec">cr_index.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Create Indexes&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_index.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_index.mak">cr_index.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_index.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_index.mk">cr_index.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_s_index.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_s_index.ec">cr_s_index.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Create one particular index from a table&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_s_index.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_s_index.mak">cr_s_index.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_s_index.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_s_index.mk">cr_s_index.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_table.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_table.ec">cr_table.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Create SQL Statement generator&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_table.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_table.mak">cr_table.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="cr_table.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="cr_table.mk">cr_table.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_ccx.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_ccx.ec">db_ccx.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Data Base Column Xref generator - generates
+ASCII output&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_ccx.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_ccx.mak">db_ccx.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_ccx.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_ccx.mk">db_ccx.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_indexes.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_indexes.ec">db_indexes.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Data Base Xref of indexes&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_indexes.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_indexes.mak">db_indexes.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_indexes.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_indexes.mk">db_indexes.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab1.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab1.ec">db_tab1.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Lists Table Info for all tables in a data
+base&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab1.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab1.mak">db_tab1.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab1.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab1.mk">db_tab1.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab2.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab2.ec">db_tab2.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Lists Table Info for one table in a data
+base&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab2.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab2.mak">db_tab2.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab2.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab2.mk">db_tab2.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab3.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab3.ec">db_tab3.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Lists Column Info for a single column
+in a table&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab3.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab3.mak">db_tab3.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="db_tab3.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="db_tab3.mk">db_tab3.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="get_flags_text" </A></a><font face=Arial,Helvetica SIZE=2><a href="get_flags_text">get_flags_text&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Displays the text stored in the flags_text
+table&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="inx_lib.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="inx_lib.ec">inx_lib.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Library of routines used in the various
+EC programs&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="inx_lib.h" </A></a><font face=Arial,Helvetica SIZE=2><a href="inx_lib.h">inx_lib.h&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>C-language header file&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="length.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="length.mk">length.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="make_all.sh" </A></a><font face=Arial,Helvetica SIZE=2><a href="make_all.sh">make_all.sh&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>C-language header file&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="mk_cstruct.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="mk_cstruct.ec">mk_cstruct.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Makes an ESQLC Struct based on a table</font></td>
+</tr>
+
+<tr>
+<td><a NAME="mk_flat_sql.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="mk_flat_sql.ec">mk_flat_sql.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Makes an ESQLC program you can use to
+generate a flat-file of a table&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="mk_select.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="mk_select.ec">mk_select.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Generates an SQL statement based on a
+table&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="prefix.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="prefix.mk">prefix.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="read_file.c" </A></a><font face=Arial,Helvetica SIZE=2><a href="read_file.c">read_file.c&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Basic File Reader program you can use
+for a variety of purposes&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="suffix.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="suffix.mk">suffix.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="timestamp.ec" </A></a><font face=Arial,Helvetica SIZE=2><a href="timestamp.ec">timestamp.ec&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Generates a timestamp in DATETIME format&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="timestamp.mak" </A></a><font face=Arial,Helvetica SIZE=2><a href="timestamp.mak">timestamp.mak&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>Windows Makefile&nbsp;</font></td>
+</tr>
+
+<tr>
+<td><a NAME="timestamp.mk" </A></a><font face=Arial,Helvetica SIZE=2><a href="timestamp.mk">timestamp.mk&nbsp;</a></font></td>
+
+<td><font face=Arial,Helvetica SIZE=2>UNIX / Linux Makefile&nbsp;</font></td>
+</tr>
+</table>
+<font face=Arial,Helvetica SIZE=2></font>
+</body>
+</html>

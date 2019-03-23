@@ -1,0 +1,185 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSkill_pid
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:52 $
+#     $Locker:  $
+#        $Log: IDSkill_pid,v $
+#        Revision 1.1  2000/06/24 16:42:52  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+# DESCRIPTION: This program kills an informix session based on a process id
+#              passed to it.  The user of this program can optionally call this
+#              program with a process-id or will be prompted for a process-id
+#              if one is not supplied at runtime.  The user is prompted a second
+#              time to make sure this is the process they want killed.  
+#
+#              If the user presses return  at the "Enter PID:" prompt, a 
+#              listing of available PIDs will be scrolled to the screen, and
+#              another opportunity will be given to enter the desired PID.  
+#
+#              If the user presses return at the "Kill this process? Y/N " 
+#              prompt, no kill will be performed.  The default is to abort the 
+#              kill process.
+#
+#              If the user enters a "Y" or a "y" at the "Kill this process? Y/N" 
+#              prompt, an onmode -z action will be performed.
+#
+################################################################################
+#
+# substitute '.x' with a .profile or other environment file for the informix
+# environment you wish to work with:
+# . .x >/dev/null 2>/dev/null
+#
+# or
+# 
+# add explicit environment variables here:
+#
+# export INFORMIXDIR=
+# export INFORMIXSERVER=
+# export ONCONFIG=
+# export PATH=$PATH:$INFORMIXDIR:$INFORMIXDIR/bin:.
+#
+################################################################################
+# BUFF_SIZE=`onstat -b | grep "buffer size" | awk ' { print $8 } ' `
+AWK=awk
+FILE_PATH=/tmp
+TMP=/tmp
+ISQL=dbaccess
+################################################################################
+prompt_for_pid()
+{
+	echo "Enter PID or q to quit or ENTER/RETURN key for list : \c "
+	read pid
+}
+
+################################################################################
+show_all_sessions()
+{
+	onstat -g ses | pg -p "Press Return:"
+}
+
+################################################################################
+get_session_id()
+{
+	session_id=`onstat -g ses | grep ${pid} | awk ' { print $1 } '`
+}
+
+################################################################################
+show_session_detail()
+{
+onstat -g ses $session_id | awk ' 
+/session/,/^$/ { print $0 } 
+/Sess /,/^$/ { print $0 } 
+/Last parsed /,/^$/ { print $0 } 
+'
+}
+
+################################################################################
+kill_informix_session()
+{
+ echo "Killing informix session: $session_id"
+ #
+ #  use this if you must use su
+ # /bin/su informix -c "/products/informix/bin/onmode -z $session_id"
+ #
+ onmode -z $session_id
+ sleep 2
+}
+
+################################################################################
+kill_unix_process()
+{
+ echo "Killing unix pid: $pid"
+ #
+ #  use this if you must use su
+ #
+ # /bin/su root -c "kill -9 $pid"
+ #
+ kill -9 $pid
+}
+
+################################################################################
+prompt_for_kill()
+{
+echo "\nKill this process? Y/N \c"
+read yesno
+case $yesno in
+Y|y) kill_informix_session
+     kill_unix_process
+	;;
+*)   echo "No kill performed"
+	;;
+esac
+}
+
+################################################################################
+run_program()
+{
+	get_session_id
+	show_session_detail
+	prompt_for_kill
+}
+
+################################################################################
+if [ $# -le 0 ] ; then
+	prompt_for_pid
+	while [ -z "$pid" ] 
+	do
+		show_all_sessions
+		prompt_for_pid
+	done
+	if [ $pid = 'q' ] ; then
+		exit
+	else
+		run_program
+	fi
+else
+	pid=$1
+	while [ -z "$pid" ] 
+	do
+		show_all_sessions
+		prompt_for_pid
+	done
+	if [ $pid = 'q' ] ; then
+		exit
+	else
+		run_program
+	fi
+fi
+

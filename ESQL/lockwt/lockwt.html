@@ -1,0 +1,158 @@
+<!doctype html public "-//w3c//dtd html 4.0 transitional//en">
+<html>
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+   <meta name="GENERATOR" content="Mozilla/4.5 [en] (WinNT; I) [Netscape]">
+   <meta name="Author" content="Eric Herber">
+   <title>INFORMIX lockwt</title>
+</head>
+<body bgcolor=white>
+<br><b><i>LOCK_WT</i></b>
+<br>
+<hr ALIGN=LEFT SIZE=1 WIDTH="98%">
+<p><font size=+1><a href="#1.">1.&nbsp; Program Usage</a></font>
+<br><font size=+1><a href="#2.">2.&nbsp; When should lockwt be used ?</a></font>
+<br><font size=+1><a href="#3.">3.&nbsp; Sample Output Description</a></font>
+<br><font size=+1><a href="#4.">4.&nbsp; Lockconflict Example I</a></font>
+<br><font size=+1><a href="#5.">5.&nbsp; Lockconflict Example II</a></font>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="1."></a><font size=+1>1.&nbsp; Program Usage</font>
+<p><tt>Usage: lockwt [-r sec]</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -r number of seconds before
+output should be refreshed</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="2."></a><font size=+1>2.&nbsp; When should lockwt be used ?</font>
+<p><tt>The program searches thru a pair of sysmaster tables to determine
+lock</tt>
+<br><tt>situations.</tt>
+<br><tt>Lock situations normally result from application design problems
+(restricted</tt>
+<br><tt>isolation levels, transaction logic, ...).</tt>
+<p><tt>Normally lock situations are difficult to trace when doing performance</tt>
+<br><tt>analysis on production systems, because they are not permanent
+and change</tt>
+<br><tt>frequently.</tt>
+<p><tt>The output of the program reports each user session holding a lock
+and the</tt>
+<br><tt>session(s) waiting for this lock to be released.</tt>
+<p><tt>Use the "-r" option to repeat the lock-search in a certain time-interval</tt>
+<br><tt>(like "onstat -r").</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="3."></a><font size=+1>3. Sample Output Description</font>
+<p><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>(0) (1)&nbsp; (2)&nbsp;&nbsp; (3)&nbsp;&nbsp; (4)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+(5)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (6)&nbsp;&nbsp;&nbsp; (7)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+(8)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (9)</tt>
+<br><tt>&nbsp;&nbsp;&nbsp; WAIT SID&nbsp; :PID&nbsp;&nbsp; PROCNAME&nbsp;&nbsp;&nbsp;&nbsp;
+USERNAME LKTYPE DATABASE:TABLENAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; LKOBJ</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>&nbsp;0 -&nbsp;&nbsp;&nbsp; 13900:12303 p_sim_replac abcadm&nbsp;&nbsp;
+X&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp; :acthdr&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+row</tt>
+<br><tt>&nbsp;1 W&nbsp;&nbsp;&nbsp; 53600:23613 requestd&nbsp;&nbsp;&nbsp;&nbsp;
+abcadm&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp;
+:acthdr</tt>
+<p><tt>Colno Purpose</tt>
+<br><tt>--------------------------------------------------------------------------------</tt>
+<br><tt>(0)&nbsp;&nbsp; Sequence number</tt>
+<p><tt>(1)&nbsp;&nbsp; Waiting or not waiting, possible values are:</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "-" this session is the holder of
+the lock and is always listed first</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "W" this session(s) are waiting
+for the above session</tt>
+<p><tt>(2)&nbsp;&nbsp; Session id of this session in the database server</tt>
+<p><tt>(3)&nbsp;&nbsp; Process id&nbsp; of the unix-process, remote connections
+have pid -1</tt>
+<p><tt>(4)&nbsp;&nbsp; Process name of the unix process. if it is a remote
+connection</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (pid = -1) than no process name
+will be available</tt>
+<p><tt>(5)&nbsp;&nbsp; Unix user name of this session</tt>
+<p><tt>(6)&nbsp;&nbsp; Type of lock, possible values are:</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "X" Exclusive Lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "S" Shared Lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "U" Update Lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; For additional lock types execute
+the following sql-statement:</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -> select txt from sysmaster:flags_text
+where tabname = "syslcktab"</tt>
+<p><tt>(7)&nbsp;&nbsp; Database name</tt>
+<p><tt>(8)&nbsp;&nbsp; Table name the lock is on. if it is an index lock
+and the index is detached</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; from the table (has it's own partition
+number) than the name of that index</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; is shown here.</tt>
+<p><tt>(9)&nbsp;&nbsp; Type of object locked, possible values are:</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "table"&nbsp; this is a table lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "idx"&nbsp;&nbsp;&nbsp; this is
+an index key lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "page"&nbsp;&nbsp; this is a page
+lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "row"&nbsp;&nbsp;&nbsp; this is
+a row lock</tt>
+<br><tt>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "???"&nbsp;&nbsp;&nbsp; this means
+unknown lockobject</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="4."></a><font size=+1>4. Lockconflict Example I</font>
+<p><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>&nbsp;&nbsp; WAIT SID&nbsp; :PID&nbsp;&nbsp; PROCNAME&nbsp;&nbsp;&nbsp;&nbsp;
+USERNAME LKTYPE DATABASE:TABLENAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+LKOBJ</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>&nbsp;0 -&nbsp;&nbsp;&nbsp; 13900:12303 p_sim_replac abcadm&nbsp;&nbsp;
+X&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp; :acthdr&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+row</tt>
+<br><tt>&nbsp;1 W&nbsp;&nbsp;&nbsp; 53600:23613 requestd&nbsp;&nbsp;&nbsp;&nbsp;
+abcadm&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp;
+:acthdr</tt>
+<p><tt>In this example session 13900 (process "p_sim_replac") is holding
+a lock on</tt>
+<br><tt>a specific row in table "acthdr".</tt>
+<br><tt>Session 53600 is waiting for this lock to be released.</tt>
+<p><tt>Analyze what session 13900 is doing with "onstat -g ses 13900 [-r]".</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<p><a NAME="5."></a><font size=+1>5. Lockconflict Example II</font>
+<p><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>&nbsp;&nbsp; WAIT SID&nbsp; :PID&nbsp;&nbsp; PROCNAME&nbsp;&nbsp;&nbsp;&nbsp;
+USERNAME LKTYPE DATABASE:TABLENAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+LKOBJ</tt>
+<br><tt>-------------------------------------------------------------------------------</tt>
+<br><tt>&nbsp;0 W&nbsp;&nbsp;&nbsp;&nbsp; 3894:&nbsp;&nbsp; -1 (remote)&nbsp;&nbsp;&nbsp;&nbsp;
+eplussv1 X&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp; :salhdr&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+idx</tt>
+<br><tt>&nbsp;1 W&nbsp;&nbsp;&nbsp; 17048: 3140 tomnoif&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+abcadm&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp;
+:salhdr</tt>
+<p><tt>&nbsp;0 -&nbsp;&nbsp;&nbsp; 63296:&nbsp;&nbsp; -1 (remote)&nbsp;&nbsp;&nbsp;&nbsp;
+eplussv1 X&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp; :sallin_primary_i
+idx</tt>
+<br><tt>&nbsp;1 W&nbsp;&nbsp;&nbsp;&nbsp; 3894:&nbsp;&nbsp; -1 (remote)&nbsp;&nbsp;&nbsp;&nbsp;
+eplussv1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; host&nbsp;&nbsp;&nbsp;
+:sallin_primary_i</tt>
+<p><tt>This example is a little bit more complex.</tt>
+<br><tt>session 17048 is waiting for session 3894 to release the lock on
+table salhdr.</tt>
+<br><tt>But take a look at the second pair of locks. session 3894 is waiting
+for</tt>
+<br><tt>session 63296.</tt>
+<p><tt>This is a typical escalating lock situation, because session 3894
+is holding</tt>
+<br><tt>a lock another session is waiting for, but session 3894 is also
+waiting</tt>
+<br><tt>for a lock to be released.</tt>
+<p><tt>Analyze what session 63296 is doing with "onstat -g ses 63296 [-r]".</tt>
+<p>
+<hr SIZE=1 NOSHADE WIDTH="100%">
+<ul>&nbsp;</ul>
+
+<h1>Author</h1>
+ 
+<A TARGET="" HREF="mailto:eric@herber-consulting.de">eric@herber-consulting.de</A>         
+
+</body>
+</html>

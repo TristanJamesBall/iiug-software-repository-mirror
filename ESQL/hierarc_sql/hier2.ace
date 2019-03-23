@@ -1,0 +1,36 @@
+-- @(#)hier2.ace	1.2 93/03/03
+-- @(#)Print Formatting for Hierarchical (Breadth-First-Search) Selection
+
+DATABASE ASCII END
+
+DEFINE
+    VARIABLE n INTEGER
+	ASCII
+		b6		INTEGER,
+		b5		INTEGER,
+		b4		INTEGER,
+		b3		INTEGER,
+		b2		INTEGER,
+		b1		INTEGER,
+		b0		INTEGER,
+		level	INTEGER,
+		name	CHAR(30)
+END
+
+OUTPUT
+    TOP    MARGIN 0
+    BOTTOM MARGIN 0
+    LEFT   MARGIN 0
+END
+
+READ "hier2.out" DELIMITER "|"
+
+END
+
+FORMAT
+
+ON EVERY ROW
+    LET n = 3 * level + 1
+    PRINT COLUMN n, name CLIPPED
+
+END

@@ -1,0 +1,66 @@
+#
+# NAME:    ChangeLog
+#          $Id: ChangeLog,v 1.8 1999/07/21 21:36:05 hugo Exp $
+#
+# PROJECT: tbschema	
+# 
+$Log: ChangeLog,v $
+Revision 1.8  1999/07/21 21:36:05  hugo
+NCHAR is not defined for Online 5.x, so configure now checks for versions
+greater than 7.00. The defines are located in the new file: config.h.in
+
+
+Revision 1.7  1999/07/21 19:49:20  hugo
+Fixes Problem with export, the database is not locked in exclusive mode
+anymore. Using synonyms now produces correct table statements.
+New to this release are output of synonyms and support of NCHAR and NVARCHAR
+
+
+Revision 1.6  1999/07/18 12:19:20  hugo
+Licenced to GPL
+
+Revision 1.5  1999/07/18 11:36:20  hugo
+The export function now is directly implemented to tbschema as an command
+line parameter and is no more an extra program. Makekfile.in now uses esql
+direct and we don´t need to know which libraries the Informix version needs.
+IDS uses a different calculation to get the dbspace name than Online 5.x, also
+the name of tbstat has changed to onstat. The calculation and the new utility
+name has been adapted. The command line parameter ´-n´ don´t prints the
+extent information any more.
+
+Revision 1.4  1999/07/18 11:34:00  hugo
+Only some minor changes and bug fixes
+
+Revision 1.3  1999/03/16 12:39:32  hugo
+New to tbschema is an export function. If you link tbschema to tbexport
+you will be able to export your database. tbexport will create a directory
+named <database>.exp and unload all tables to files named <table name>.unl.
+The sqlscript <database>.sql is also written to that directory and will
+contain command lines to reload this database. With this you are able to
+use the sqlscript as a script inside dbaccess. You can't use this script
+with dbimport, it will not work.
+Also new to this project are file like README, TO-DO and a configure script,
+which can figure out the libraries you need to compile depending on your
+version of database engine, your compile etc.
+Since Informix offered a linux version of there SE, I tested tbschema with
+SE 7.x and it works fine on my system.
+By reading the REAME file, you will find a short description of how to install.
+
+Revision 1.2  1998/05/29 14:28:55  hugo
+New to tbschema are giving out check constraints and procedure source.
+The problem with komma as decimal point in default values is fixed.
+Independent of your locale float, decimal and money values are printed
+with a point as decimal point. You also now can ask for 'tables' which are
+views.
+
+Revision 1.1  1998/05/27 20:06:25
+Now giving out table and column privileges with default values.
+Added primary and foreign key definitions. Theres a new switch -l now,
+which can be used for giving out the index definition after the definition
+of foreign keys. This may be usefull if you made the definition of
+primary and foreign keys after an index and not before.In this case Informix
+will recognize an error.
+
+Start Revision with original source from IIUG server
+August 29, 1994 Albert E. Whale - Updated the output to include owner
+                                  name in the table & index schema.

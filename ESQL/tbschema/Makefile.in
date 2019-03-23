@@ -1,0 +1,58 @@
+#
+# NAME:    Makefile.in
+#          $Id: Makefile.in,v 1.4 1999/07/21 21:32:16 hugo Exp $
+#	   Copyright (c) by Martin Garlichs
+#
+# PROJECT: tbschema
+#
+# LICENCE:
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.    
+#
+#
+
+GCC_CFLAGS    = -g -Wall
+NOGCC_CFLAGS = -g 
+
+CFLAGS    = @COMPILER_CFLAGS@
+ESQL      = $(INFORMIXDIR)/bin/esql
+SQLCC     = $(INFORMIXDIR)/lib/esql/esqlc
+SQLFLAGS  = 
+
+target  = tbschema
+OBJS    = tbschema.o
+
+CC      = @CC@
+LD      = @CROSS_COMPILE@ld
+AR      = @CROSS_COMPILE@ar
+
+%.o: %.ec
+	$(SQLCC) $(SQLFLAGS) $<
+	$(CC) $(CFLAGS) -I. -I $(INFORMIXDIR)/incl/esql -c $*.c
+
+%.c: %.ec
+	$(SQLCC) $(SQLFLAGS) $<
+
+%.o: %.c
+	$(CC) $(CFLAGS) $(EXTRA_CFLAGS) -I. -I$(INFORMIXDIR)/incl/esql -c -o $@ $<
+
+
+all: $(OBJS)
+	$(ESQL) $(SQLFLAGS) $(OBJS) -o $(target)
+
+clean:
+	rm -f $(OBJS) tbschema.c $(target) core *~
+
+cleanall:	clean
+	rm -f config.log config.cache config.status Makefile

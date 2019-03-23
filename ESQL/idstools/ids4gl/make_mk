@@ -1,0 +1,529 @@
+#!/bin/bash
+###############################################################################
+#                                   make_mk
+#      AUTHOR:  Tim Schaefer, 
+#               Some portions contributed by Jonathan Leffler of INFORMIX.
+#       LATEST: Fri Jun 16 10:42:14 EDT 1995
+#        USAGE: make_mk NEW.mk 
+#               where   NEW.mk  is your new make file.
+#
+#               Create list files: fl.lst - 4GL files
+#                                  gl.lst - GLOBALS file
+#                                  pl.lst - per files
+#                                  cl.lst - c   files
+#                                  ex.lst - executable program name in here
+#
+#               Then run make_mk.  make_mk goes after ??.lst files to build 
+#               the makefile.
+#
+# HOW TO USE make_mk:
+#
+# 1.Create a list file for each type of files you will compile.  You need 
+#   a fl.lst for 4GL files, cl.lst for c files, pl.lst for per files, 
+#   a gl.lst for your GLOBALS file, if you use one, and a mandatory ex.lst
+#   for the name of the executable.   
+#
+# 2.make_mk ignores what ??.lst files do not exist.
+#
+# 3.If you want to make a makefile for just PER files, this is now 
+#   possible.  Just create a pl.lst file and you're done.  The mk_isql
+#   program uses this program to create a makefile at the end of the
+#   mscr.sh created with mk_isql.
+#
+# 4.DBANSIWARN
+#	Be sure to "unset DBANSIWARN" or you will get warning messages.
+#
+# 06/15/95
+#
+# The rebuild for GLOBALs file has been refined once again.  I had forgotten
+# that you can just simply put a dependency on a file and cause the target
+# to be rebuilt.  This is simpler and correct.  ( It had been done previously
+# in the mk_4gl1 makefile. )  There is now the capability for multiple
+# GLOBALS files which I had not been previously aware of. 
+#
+# "rds:" is now a target.  This should've been an obvious choice, but sometimes
+# another pair of eyes can make it right.  
+#
+# Special thanks to Jonathan Leffler of INFORMIX for his input and 
+# suggestions to make it better.  :-)
+#
+#  -------------------------------------------------------------------
+#                            RCS LOG
+#      $Author: informix $
+#        $Date: 1999/07/24 00:33:00 $
+#     $Modtime:$
+#         $Log: make_mk,v $
+#         Revision 1.1  1999/07/24 00:33:00  informix
+#         Initial revision
+#
+#  -------------------------------------------------------------------
+#############################################################################
+MAKEFILE=$1
+GLB_LIST=gl.lst
+FGL_LIST=fl.lst
+PER_LIST=pl.lst
+  C_LIST=cl.lst
+EXE_LIST=ex.lst
+TTL_FGLS=0
+TTL_PERS=0
+TTL_GLBS=0
+TTL_CS=0
+COPYRIGHT_NOTICE="Copyright (C) 1999, Tim Schaefer"
+if [ $# -lt 1 ]; then
+   echo "Usage: make_mk new-makefile.mk"
+   exit
+fi
+if [ -f $FGL_LIST  ]; then
+   TTL_FGLS=`wc -l ${FGL_LIST} | awk ' { print $1 } '`
+   ATTL_FGLS=`expr $TTL_FGLS - 1`
+fi
+if [ ! -s $EXE_LIST -a $TTL_FGLS -gt 0 ]; then
+      echo "You must specify the executable in $EXE_LIST" >&2
+      exit 1
+fi
+if [ -f $PER_LIST  ]; then
+   TTL_PERS=`wc -l ${PER_LIST} | awk ' { print $1 } '`
+fi
+if [ -f $GLB_LIST  ]; then
+   TTL_GLBS=`wc -l ${GLB_LIST} | awk ' { print $1 } '`
+fi
+if [ -f $C_LIST  ]; then
+  TTL_CS=`wc -l ${C_LIST} | awk ' { print $1 } '`
+fi
+# PVCS Vars in boilerplate
+#############################################################################
+
+echo "###############################################################################
+#     PROGRAM: $MAKEFILE
+#     CREATED: `date`
+# DESCRIPTION: Makefile for `cat ${EXE_LIST}`
+#      AUTHOR: Your Name Here
+#     LOGNAME: $LOGNAME
+#                               RCS LOG
+#     \$Author:\$
+#       \$Date:\$
+#    \$Modtime:\$
+#        \$Log:\$
+###############################################################################
+" > $MAKEFILE
+
+echo "
+     INFDIR=${INFORMIXDIR}
+    FORMFGL=form4gl
+   SFORMBLD=sformbld
+  FORMFLAGS=-q
+       C4GL=c4gl
+      FGLGO=fglgo
+      FGLDB=fgldb
+      FGLPC=fglpc
+     CFGLGO=cfglgo
+     CFGLDB=cfgldb
+   MK_LISTS=mk_lists
+        CAT=cat
+         RM=rm -f
+         LS=/bin/ls
+      STRIP=strip
+      CHMOD=chmod
+        GET=get
+   EX_PERMS=755
+  GET_FILES=get_pvcs
+  DOC_FILES=doc_files
+  FILE_LIST=\$(EXE).list
+     MYINCL=
+     MYLIBS=
+     CFLAGS=-O 
+     ITOOLS=\$(INFDIR)/incl/tools
+     IESQLC=\$(INFDIR)/incl/esql
+         CC=cc -I\$(INFDIR)/incl -I\$(ITOOLS) -I\$(IESQLC) \$(MYINCL)
+#   ANSIFLG=-ansi
+    ANSIFLG=
+#    ANYFLG=-anyerr
+     ANYFLG=
+   CURSCOPE=-globcurs
+#  CURSCOPE=
+#      AFLG=-a
+       AFLG=
+#      ZFLG=-z
+       ZFLG=
+  SHAREDFLG=-shared
+# SHAREDFLG=
+#   KEEPFLG=-keep
+    KEEPFLG=-nokeep
+#   LINEFLG=-nolinenos        # 6.02 and later or 4.14 and later only
+    LINEFLG=
+  OTHERARGS=\$(CFLAGS)
+  C4GLFLAGS=\$(ANSIFLG) \$(ANYFLG) \$(OTHERARGS) \$(CURSCOPE) \$(AFLG) \$(ZFLG) \$(SHAREDFLG) \$(KEEPFLG) \$(LINEFLG) 
+COMPILE=\$(C4GL) \$(C4GLFLAGS) \$(GLOBALS) \$(FOBJS) \$(COBJS) -o \$(EXE) \$(MYLIBS) 
+" >> $MAKEFILE
+echo "#########################################################################" >> $MAKEFILE
+#############################################################################
+if [ $TTL_FGLS -gt 0  ]; then
+echo "
+.SUFFIXES:
+.SUFFIXES:  .per .per~ .frm .a .o .c .c~ .ec .4gl~ .4gl .4go
+
+.per.frm:
+	@echo \"--------------------------------- .per.frm\"
+	\$(FORMFGL) \$(FORMFLAGS) \$<
+
+.c.o:
+	@echo \"--------------------------------- .c.o\"
+	\$(CC) -c \$(CFLAGS) \$*.c 2>&1
+
+.4gl.o:
+	@echo \"--------------------------------- .4gl.o\"
+	\$(C4GL) \$(C4GLFLAGS) -c \$<
+
+.4gl.4go:
+	@echo \"--------------------------------- .4gl.4go\"
+	\$(FGLPC) \$*.4gl
+" >> $MAKEFILE
+else
+echo "
+.SUFFIXES:
+.SUFFIXES:  .per .per~ .frm
+      
+.per~.per:
+	\${GET} \${GFLAGS} \$<
+
+.per.frm:
+	\$(SFORMBLD) \$(FORMFLAGS)  \$<
+
+" >> $MAKEFILE
+fi
+#########################################################################
+echo "#########################################################################" >> $MAKEFILE
+#########################################################################
+# 
+# First get 4GL files
+#
+if [ $TTL_FGLS -gt 0  ]; then
+	EXE=`sed 1q $EXE_LIST`
+	BASE_FGL_FILE=`basename $EXE '.4ge'`
+	echo "SFGI=S${BASE_FGL_FILE}.4gi"  >> $MAKEFILE
+	echo "RUN_SH=R${BASE_FGL_FILE}.sh"  >> $MAKEFILE
+	echo "DBG_SH=D${BASE_FGL_FILE}.sh"  >> $MAKEFILE
+	if [ $TTL_CS -gt 0  ]; then
+		echo "NFGO=R${BASE_FGL_FILE}"  >> $MAKEFILE
+		echo "NFDB=D${BASE_FGL_FILE} "  >> $MAKEFILE
+	else
+		echo "NFGO=\$(FGLGO)"  >> $MAKEFILE
+		echo "NFDB=\$(FGLDB) "  >> $MAKEFILE
+	fi
+	echo "" >> $MAKEFILE
+	echo "" >> $MAKEFILE
+	echo "EXE= `sed 1q $EXE_LIST`" >> $MAKEFILE
+
+	echo "" >> $MAKEFILE
+	echo "" >> $MAKEFILE
+	echo "nothing" | awk ' {{ printf ("%s ", "FILES= " ) }} ' >> $MAKEFILE
+	i=0
+	j=0
+	for fyle in `cat ${FGL_LIST}`
+	do
+            i=`expr $i + 1`
+            if [ $j -ne $TTL_FGLS ]; then
+               echo -n "$fyle  "  >> $MAKEFILE
+            fi
+            if [ $i -eq 4 ] ; then
+                if [ $j -lt $ATTL_FGLS -a $i != $ATTL_FGLS ]; then
+                    echo "nothing" | awk ' {{ printf ("%c\n", 92 ) }} ' >> $MAKEFILE
+                fi
+                i=0
+            fi
+            j=`expr $j + 1`
+	done
+        echo ""  >> $MAKEFILE
+	echo "" >> $MAKEFILE
+fi
+echo "" >> $MAKEFILE
+echo "" >> $MAKEFILE
+
+if [ $TTL_FGLS -gt 0  ]; then
+	echo "nothing" | awk ' {{ printf ("%s ", "FOBJS= " ) }} ' >> $MAKEFILE
+	i=0
+	j=0
+	for fyle in `cat ${FGL_LIST}`
+	do
+            i=`expr $i + 1`
+            BASE_NAME=`basename $fyle '.4gl' `
+            NEW_NAME=${BASE_NAME}.o
+            if [ $j -ne $TTL_FGLS ]; then
+	        echo -n "${NEW_NAME} "  >> $MAKEFILE
+            fi
+            if [ $i -eq 4 ]; then
+                if [ $j -lt $ATTL_FGLS -a $i != $ATTL_FGLS ]; then
+                    echo "nothing" | awk ' {{ printf ("%c\n", 92 ) }} ' >> $MAKEFILE
+                fi
+                i=0
+            fi
+            j=`expr $j + 1`
+	done
+	echo " " >> $MAKEFILE
+	echo " " >> $MAKEFILE
+        i=0
+	j=0
+	echo "nothing" | awk ' {{ printf ("%s ", "FGOS= " ) }} ' >> $MAKEFILE
+	if [ $TTL_GLBS -gt 0  ]; then
+		file_str=" ${GLB_LIST} ${FGL_LIST} "
+	else
+		file_str=" ${FGL_LIST} "
+	fi
+	for fyle in `cat ${file_str}`
+	do
+           i=`expr $i + 1`
+           BASE_NAME=`basename $fyle '.4gl' `
+           NEW_NAME=${BASE_NAME}.4go
+           if [ $j -ne $TTL_FGLS ]; then
+	       echo -n "${NEW_NAME} "  >> $MAKEFILE
+           fi
+           if [ $i -eq 4 ]; then
+               if [ $j -lt $ATTL_FGLS -a $i != $ATTL_FGLS ]; then
+                      echo "nothing" | awk ' {{ printf ("%c\n", 92 ) }} ' >> $MAKEFILE
+               fi
+               i=0
+           fi
+           j=`expr $j + 1`
+	done
+    ################################# GLOBS
+	echo " " >> $MAKEFILE
+	echo " " >> $MAKEFILE
+	if [ $TTL_GLBS -gt 0  ]; then
+		echo "nothing" | awk ' {{ printf ("%s ", "GLOB_SRC= " ) }} ' >> $MAKEFILE
+		i=0
+		j=0
+   		for fyle in `cat ${GLB_LIST}`
+   		do
+              		i=`expr $i + 1`
+              		if [ $j -eq $TTL_GLBS ]; then
+	          		echo "${fyle} "  >> $MAKEFILE
+              		else
+	          		echo -n "${fyle} "  >> $MAKEFILE
+              		fi
+              		if [ $i -eq 4 ]; then
+                  		if [ $j -lt $TTL_GLBS -a $i != $TTL_GLBS ]; then
+                                        echo "nothing" | awk ' {{ printf ("%c\n", 92 ) }} ' >> $MAKEFILE
+                  		fi
+                  		i=0
+              		fi
+              		j=`expr $j + 1`
+   		done
+	fi
+
+        echo "" >> $MAKEFILE
+        echo "" >> $MAKEFILE
+	if [ $TTL_GLBS -gt 0  ]; then
+		echo "nothing" | awk ' {{ printf ("%s ", "GLOBALS= " ) }} ' >> $MAKEFILE
+   	       	i=0
+   	       	j=0
+   	       	for fyle in `cat ${GLB_LIST}`
+   	       	do
+                     i=`expr $i + 1`
+                     BASE_NAME=`basename $fyle '.4gl' `
+                     NEW_NAME=${BASE_NAME}.o
+                     if [ $j -eq $TTL_GLBS ]; then
+	                 echo "${NEW_NAME} "  >> $MAKEFILE
+                     else
+	                 echo -n "${NEW_NAME} "  >> $MAKEFILE
+                     fi
+                     if [ $i -eq 4 ]; then
+                         if [ $j -lt $TTL_GLBS -a $i != $TTL_GLBS ]; then
+	                        echo " "  >> $MAKEFILE
+                         fi
+                         i=0
+                     fi
+                     j=`expr $j + 1`
+   	       	done
+               	echo "" >> $MAKEFILE
+	fi
+        echo "" >> $MAKEFILE
+        echo "" >> $MAKEFILE
+fi
+
+if [ $TTL_CS -gt 0  ]; then
+    echo "nothing" | awk ' {{ printf ("%s ", "C_SRC= " ) }} ' >> $MAKEFILE
+    i=0
+    j=0
+    for fyle in `cat ${C_LIST}`
+    do
+        i=`expr $i + 1`
+        if [ $j -eq $TTL_CS ]; then
+           echo "${fyle} "  >> $MAKEFILE
+        else
+           echo -n "${fyle} "  >> $MAKEFILE
+        fi
+        if [ $i -eq 4 ]; then
+             if [ $j -lt $TTL_CS -a $i != $TTL_CS ]; then
+              echo -n " "  >> $MAKEFILE
+             fi
+             i=0
+             fi
+             j=`expr $j + 1`
+    done
+    echo "nothing" | awk ' {{ printf ("%s ", "COBJS= " ) }} ' >> $MAKEFILE
+    i=0
+    j=0
+    for fyle in `cat ${C_LIST}`
+    do
+        i=`expr $i + 1`
+        BASE_NAME=`basename $fyle '.c' `
+        NEW_NAME=${BASE_NAME}.o
+        if [ $j -eq $TTL_CS ]; then
+	   echo "${NEW_NAME} "  >> $MAKEFILE
+        else
+	   echo -n "${NEW_NAME} "  >> $MAKEFILE
+        fi
+        if [ $i -eq 4 ]; then
+           if [ $j -lt $TTL_CS -a $i != $TTL_CS ]; then
+	      echo " "  >> $MAKEFILE
+           fi
+           i=0
+        fi
+        j=`expr $j + 1`
+   done
+   echo "" >> $MAKEFILE
+   echo "" >> $MAKEFILE
+   echo "" >> $MAKEFILE
+   echo "SFGOBJS = \$(COBJS)" >> $MAKEFILE
+fi
+
+echo "" >> $MAKEFILE
+echo "" >> $MAKEFILE
+echo "" >> $MAKEFILE
+if [ $TTL_PERS -gt 0  ]; then
+   echo "TTL_PERS=$TTL_PERS " >> $MAKEFILE
+   echo "nothing" | awk ' {{ printf ("%s ", "PERS= " ) }} ' >> $MAKEFILE
+   i=0
+   j=0
+   for fyle in `cat ${PER_LIST}`
+   do
+      i=`expr $i + 1`
+      if [ $j != $TTL_PERS ] ; then
+           echo -n "$fyle  "  >> $MAKEFILE
+      fi
+      if [ $i -eq 4 ] ; then
+           if [ $j -lt $TTL_PERS -a $i != $TTL_PERS ]; then
+                 echo "nothing" | awk ' {{ printf ("%c\n", 92 ) }} ' >> $MAKEFILE
+           fi
+           i=0
+      fi
+      j=`expr $j + 1`
+   done
+   echo "" >> $MAKEFILE
+   echo "" >> $MAKEFILE
+fi
+
+echo "" >> $MAKEFILE
+echo "" >> $MAKEFILE
+echo -n "FRMS= "  >> $MAKEFILE
+if [ $TTL_PERS -gt 0  ]; then
+   i=0
+   j=1
+   for fyle in `cat ${PER_LIST}`
+   do
+       i=`expr $i + 1`
+       BASE_NAME=`basename $fyle '.per' `
+       NEW_NAME=${BASE_NAME}.frm
+       echo -n "${NEW_NAME} "  >> $MAKEFILE
+       if [ $i -eq 4 ]; then
+           if [ $j -lt $TTL_PERS -a $i != $TTL_PERS ]; then
+                 echo "nothing" | awk ' {{ printf ("%c\n", 92 ) }} ' >> $MAKEFILE
+           fi
+           i=0
+       fi
+       j=`expr $j + 1`
+   done
+   if [ ! -f $FGL_LIST ]; then
+        echo "" >> $MAKEFILE
+        echo "" >> $MAKEFILE
+        echo "" >> $MAKEFILE
+   	echo "all: \$(FRMS)" >> $MAKEFILE
+   fi
+   echo "" >> $MAKEFILE
+fi
+
+echo "" >> $MAKEFILE
+echo "" >> $MAKEFILE
+
+if [ $TTL_FGLS -gt 0  ]; then
+	echo "
+all: \$(COBJS) \$(GLOBALS) \$(FOBJS) \$(EXE) \$(FRMS) 
+
+rds: \$(FGOS) \$(SFGI) \$(RUN_SH) \$(NFGO) \$(NFDB) \$(DBG_SH)
+
+\$(GET_FILES): \$(FILES) \$(PERS) \$(C_SRC) \$(GLOB_SRC)
+	\$(GET) \$(FILES) \$(PERS) \$(C_SRC) \$(GLOB_SRC)
+
+\$(DOC_FILES): \$(FILES) \$(PERS) \$(C_SRC) \$(GLOB_SRC)
+	@echo \$(FILES) \$(PERS) \$(C_SRC) \$(GLOB_SRC) > \$(FILE_LIST)
+
+\$(EXE): \$(GLOBALS) \$(FOBJS) \$(COBJS)
+	\$(COMPILE) 
+	\$(LS) -l \$(EXE)
+	\$(STRIP) \$(EXE)
+	\$(LS) -l \$(EXE)
+" >> $MAKEFILE
+fi
+
+if [ $TTL_GLBS -gt 0  ]; then
+   echo "\$(GLOBALS): \$(GLOB_SRC)" >> $MAKEFILE
+fi
+if [ $TTL_FGLS -gt 0  ]; then
+   echo "
+\$(FGOS): \$(GLOB_SRC) \$(FILES) 
+
+\$(SFGI): \$(FGOS)
+	\$(CAT) \$(FGOS) > \$(SFGI)
+"  >> $MAKEFILE
+fi
+
+if [ $TTL_CS -gt 0  ]; then
+   echo "
+\$(NFGO): \$(SFGOBJS)
+	\$(CFGLGO) \$(SFGOBJS) -o \$(NFGO) -s
+
+\$(NFDB): \$(SFGOBJS)
+	\$(CFGLDB) \$(SFGOBJS) -o \$(NFDB) -s "  >> $MAKEFILE
+else
+    echo "
+\$(NFGO): \$(SFGI)
+
+\$(NFDB): \$(SFGI) "  >> $MAKEFILE
+fi
+
+if [ $TTL_FGLS -gt 0  ]; then
+   echo "
+# Use this to re-create a new makefile with make_mk
+
+\$(MK_LISTS):   \$(FILES) \$(PERS) \$(GLOB_SRC)
+	@echo \$(FILES) > fl.lst
+	@echo \$(PERS) > pl.lst
+	@echo \$(EXE) > ex.lst
+	@echo \$(GLOB_SRC) > gl.lst
+	@echo \$(C_SRC) > cl.lst
+
+" >> $MAKEFILE
+fi
+
+if [ $TTL_FGLS -gt 0  ]; then
+   i=0
+   for fyle in `cat ${FGL_LIST}`
+   do
+       i=`expr $i + 1`
+       BASE_NAME=`basename $fyle '.4gl' `
+       NEW_NAME=${BASE_NAME}.o
+       echo "${NEW_NAME}: $fyle \$(GLOBALS)"  >> $MAKEFILE
+       j=`expr $j + 1`
+   done
+fi
+
+if [ $TTL_PERS -gt 0  ]; then
+   for fyle in `cat ${PER_LIST}`
+   do
+       BASE_NAME=`basename $fyle '.per' `
+       NEW_NAME=${BASE_NAME}.frm
+       echo "${NEW_NAME}: ${fyle}"  >> $MAKEFILE
+   done
+fi
+################################################################################
+

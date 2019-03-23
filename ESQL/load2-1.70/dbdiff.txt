@@ -1,0 +1,115 @@
+dbdiff utility for comparing table data.
+
+Example scenario:
+ER (Enterprise Replication) is established between srcDB database and destDB.
+Data flows in one direction: from srcDB to destDB.
+Database destDB consist of subset of tables from srcDB plus some other tables
+on its own.
+destDB is used by www server to show data online (account balances and
+transactions for authorized users). It have to be available 24x7x365 and it 
+have to have fresh data (provided by ER from srcDB).
+srcDB cannot be used by www server directly because of end of day processing:
+- calculation of fees, interest, etc. takes long time and locks many tables.
+So srcDB cannot be available all the time. Because of that destDB was created.
+
+
+Above scenario was succesfully implemented in my company. It works well.
+Problem is that sometimes ER fails, especially during heavy end of day
+processing (Ifx 7.31). And there are no tools to set up ER again easily.
+
+After ER failure we know that about 95% of data in destDB is correct and only
+5% needs to be updated. But we do not know how to find this 5%.
+
+1st solution: destroy destDB and create it again. 
+This takes long time. And during this time database is unavailable
+for online (www) access.
+From business reasons (customers complaints) such a solution is unacceptable.
+
+2nd solution: find this 5%.
+We've implemented this in real life: unloads from srcDB & destDB. Then diff
+utility for comparing unloads. Then load differences to destDB and databases
+are syncronized. All this was done using shell, diff and dbaccess combined by
+few scripts.
+Works well but only at the beginning when unloads are small. After time
+diff process takes very long time. And when data starts to be really big then
+diff crashes because of lack of memory.
+
+3rd solution: find this 5% with smart database diff
+diff is a general purpose utility and it uses complex algorithms which are
+memory consuming. However for comparing streams of sorted data there is no
+need for complex algorithms and big memory. And databases can easily produce
+stream of sorted data - in well designed databases a primary key (and index)
+exist for every table.
+In our case it is also enforced by the fact that ER requires unique key for
+replication. Missing element is specialized diff utility.
+I've created it - this is dbdiff.
+
+
+
+Scenario for syncronizing destDB with srcDB using dbdiff and loadinc
+utilities.
+
+1. Data unload from srcDB:
+   unload -d srcDB -t tab1 -k 1 tab1.unl
+
+   Above creates unload file tab1.unl. Without "-k 1" select statement is:
+    select * from tab1
+   and "-k 1" changes it to:
+    select * from tab1 order by 1
+
+   Remember: data for comparison have to be sorted by unique key (in example
+   first column is used as an unique key).
+
+2. Data comparison with dbdiff:
+
+   dbdiff -d destDB -t tab1 -k 1 -o tab1.diff tab1.unl
+   Above statement compares data from destDB with data provided in file
+   tab1.unl . "-k 1" specifies sort order and key for data comparison.
+
+   Result is written to tab1.diff.
+
+   Example:
+
+   srcDB:
+   2|green|
+   3|cyan|
+   4|yellow|
+   5|blue|
+
+   destDB:
+   1|red|
+   2|green|
+   3|blue|
+   4|yellow|
+
+   Result - tab1.diff:
+   2|1|red|
+   0|3|cyan|
+   1|5|blue|
+
+   First column is command: 2 - record to be deleted, 1 - to be inserted,
+    0 - to be updated. After executig this commands from tab1.diif on destDB
+   database we will change data content to be in sync with srcDB.
+
+3. Load changes to destDB
+   loadinc -d destDB -t tab1 -k 1 -m 4 tab1.diff
+
+   Arguments to loadinc:
+   "-k 1" - use the first column from table tab1 as key in where clause of update statement;
+   "-m 4" - set loading mode in which first column in unload specifies 
+           action to be taken: delete, insert or update.
+
+
+All above steps can be combined together:
+
+   unload -d srcDB -t tab1 -k 1 | dbdiff -d destDB -t tab1 -k 1 \
+      |  loadinc -d destDB -t tab1 -k 1 -m 4
+
+Above solution is almost perfect: destDB is available all the time and period
+when data are not correct (syncronized) is minimized because of loading only
+differences. Further performance improvments can be gained by analizing
+database logic.
+For example we know that in case of ER failure only today's transactions
+are not syncronized. Thus instead of comparing whole big transactions table
+it is possible to compare data with 'where' filter.
+

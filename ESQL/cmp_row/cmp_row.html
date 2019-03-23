@@ -1,0 +1,182 @@
+<HTML>
+<HEAD>
+<TITLE>cmp_row - Check the B<consistency> of rows in an INFORMIX-ER configuration</TITLE>
+<LINK REV="made" HREF="mailto:feedback@suse.de">
+</HEAD>
+
+<BODY>
+
+<A NAME="__index__"></A>
+<!-- INDEX BEGIN -->
+
+<UL>
+
+	<LI><A HREF="#name">NAME</A></LI>
+	<LI><A HREF="#synopsis">SYNOPSIS</A></LI>
+	<LI><A HREF="#description">DESCRIPTION</A></LI>
+	<LI><A HREF="#options">OPTIONS</A></LI>
+	<LI><A HREF="#examples">EXAMPLES</A></LI>
+	<LI><A HREF="#sample output">SAMPLE OUTPUT</A></LI>
+	<LI><A HREF="#returncodes">RETURNCODES</A></LI>
+	<LI><A HREF="#diagnostics">DIAGNOSTICS</A></LI>
+	<UL>
+
+		<LI><A HREF="#example:">Example:</A></LI>
+	</UL>
+
+	<LI><A HREF="#requires">REQUIRES</A></LI>
+	<LI><A HREF="#author">AUTHOR</A></LI>
+</UL>
+<!-- INDEX END -->
+
+<HR>
+<P>
+<HR>
+<H1><A NAME="name">NAME</A></H1>
+<P>cmp_row - Check the <STRONG>consistency</STRONG> of rows in an INFORMIX-ER (Enterprise Replication) configuration</P>
+<P>
+<HR>
+<H1><A NAME="synopsis">SYNOPSIS</A></H1>
+<P>cmp_row <STRONG>-s</STRONG> db@db_srv:tab <STRONG>-t</STRONG> db@db_srv:tab [<STRONG>-k</STRONG>|<STRONG>-w</STRONG> #sec] [<STRONG>-S</STRONG> ``SQL-Select-Source'' <STRONG>-T</STRONG> ``SQL-Select-Target'']</P>
+<P>
+<HR>
+<H1><A NAME="description">DESCRIPTION</A></H1>
+<P><STRONG>cmp_row</STRONG> is an esql/c-program which can be used to check the <STRONG>consistency</STRONG> of distributed tables
+in an INFORMIX-replication-environment.</P>
+<P>The rows from <STRONG>primary</STRONG>-table are checked against the rows a <STRONG>secondary</STRONG>-table.</P>
+<P>Inconsistencies are reported with the difference in the <STRONG>column-values</STRONG> and the <STRONG>primary key</STRONG> 
+of the row.</P>
+<P>
+<HR>
+<H1><A NAME="options">OPTIONS</A></H1>
+<DL>
+<DT><STRONG><A NAME="item_%2Ds_source_table"><STRONG>-s</STRONG> source table</A></STRONG><BR>
+<DD>
+This is the name of the <STRONG>source-table</STRONG> that should be the reference for the check.
+<P>The format of this parameter is <STRONG>db</STRONG>@<STRONG>dbserver</STRONG>:<STRONG>tablename</STRONG>.</P>
+<P></P>
+<DT><STRONG><A NAME="item_%2Dt_target_table"><STRONG>-t</STRONG> target table</A></STRONG><BR>
+<DD>
+This is the name of the <STRONG>target-table</STRONG> which should be compared to the <STRONG>source-table</STRONG>.
+<P>The format of this parameter is <STRONG>db</STRONG>@<STRONG>dbserver</STRONG>:<STRONG>tablename</STRONG>.</P>
+<P></P>
+<DT><STRONG><A NAME="item_%2Dk_shared_lock"><STRONG>-k</STRONG> shared lock</A></STRONG><BR>
+<DD>
+Place a <STRONG>shared</STRONG> lock on both tables during the check.
+<P>Be careful with this option, because the both tables will be locked during the check.
+That means that no parallel data-changes will be possible.</P>
+<P>This option guarantees a consistent check, but it might be better to execute the program
+several times (checking if always the same differences are reported), to avoid the
+blocking of other transactions.</P>
+<P></P>
+<DT><STRONG><A NAME="item_%2Dw_wait_for_lock"><STRONG>-w</STRONG> wait for lock</A></STRONG><BR>
+<DD>
+Number of <STRONG>seconds</STRONG> to wait for a lock to be released.
+<P></P>
+<DT><STRONG><A NAME="item_%2DS_Source_select"><STRONG>-S</STRONG> Source select</A></STRONG><BR>
+<DD>
+If you don't want to check the whole table, you can specify the <STRONG>select</STRONG>-statement.
+<P>This allows you to restrict the check in <STRONG>vertical</STRONG> (only named columns) and 
+<STRONG>horizontal</STRONG> (where-clause&gt; direction.</P>
+<P></P>
+<DT><STRONG><A NAME="item_%2DT_Target_select"><STRONG>-T</STRONG> Target select</A></STRONG><BR>
+<DD>
+This argument behaves in the same way as <STRONG>-S</STRONG>.
+<P></P></DL>
+<P>
+<HR>
+<H1><A NAME="examples">EXAMPLES</A></H1>
+<PRE>
+ cmp_row -s stores7@dbsrv_1:state -t stores7@dbsrv_1:state -k
+ -&gt; compare all rows and all columns from table &quot;state&quot;
+    with a share lock on both tables</PRE>
+<PRE>
+ cmp_row -s stores7@dbsrv_1:state -t stores7@dbsrv_1:state \ 
+         -S &quot;select * from state where code matches 'C*'&quot; \ 
+         -T &quot;select * from state&quot;
+ -&gt; compare only the rows from table &quot;state&quot; which meet the where-clause</PRE>
+<PRE>
+ cmp_row -s stores7@dbsrv_1:state -t stores7@dbsrv_1:state \ 
+         -S &quot;select sname from state&quot; \ 
+         -T &quot;select sname from state&quot;
+ -&gt; compare all rows from table &quot;state&quot; but only for column &quot;sname&quot;</PRE>
+<PRE>
+ cmp_row -s stores7@dbsrv_1:state -t my_stores@dbsrv_1:my_state \ 
+         -S &quot;select sname from state&quot; \ 
+         -T &quot;select my_sname from my_state&quot;
+ -&gt; compare column &quot;sname&quot; from table &quot;state&quot; to column &quot;my_sname&quot; from table &quot;my_state&quot;</PRE>
+<P>
+<HR>
+<H1><A NAME="sample output">SAMPLE OUTPUT</A></H1>
+<PRE>
+ ================================================================================
+ Source Table        :  [stores7@aesngrp:state]
+ Target Table        :  [stores7@replgrp:state]
+ Lock Table          :  [No]
+ Wait for Lock (sec) :  [0]
+ Isolation Level     :  [committed read]
+ Explain On          :  [No]
+ Source Select       :  [select * from state]
+ Target Select       :  [select * from state]
+</PRE>
+<PRE>
+
+ PK(#) -&gt; Primary Key Column
+ S-Row -&gt; Source Row
+ T-Row -&gt; Target Row
+ ================================================================================</PRE>
+<PRE>
+
+ PK(0)[code              ][Character ]: CA  
+ S-Row[sname             ]: Calif-BEACH      
+ T-Row[sname             ]: California</PRE>
+<PRE>
+
+ PK(0)[code              ][Character ]: AA  
+ WARNING: This row does not exist in the target table</PRE>
+<P>This example shows two differences:</P>
+<UL>
+<LI><STRONG><A NAME="item_PK">PK(0)[code              ][Character ]: CA</A></STRONG><BR>
+
+For the primary key (<STRONG>CA</STRONG>) there is a difference in column <STRONG>sname</STRONG>.
+<P>Source-Row: <STRONG>Calif-BEACH</STRONG>  Target-Row: <STRONG>California</STRONG></P>
+<P></P>
+<LI><STRONG>PK(0)[code              ][Character ]: AA</STRONG><BR>
+
+The primary key <STRONG>AA</STRONG> does not exist in the <STRONG>target-table</STRONG>.
+<P></P></UL>
+<P>
+<HR>
+<H1><A NAME="returncodes">RETURNCODES</A></H1>
+<P>cmp_row will deliver the following returncodes:</P>
+<P><STRONG>0=RET_OK</STRONG>       Program finished successfully, no differences</P>
+<P><STRONG>1=RET_ERR</STRONG>      Program encountered an error</P>
+<P><STRONG>2=RET_DIFF</STRONG>     Inconsistencies have been detected</P>
+<P>
+<HR>
+<H1><A NAME="diagnostics">DIAGNOSTICS</A></H1>
+<P>Debugging can be turned on by setting the environment variable <STRONG>DEBUG_CMP_ROW</STRONG>
+before starting the script.</P>
+<P>The whole debug information can be saved to a file with the use of i/o-redirection.</P>
+<P>
+<H2><A NAME="example:">Example:</A></H2>
+<PRE>
+ export DEBUG_CMP_ROW=1</PRE>
+<PRE>
+ cmp_row -s stores7@master_grp:state -t stores7@slave_grp:state &gt; cmp_row.out 2&gt;&amp;1 &amp;</PRE>
+<P>
+<HR>
+<H1><A NAME="requires">REQUIRES</A></H1>
+<UL>
+<LI><STRONG><A NAME="item_Informix%2DClientSDK_to_compile_cmp_row">Informix-ClientSDK to compile cmp_row</A></STRONG><BR>
+
+<LI><STRONG><A NAME="item_Informix%2DConnect_to_execute_cmp_row">Informix-Connect to execute cmp_row</A></STRONG><BR>
+
+</UL>
+<P>
+<HR>
+<H1><A NAME="author">AUTHOR</A></H1>
+<A TARGET="" HREF="mailto:eric@herber-consulting.de">eric@herber-consulting.de</A>
+</BODY>
+
+</HTML>

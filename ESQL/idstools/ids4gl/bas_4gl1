@@ -1,0 +1,2272 @@
+#!/bin/sh
+###############################################################################
+#                                   bas_4gl1
+###############################################################################
+#      AUTHOR:  Tim Schaefer, Data Design Technologies, Inc.  www.datad.com
+#               Copyright 1999 ALL RIGHTS RESERVED
+#               No warranty expressed or implied.  This program remains the
+#               property of Tim Schaefer and Data Design Technologies, Inc.
+#               You are hereby granted a license to use this program.  You
+#               may not reproduce, sell, distribute, publish, circulate, or 
+#               commercially exploit the program(s), or any portion thereof,
+#               without the written consent of Tim Schaefer and/or Data Design
+#               Technologies, Inc.  This software is being made available to 
+#               you as is, and Tim Schaefer and DDT are not liable for 
+#               any damages or loss from the use of this program.  
+#               Use of this program constitutes an agreement with these terms.
+#
+#               --------------------------------------------------------------
+#               $Author: informix $
+#                 $Date: 1999/08/11 17:33:52 $
+#                  $Log: bas_4gl1,v $
+#                  Revision 1.4  1999/08/11 17:33:52  informix
+#                  last minute changes
+#
+#                  Revision 1.3  1999/08/06 01:21:42  informix
+#                  1999 Version - release version.
+#
+#               --------------------------------------------------------------
+#
+#        USAGE: bas_4gl1  per-file  4gl-file.4gl  [ ON | OFF ]
+#
+#  DESCRIPTION: Creates a ONE-TABLE-maintenance INFORMIX 4GL program for a 
+#               table.  Works on the premise that if you'll create the screen
+#               first, this script will generate the 4GL source code for the 
+#               screen.
+#
+#        USAGE: bas_4gl1  per_file  Main.4gl  [ ON | OFF ]
+#               where   per_file = one-table screen to generate source code from
+#               Main.4gl = 4GL source file where main startup to be found
+#               ON       = Use Transactions  
+#               OFF      = No transactions  
+#
+#        NOTES: 
+#           1.  Create your screen first.  Use ISQL if you have it, and
+#               generate your screen.  Edit it the way you want.  The
+#               ORDER OF THE SCREEN PROCESSING IS THE ORDER IN WHICH THE
+#               COLUMNS APPEAR IN THE "ATTRIBUTE" LIST.  This is the way
+#               this code generator will gen the code.  You can also use the
+#               tool "mk_scrg" to generate a screen instead of the
+#               ISQL form generator.  mk_scrg is another tool available from
+#               Tim Schaefer and Data Design Technologies at www.inxutil.com
+#
+#           2.  This script can use 1col.4ge to get data types--make sure 
+#               1col.4ge is compiled and in your path.  If you prefer NOT to
+#               use 1col.4ge the program is also set up for LIKE syntax.  
+#               The LIKE syntax is the DEFAULT method used, you will have to
+#               adjust this program to use 1col.4ge if you so desire.
+#               Simply comment-out the 1col.4ge command where coded. 
+#
+#           3.  This script calls make_mk to make makefiles for the code. 
+#
+#           4.  Debugging can be turned off or on by setting the DEBUG env
+#               to a number other than 1.
+###############################################################################
+PER_FILE=$1
+FGL_FILE=$2
+TRANSACTIONS=$3 
+DEBUG=0
+AWK=awk
+usage_disp()
+{
+echo "
+bas_4gl1   Copyright 1992-1999 Tim Schaefer   All rights reserved
+
+Usage: `basename $0`  per_file  Main.4gl  [ ON | OFF ]
+
+	where   per_file = one-table screen to generate source code from
+		Main.4gl = 4GL source file where main startup to be found
+		ON       = Use Transactions  
+		OFF      = No transactions  
+
+"
+}
+if [ $# -lt 3 ]; then
+   usage_disp
+   exit
+fi
+################################################################################
+# An important note for folks who like to use bourne shell functions:
+#
+# Early versions of this generator used nice modular bourne shell functions
+# but because of some systems running out of memory when this was used they 
+# where taken out, and now we have the traditional drop-thru program.
+#
+# START UP VARIABLES
+#
+# TABLE_A is searched for first because other environment variables depend
+# on this being set first.  Table "A" is the first table it runs into in 
+# the ATTRIBUTES list.  While this is a weak premise for multi-table screens,
+# remember this generator is for one-table screens.  If you want this to 
+# generate for multi-screens, comment-out this awk script, and hard-code the
+# main table.  The generator will still correctly generate data types even
+# if other tables are used in the screen, because the table name for each
+# screen element is passed to 1col.4ge.  The code generator will set up
+# a main select statement from this MAIN TABLE_A table.  If you need joins from 
+# other tables, simple edit the select statement created by the generator.
+# Remeber you will need to edit the record structures as well.
+###############################################################################
+echo "bas_4gl1   Copyright 1992-1999 Tim Schaefer         All rights reserved"
+if [ $DEBUG -eq  1 ] ; then
+   echo "-1"
+fi
+TABLE_A=`$AWK  -F"." ' BEGIN {  pic_flag=0; arr_cnt=0; table_flag=0; }
+/ATTRIBUTES|attributes/, /INSTRUCTIONS|instructions/ {
+   arr_cnt = split( $1, pic_arr , " " )
+   for ( i = 0; i <= arr_cnt; i++ )
+       {
+       if ( i == 3  )
+          {
+          if ( table_flag == 0 )
+             {
+               { printf("%s\n", pic_arr[i] )  }
+                 table_flag=1
+             }
+          }
+       }
+} '  $PER_FILE`
+if [ $DEBUG -eq  1 ] ; then
+   echo "-2"
+fi
+###############################################################################
+# BEGIN SITE SPECIFIC CONFIGURATION                                           #
+#  Here you edit the definitions for the rollout of the code.  This is a      #
+#  trickle-down method, so be careful about sorting the list for readability. #
+###############################################################################
+        PREFIX_A=`echo ${PER_FILE} | sed 's/\.per//'`
+        PREFIX_B=`echo ${PREFIX_A} | cut -c1-3`
+        PREFIX_C=`echo ${PREFIX_A} | cut -c1-4`
+   BASE_FGL_FILE=`echo $FGL_FILE | sed 's/\.4gl//'`
+     DESCRIPTION="${TABLE_A} TABLE MAINTENANCE PROGRAM"
+       MAIN_MENU="${TABLE_A}"
+        MAKEFILE=${BASE_FGL_FILE}.mk
+         PROGRAM=${BASE_FGL_FILE}.4ge
+         SCREENS=${PREFIX_A}.per
+        FUNCNAME=${PREFIX_A}
+        BLOB_TMP=blob_flds.tmp
+     SLEEP_SPEED=1
+    CTX_HELP_KEY="CONTROL-W" # Context-Sensitive Help
+   CTX_ZOOM_LIST="CONTROL-Z" # Activate Zoom 
+      ACCEPT_KEY="ESC" # <- Default is the ESC key
+           A_KEY="ESC" # <- message string telling user what ACCEPT KEY is.
+           ROWID=row_id
+          LATEST=`date`
+          AUTHOR="Tim Schaefer, Data Design Technologies, Inc.(C)1999 ALL RIGHTS RESERVED"
+            TBLS=${TABLE_A}
+          BUFFER=${PREFIX_C}_buf
+       BUF_ROWID=${BUFFER}_${ROWID}
+         HLD_BUF=hold_${BUFFER}
+       HLD_ROWID=hold_${BUF_ROWID}
+          F_CHAR=`echo ${PREFIX_A} | cut -c1 `
+
+     CONSTRUCT_A=${PREFIX_A}_con
+        CURSOR_A=${PREFIX_A}_cur
+
+       GLOB_BASE=${BUFFER}_glob
+   SET_GLOB_BASE=${BUFFER}_set
+   ZOOM_MODS_BASE=${BUFFER}_zoom
+     SET_GLOBALS=set_glob_${PREFIX_A}
+
+  BASE_GLOB_FILE=${BASE_FGL_FILE}01
+       GLOB_FILE=${BASE_GLOB_FILE}.4gl
+
+   BASE_SET_GLOB=${BASE_FGL_FILE}02
+        SET_GLOB=${BASE_SET_GLOB}.4gl
+
+   BASE_ZOOM_MODS=${BASE_FGL_FILE}04
+        ZOOM_MODS=${BASE_ZOOM_MODS}.4gl
+
+   BASE_AQU_FILE=${BASE_FGL_FILE}05
+        AQU_FILE=${BASE_AQU_FILE}.4gl
+   
+   BASE_VAL_FILE=${BASE_FGL_FILE}06
+        VAL_FILE=${BASE_VAL_FILE}.4gl
+
+   BASE_RPT_FILE=${BASE_FGL_FILE}07
+        RPT_FILE=${BASE_RPT_FILE}.4gl
+
+   BASE_RPT_MENU=${BASE_FGL_FILE}08
+   RPT_MENU_FILE=${BASE_RPT_MENU}.4gl
+
+    RPT_RPT_FILE=${TABLE_A}.rpt
+    RPT_FGL_FILE=${RPT_FILE}
+      RPT_RECORD=${TABLE_A}_rpt_rec
+      RPT_CURSOR=${PREFIX_A}_rpt_cur
+        RPT_NAME=${TABLE_A}_rpt
+
+ MASTER_COL_FILE=mastercol.tmp
+ MASTER_REC_FILE=masterrec.tmp
+
+  MASTER_COL_ORI=o_${MASTER_COL_FILE}
+  ATTR_DATA_FILE=${TABLE_A}_attrs.tmp
+           TABLE=${TABLE_A}
+     COLUMN_FILE=${MASTER_COL_FILE}
+FORMONLY_REC_FILE=formonly_rec.tmp
+
+      RCS_LOG_TXT=$HOME/bin/rcs_log.txt
+
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-3"
+fi
+###############################################################################
+# END SITE SPECIFIC CONFIGURATION                                             #
+###############################################################################
+INS_CNT=0
+INS_CNT=`grep -ic "INSTRUCTIONS" $PER_FILE`
+if [ $INS_CNT -le 0 ]; then
+   echo "INSTRUCTIONS" >> $PER_FILE
+fi
+END_CNT=0
+END_CNT=`grep -ic "END" $PER_FILE`
+#echo $END_CNT
+if [ $END_CNT -gt 0 ]; then
+  sed -e 's/^END/   /' -e 's/^end/   /' ${PER_FILE} > FUBR.TMP
+  if [ -s FUBR.TMP ]; then
+     mv FUBR.TMP $PER_FILE
+  fi
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-4"
+fi
+###############################################################################
+DB=`$AWK ' /DATABASE|database/ { printf("%s\n",$2 ) } ' $PER_FILE`
+###############################################################################
+$AWK ' BEGIN { lncnt = 0 ; eq_flag = 0 ; i = 0; j = 0 ; k = 0 }
+/DATABASE|database/ { db_name = $2 }
+/ATTRIBUTES|attributes/, /instructions|INSTRUCTIONS/ { 
+   { gsub( ";", " ; ", $0 ) }
+   { gsub( "\\(", " \( ", $0 ) }
+   { gsub( "\\)", " \) ", $0 ) }
+   { gsub( "\\[", " \[ ", $0 ) }
+   { gsub( "\\]", " \] ", $0 ) }
+   { gsub( ",", " , ", $0 ) }
+   { gsub( "\\.", " . ", $0 ) }
+   { gsub( "\"", " \" ", $0 ) }
+    arr_cnt = split( $0, tok_arr, " " )
+    for ( i = 0; i <= arr_cnt; i++ )
+        {
+        #{ printf("[%s]\n ", tok_arr[i] )  }
+        if ( ( tok_arr[i] == "=" )  && ( lncnt == 0 ) )
+            {
+                j=i+1
+                k=i+3
+                printf("%s|%s|%s|\n", db_name, tok_arr[j], tok_arr[k] ) 
+                ++lncnt;
+            }
+       if ( tok_arr[i] == ";" )
+            {
+                lncnt=0
+            }
+       }
+}
+' ${PER_FILE} | sed -e '/^$/d' > ${ATTR_DATA_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-5"
+fi
+###############################################################################
+#
+# This code is what you would use instead of using the LIKE syntax.  The 
+# benefit here is that you're compiling against specified data types instead
+# of changable data types when tables change.  This can be a problem if the
+# table changes and your program does not use compatible data types for a 
+# specified column.
+#
+# 1col.4ge generates the column data type statement in english based on the
+# formulas originally outlined in the demo 4GL program ex30.4gl.  This is a
+# rosetta stone program because it shows you how to derive a data type from
+# syscolumns based on the column type and length.  Other tools I've written
+# have depended on these formulas for data-type derivations and are core
+# to understanding how Informix products use data types.
+#
+# $AWK -F"|" 'system("1col.4ge "$1"  "$2"  "$3 ) 
+# ' ${ATTR_DATA_FILE} > ${MASTER_REC_FILE} 2>/dev/null
+# sed -e 's/SERIAL/INTEGER/g' -e 's/NOT NULL//' \
+# -e 's/serial/integer/g' -e 's/not null//' ${MASTER_REC_FILE} > FUBR.TMP
+# mv FUBR.TMP ${MASTER_REC_FILE}
+#
+# The default manner this program uses is the LIKE syntax.  This code is
+# probably easier to maintain in the long run, and simply requires that
+# recompile your programs when a table is changed.  You may still need
+# to add/remove columns but even this can be overcome by using LIKE
+# table.*  Be sure to comment-out the following code if you use 1col.4ge.
+#
+$AWK -F"|" ' 
+   { printf( "%-20s LIKE %s.%s\n", $3,$2,$3 ) } 
+' ${ATTR_DATA_FILE} > ${MASTER_REC_FILE} 2>/dev/null
+$AWK ' { print $1 } '  ${MASTER_REC_FILE} > ${MASTER_COL_FILE}
+echo "Master record file completed:   based on order of screen fields..."   
+
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+	echo "-6"
+	echo MASTER_COL_FILE $MASTER_COL_FILE
+	cat ${MASTER_COL_FILE}
+	echo MASTER_REC_FILE $MASTER_REC_FILE
+	cat ${MASTER_REC_FILE}
+fi
+###############################################################################
+
+# FORMONLY_REC_FILE=formonly_rec.tmp
+grep -i FORMONLY ${ATTR_DATA_FILE} > $FORMONLY_REC_FILE
+
+###############################################################################
+
+echo "$GLOB_FILE:	Creating file containing global variables..."
+echo "
+   {
+   -------------------------------------------------------------------
+  
+       PROGRAM: $PROGRAM 
+        MODULE: $GLOB_FILE
+   DESCRIPTION: Globals File
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${GLOB_FILE}
+
+echo "
+   }
+     DATABASE ${DB}
+
+     GLOBALS 
+
+       DEFINE ${F_CHAR}_cur_open   SMALLINT
+       DEFINE ${F_CHAR}_on_row     INTEGER
+       DEFINE ${F_CHAR}_q_text     CHAR(2000)
+       DEFINE ${F_CHAR}_ret_flag   SMALLINT
+       DEFINE ${F_CHAR}_row_count  INTEGER
+       DEFINE ${F_CHAR}_upd_flag   SMALLINT
+       DEFINE ${F_CHAR}_user_id    CHAR(8)
+       DEFINE ${F_CHAR}_dir_2_go   SMALLINT
+       DEFINE ${CONSTRUCT_A}       CHAR(2000)
+
+" >> ${GLOB_FILE}
+if [ -s ${FORMONLY_REC_FILE} ]; then
+   echo "
+{
+       This record is created from your FORMONLY definitions in your PER FILE.
+       You will need to define the data types of the FORMONLY fields in your
+       screen in order for this module to compile successfully.
+
+       DEFINE aux_buf   RECORD " >> ${GLOB_FILE}
+$AWK -F"|" ' { { printf("\t\t%s\n", $3 ) } } ' ${FORMONLY_REC_FILE} >> ${GLOB_FILE}
+echo "          END RECORD 
+} ">> ${GLOB_FILE}
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-7"
+fi
+#############################################################################
+# Build the screen records for the regular structures if they exist         #
+#############################################################################
+  echo "`wc -l ${MASTER_COL_FILE} |$AWK ' {print $1} ' ` columns to build records"
+  TTL=`wc -l ${MASTER_REC_FILE} | $AWK ' { print $1 } ' `
+  j=0
+  for column in `cat ${MASTER_REC_FILE} |  $AWK ' { print $1 } ' `
+  do
+      j=`expr $j + 1`
+      goo=`$AWK ' { if ( NR == '$j' ) { { print $0 } } } ' ${MASTER_REC_FILE} `
+      if [ $j -eq $TTL ] ; then
+            echo "              ${goo} "
+      else
+            echo "              ${goo},"
+      fi
+  done > TMP_FILE
+  mv TMP_FILE ${MASTER_REC_FILE} 
+  echo "       DEFINE ${BUFFER}  RECORD " >> ${GLOB_FILE}
+  cat ${MASTER_REC_FILE} >> ${GLOB_FILE}
+  echo "          END RECORD  " >> ${GLOB_FILE}
+  echo "       DEFINE ${BUF_ROWID}     INTEGER " >> ${GLOB_FILE}
+  echo "       DEFINE ${HLD_BUF}       RECORD " >> ${GLOB_FILE}
+  cat ${MASTER_REC_FILE} >> ${GLOB_FILE}
+  echo "          END RECORD  " >> ${GLOB_FILE}
+  echo "       DEFINE ${HLD_ROWID}    INTEGER " >> ${GLOB_FILE}
+  echo "       DEFINE TMP_REC          RECORD " >> ${GLOB_FILE}
+  cat ${MASTER_REC_FILE} >> ${GLOB_FILE}
+  echo "          END RECORD  " >> ${GLOB_FILE}
+  echo "
+     END GLOBALS" >> ${GLOB_FILE}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-8"
+fi
+################################################################################
+cp ${MASTER_COL_FILE} ${MASTER_COL_ORI}
+ORI_TTL=`wc -l ${MASTER_COL_ORI} | $AWK ' { print $1 } ' `
+################################################################################
+$AWK ' / text| TEXT/ { print $1 } ' ${MASTER_REC_FILE}  > ${BLOB_TMP}
+if [ -s ${BLOB_TMP} ]; then
+   for column in `cat ${BLOB_TMP}`
+   do
+        grep -v "${column}" ${MASTER_REC_FILE} > blobfree.tmp
+        mv blobfree.tmp ${MASTER_REC_FILE}
+   done
+   $AWK ' { print $1 } ' ${MASTER_REC_FILE} > ${MASTER_COL_FILE}
+   TTL=`wc -l ${MASTER_COL_FILE} | $AWK ' { print $1 } ' `
+else
+   TTL=`wc -l ${MASTER_COL_FILE} | $AWK ' { print $1 } ' `
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-9"
+fi
+################################################################################
+echo "${SET_GLOB}:	Creating 4gl source file to set global variables..."
+echo "
+   {
+   -------------------------------------------------------------------
+  
+       PROGRAM: $PROGRAM 
+        MODULE: $SET_GLOB
+   DESCRIPTION: Set Globals File
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${SET_GLOB}
+
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${SET_GLOB}
+fi
+
+echo "
+
+   }
+GLOBALS \"$GLOB_FILE\"  
+
+FUNCTION ${SET_GLOBALS}()
+
+    LET int_flag        =  0
+    LET ${F_CHAR}_ret_flag  =  0
+
+    INITIALIZE ${CONSTRUCT_A}       TO NULL  
+    INITIALIZE ${F_CHAR}_cur_open   TO NULL  
+    INITIALIZE ${F_CHAR}_on_row     TO NULL  
+    INITIALIZE ${F_CHAR}_q_text     TO NULL  
+    INITIALIZE ${F_CHAR}_ret_flag   TO NULL  
+    INITIALIZE ${F_CHAR}_row_count  TO NULL  
+    INITIALIZE ${F_CHAR}_upd_flag   TO NULL  
+    INITIALIZE ${F_CHAR}_dir_2_go   TO NULL  
+
+    CALL i_${HLD_BUF}()
+    CALL i_${BUFFER}()
+	MESSAGE \"\"
+
+END FUNCTION 
+" >> ${SET_GLOB}
+
+echo "
+FUNCTION i_${HLD_BUF}() 
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_FILE}`
+do
+echo  "     INITIALIZE ${HLD_BUF}.${col} TO NULL " >> ${SET_GLOB}
+done
+echo  "     INITIALIZE ${HLD_ROWID}  TO NULL " >> ${SET_GLOB}
+echo "
+END FUNCTION
+" >> ${SET_GLOB}
+
+echo "
+FUNCTION i_${BUFFER}()
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_FILE}`
+do
+echo  "     INITIALIZE ${BUFFER}.${col} TO NULL " >> ${SET_GLOB}
+echo  "     INITIALIZE tmp_rec.${col} TO NULL " >> ${SET_GLOB}
+done
+echo  "     INITIALIZE ${BUF_ROWID}  TO NULL " >> ${SET_GLOB}
+echo "
+
+END FUNCTION
+" >> ${SET_GLOB}
+
+##---------------------------------- OTHER METHOD 
+# echo "
+# FUNCTION dsp_${BUFFER}()
+# echo "
+#     DISPLAY BY NAME
+# echo "
+# " >> ${SET_GLOB}
+# j=0
+# for col in `cat ${MASTER_COL_FILE} `
+# do
+# j=`expr $j + 1`
+# if [ $j -eq $TTL ] ; then
+# echo  "          ${BUFFER}.${col}" >> ${SET_GLOB}
+# else
+# echo  "          ${BUFFER}.${col}, " >> ${SET_GLOB}
+# fi
+# done 
+##---------------------------------- OTHER METHOD 
+echo "
+FUNCTION dsp_${BUFFER}()
+" >> ${SET_GLOB}
+
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo  "     DISPLAY BY NAME ${BUFFER}.${col} ATTRIBUTE (WHITE)" >> ${SET_GLOB}
+done 
+##--
+echo "
+END FUNCTION                                 
+" >> ${SET_GLOB}
+##--
+echo "
+FUNCTION ${BUFFER}_2_${HLD_BUF}() 
+    CALL i_${HLD_BUF}()
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_FILE}`
+do
+echo  "     LET ${HLD_BUF}.${col}  = ${BUFFER}.${col} " >> ${SET_GLOB}
+done
+echo  "     LET ${HLD_ROWID}  = ${BUF_ROWID} " >> ${SET_GLOB}
+echo "
+END FUNCTION
+" >> ${SET_GLOB}
+
+echo "
+FUNCTION ${HLD_BUF}_2_${BUFFER}()
+    CALL i_${BUFFER}()
+" >> ${SET_GLOB}
+for col in `cat ${MASTER_COL_FILE}`
+do
+echo  "     LET ${BUFFER}.${col}  = ${HLD_BUF}.${col} " >> ${SET_GLOB}
+done
+echo  "     LET ${BUF_ROWID}  = ${HLD_ROWID} " >> ${SET_GLOB}
+echo "
+END FUNCTION
+" >> ${SET_GLOB}
+if [ $DEBUG -eq  1 ] ; then
+   echo "-10"
+fi
+################################################################################
+echo "${FGL_FILE}:	Creating main 4gl source file..."
+echo "
+   {
+   -------------------------------------------------------------------
+  
+       PROGRAM: $PROGRAM 
+        MODULE: $FGL_FILE
+   DESCRIPTION: Main 4GL Program - Contains Menus
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${FGL_FILE}
+
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${FGL_FILE}
+fi
+
+echo "
+
+   }
+GLOBALS \"$GLOB_FILE\"
+
+MAIN
+
+      DEFINE numargs           SMALLINT
+      DEFINE err_msg_str       CHAR(125)
+
+      DEFER INTERRUPT
+      DEFER QUIT
+
+      OPTIONS
+        INPUT WRAP,
+        PROMPT LINE LAST ,
+        MESSAGE LINE LAST,
+        NEXT KEY CONTROL-F,
+        PREVIOUS KEY CONTROL-B
+        # HELP KEY CONTROL-W
+        # HELP FILE \"whatever.chm\"
+        # ACCEPT KEY $ACCEPT_KEY
+
+    CALL ${SET_GLOBALS}()
+
+" >> $FGL_FILE
+
+if [ -s ${BLOB_TMP} ]; then
+for column in `cat ${BLOB_TMP}`
+do
+echo "       
+     LOCATE ${BUFFER}.${column}  IN FILE   
+     LOCATE ${HLD_BUF}.${column} IN FILE   " >> $FGL_FILE
+done
+fi
+echo "
+       CALL ${PREFIX_A}_main()
+       EXIT PROGRAM
+END MAIN
+" >> $FGL_FILE
+echo "
+FUNCTION ${PREFIX_A}_main()
+
+ DEFINE run_str CHAR(50)
+
+    LET ${F_CHAR}_upd_flag   = 0
+    LET int_flag   = 0
+    LET ${F_CHAR}_ret_flag   = 0
+    LET ${F_CHAR}_on_row     = 0
+    LET ${F_CHAR}_row_count  = 0
+    LET ${F_CHAR}_cur_open   = FALSE
+
+       OPEN FORM ${PREFIX_A} FROM \"${PREFIX_A}\"
+    DISPLAY FORM ${PREFIX_A}
+
+    CALL i_${BUFFER}()
+    CALL i_${HLD_BUF}()
+
+    INITIALIZE run_str TO NULL 
+
+" >> $FGL_FILE
+if [ -s ${BLOB_TMP} ] ; then
+for column in `cat ${BLOB_TMP}`
+do
+echo "
+    LOCATE ${BUFFER}.${column} IN FILE   
+    LOCATE ${HLD_BUF}.${column} IN FILE   
+" >> $FGL_FILE
+done
+fi
+echo "
+    MENU \"Action\"
+
+        COMMAND \"Query\" \"Find a record in the ${TABLE_A} table \"  
+                LET ${F_CHAR}_ret_flag = 0
+                LET ${F_CHAR}_on_row   = 0
+                LET ${F_CHAR}_cur_open = FALSE
+                CALL QUERY_${FUNCNAME}() RETURNING ${F_CHAR}_ret_flag
+
+        COMMAND \"Next\" \"Display the next record in the ${TABLE_A} table query\"  
+                LET ${F_CHAR}_ret_flag = 0
+                IF (${F_CHAR}_cur_open = TRUE) THEN 
+                   LET ${F_CHAR}_dir_2_go = 1
+                   CALL gn_${TABLE_A}() RETURNING ${F_CHAR}_ret_flag
+                ELSE
+                    ERROR \"Query something first...\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"Prev\" \"Display the previous record in the ${TABLE_A} table query\"
+                LET ${F_CHAR}_ret_flag = 0
+                IF (${F_CHAR}_cur_open = TRUE) THEN 
+                   LET ${F_CHAR}_dir_2_go = -1
+                   CALL gn_${TABLE_A}() RETURNING ${F_CHAR}_ret_flag
+                ELSE
+                    ERROR \"Query something first...\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"First\" \"Display the first record in the ${TABLE_A} table query\"
+                IF ( ${F_CHAR}_cur_open = TRUE ) THEN 
+                    CALL get_first_row() RETURNING ${F_CHAR}_ret_flag
+                ELSE
+                    MESSAGE \"\"
+                    ERROR \"No record selected\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"Last\" \"Display the last record in the ${TABLE_A} table query\"
+                IF ( ${F_CHAR}_cur_open = TRUE ) THEN 
+                    CALL get_last_row() RETURNING ${F_CHAR}_ret_flag
+                ELSE
+                    MESSAGE \"\"
+                    ERROR \"No record selected\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"Add\" \"Add a record to the ${TABLE_A} table\"  
+		MESSAGE \"\"
+                CALL ADD_${FUNCNAME}() 
+
+        COMMAND \"Update\" \"Update a record in the ${TABLE_A} table\"  
+                MESSAGE \"\"
+                IF ${F_CHAR}_cur_open = TRUE THEN 
+                   CALL UPDATE_${FUNCNAME}() 
+                ELSE
+                    ERROR \"Query something first...\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+" >> $FGL_FILE
+if [ -s ${BLOB_TMP} ] ; then
+echo "        COMMAND \"View\" \"View BLOB (Binary Large Object Data) Fields in the ${TABLE_A} table\" 
+                IF (${F_CHAR}_cur_open = TRUE ) THEN
+                   CALL view_${PREFIX_A}_blobs()
+                END IF
+" >> $FGL_FILE
+fi
+echo "        COMMAND \"Delete\" \"Delete a record in the ${TABLE_A} table\" 
+                IF ( ${F_CHAR}_cur_open = TRUE ) THEN 
+                    CALL DELETE_${FUNCNAME}() 
+                ELSE
+                    ERROR \"Query something first...\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"Clear\" \"Clear Form\"
+    			CALL i_${BUFFER}()
+    			CALL i_${HLD_BUF}()
+				CALL dsp_${BUFFER}()
+                LET int_flag = 0
+                MESSAGE \"\"
+
+        COMMAND \"Reports\" \"Generate reports in the ${TABLE_A} table\"  
+                IF ( ${F_CHAR}_cur_open = TRUE ) THEN 
+                    CALL rpt_${TABLE_A}() 
+                ELSE
+                    ERROR \"Query something first...\" 
+                    NEXT OPTION \"Query\"
+                END IF
+
+        COMMAND \"Exit\" \"Exit this program \"  
+		EXIT MENU
+
+	{  Uncomment this if you use showkeys.4gl
+
+        COMMAND KEY ( \"T\" )  
+		CALL show_keys()
+	}
+
+        COMMAND KEY (INTERRUPT)
+    		CALL i_${BUFFER}()
+    		CALL i_${HLD_BUF}()
+		CALL dsp_${BUFFER}()
+                LET int_flag = 0
+                MESSAGE \"\"
+	{
+
+          sometimes folks want a command-key instead of just a command
+
+        COMMAND KEY ( \"X\" )  \"eXit\"  \"Exit this program\"  
+                EXIT MENU
+	}
+
+    END MENU
+
+    CLEAR SCREEN
+    CLOSE FORM ${PREFIX_A}
+
+    MESSAGE \"\"
+
+END FUNCTION 
+" >> $FGL_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-11"
+fi
+echo "${AQU_FILE}:	Creating add, query, update, & delete 4gl module..."
+echo "
+   {
+   -------------------------------------------------------------------
+       PROGRAM: $PROGRAM 
+        MODULE: $AQU_FILE
+   DESCRIPTION: Add, Query, Update Module
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${AQU_FILE}
+
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${AQU_FILE}
+fi
+
+echo "
+
+   }
+
+GLOBALS \"$GLOB_FILE\"
+
+FUNCTION query_${FUNCNAME}()
+
+     DEFINE ret_code    SMALLINT
+     DEFINE ${F_CHAR}_ret_flag    SMALLINT
+     DEFINE field_num   SMALLINT
+     DEFINE ${PREFIX_B}_cnt_txt     char(750)
+     DEFINE ${PREFIX_B}_rwd_txt     char(750)
+
+     INITIALIZE ${PREFIX_B}_cnt_txt TO NULL
+     INITIALIZE ${PREFIX_B}_rwd_txt TO NULL
+     LET int_flag = 0
+     LET ret_code = 0
+     LET ${F_CHAR}_ret_flag = 0
+     CALL i_${BUFFER}()
+     CALL i_${HLD_BUF}()
+     # CLEAR FORM
+
+" >> $AQU_FILE
+if [ -s ${BLOB_TMP} ] ;  then
+for column in `cat ${BLOB_TMP}`
+do
+    echo "
+    LOCATE ${BUFFER}.${column} IN FILE   
+    LOCATE ${HLD_BUF}.${column} IN FILE   
+" >> $AQU_FILE
+done
+fi
+echo "
+     CONSTRUCT BY NAME ${CONSTRUCT_A} 
+            ON " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+j=`expr $j + 1`
+if [ $j -eq $TTL ] ; then
+echo "               ${TABLE_A}.${col} " >> $AQU_FILE
+else
+echo "               ${TABLE_A}.${col}, " >> $AQU_FILE
+fi
+done 
+
+echo "
+		ON KEY (CONTROL-C, DELETE, INTERRUPT )
+			LET int_flag = 1
+			LET ${F_CHAR}_ret_flag = 3
+			CALL i_${BUFFER}()
+			CALL i_${HLD_BUF}()
+			CLEAR FORM
+			EXIT CONSTRUCT 
+
+		# ON KEY (CONTROL-Z) " >> $AQU_FILE
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+echo "
+		{
+			IF INFIELD ( ${column} ) = TRUE THEN
+				# CALL zoom${column}( ${BUFFER}.${column} ) 
+				CALL zoom${column}() 
+				RETURNING ${BUFFER}.${column}
+				DISPLAY BY NAME ${BUFFER}.${column}
+			END IF
+		}
+" >> $AQU_FILE
+done 
+
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+echo "			BEFORE FIELD ${column} 
+				LET field_num = $j
+
+" >> $AQU_FILE
+done 
+echo "     END CONSTRUCT    
+
+   IF int_flag != 0 THEN
+      LET int_flag = 0
+      LET quit_flag = 0
+      LET ret_code = 1    
+      RETURN ret_code
+   END IF
+   IF quit_flag != 0 THEN
+      LET int_flag = 0
+      LET quit_flag = 0
+      LET ret_code = 1    
+      RETURN ret_code
+   END IF
+
+   IF (int_flag = 0) THEN
+   LET ${F_CHAR}_q_text = \"SELECT  \", " >>$AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+j=`expr $j + 1`
+if [ $j -eq $TTL ] ; then
+echo "                 \" ${TABLE_A}.${col}\" " >> $AQU_FILE
+else
+echo "                 \" ${TABLE_A}.${col},\", " >> $AQU_FILE
+fi
+done 
+echo "                , \" , ${TABLE_A}.rowid FROM ${TABLE_A} WHERE ROWID = ? \"
+
+" >> $AQU_FILE
+echo "                         
+	PREPARE s_1 FROM ${F_CHAR}_q_text
+	DECLARE ${PREFIX_A}_cur SCROLL CURSOR WITH HOLD FOR s_1
+
+	LET ${PREFIX_B}_cnt_txt = 
+	\"SELECT count(*) FROM ${TABLE_A} WHERE \", ${CONSTRUCT_A}  CLIPPED
+
+	LET ${PREFIX_B}_rwd_txt = 
+	\"SELECT \",
+" >> $AQU_FILE
+
+##############################################################################
+# To order by the data in the selected set add columns here to the 
+# select statement.  use the TMP_REC record fields as placeholders for 
+# columns used in the select statement in the following fetch statement.
+# remember, you cannot order by columns that do not exist in the
+# select statement.
+##############################################################################
+
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo "	# \" ${TABLE_A}.${col} , \", " >> $AQU_FILE
+done 
+echo " 
+	\" ${TABLE_A}.ROWID FROM ${TABLE_A} WHERE \", 
+     ${CONSTRUCT_A} CLIPPED
+	#, \" ORDER BY \"
+" >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo "	#  ,\", ${TABLE_A}.${col}\" " >> $AQU_FILE
+done 
+echo "
+   CLIPPED 
+
+   PREPARE ${PREFIX_B}_s_2 FROM ${PREFIX_B}_cnt_txt
+   DECLARE ${PREFIX_B}_cnt_cur SCROLL CURSOR WITH HOLD 
+       FOR ${PREFIX_B}_s_2
+       LET ${F_CHAR}_row_count = 0 
+   FOREACH ${PREFIX_B}_cnt_cur INTO ${F_CHAR}_row_count END FOREACH
+
+      IF ${F_CHAR}_row_count = 0 THEN
+          ERROR \"There are no rows satisfying the conditions\" 
+          LET int_flag = 0
+          CALL i_${BUFFER}()
+          CALL i_${HLD_BUF}()
+          CALL dsp_${BUFFER}()
+          LET ret_code = 1    
+      ELSE 
+          LET ${F_CHAR}_on_row = 1 
+          LET ${F_CHAR}_dir_2_go = 0 
+          LET int_flag = 0
+          CALL i_${BUFFER}()
+          CALL i_${HLD_BUF}()
+          PREPARE ${PREFIX_B}_rwd_p FROM ${PREFIX_B}_rwd_txt
+          DECLARE ${PREFIX_B}_rwd_cur SCROLL CURSOR WITH HOLD FOR ${PREFIX_B}_rwd_p
+          LET ${F_CHAR}_cur_open = TRUE
+
+" >> $AQU_FILE
+##############################################################################
+# To ORDER BY the data in the selected set add columns here to the 
+# fetch statement \"INTO\" clause.  make sure ${BUF_ROWID} is last
+# in the list.  modify the fetch in gn_${TABLE_A} identical to this 
+# fetch.  This fetch is used first, all others happen in gn_${TABLE_A}.
+##############################################################################
+echo "
+           OPEN ${PREFIX_B}_rwd_cur
+          FETCH ${PREFIX_B}_rwd_cur 
+           INTO " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-12"
+fi
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo "		# tmp_rec.${col} , " >> $AQU_FILE
+done
+echo "		${BUF_ROWID}
+
+          CALL gn_${TABLE_A}() RETURNING ${F_CHAR}_ret_flag
+          LET ret_code = 2    
+      END IF
+   ELSE
+      LET int_flag = 0
+      LET quit_flag = 0
+      LET ret_code = 1    
+   END IF
+
+   MESSAGE \"\"
+   RETURN ret_code 
+
+END FUNCTION
+
+FUNCTION gn_${TABLE_A}()
+
+DEFINE ret_code SMALLINT
+
+   FETCH RELATIVE ${F_CHAR}_dir_2_go ${PREFIX_B}_rwd_cur 
+    INTO 
+" >> $AQU_FILE
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo "		# tmp_rec.${col}, " >> $AQU_FILE
+done
+echo "		${BUF_ROWID} 
+    CASE
+         WHEN SQLCA.SQLCODE = 100 
+          ERROR \"There are no more records in the direction you are going\"
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                LET ${F_CHAR}_upd_flag = 2
+                LET ret_code = 1
+         
+         WHEN SQLCA.SQLCODE = 0 
+
+              OPEN ${PREFIX_A}_cur USING ${BUF_ROWID}
+             FETCH ${PREFIX_A}_cur INTO " >> ${AQU_FILE}
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+j=`expr $j + 1`
+if [ $j -eq $TTL ] ; then
+echo "                  ${BUFFER}.${col}" >> ${AQU_FILE}
+else
+echo "                  ${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+echo "             CLOSE ${PREFIX_A}_cur
+                IF ${F_CHAR}_dir_2_go =  1 THEN LET ${F_CHAR}_on_row = ${F_CHAR}_on_row + 1 END IF
+                IF ${F_CHAR}_dir_2_go = -1 THEN LET ${F_CHAR}_on_row = ${F_CHAR}_on_row - 1 END IF
+        # CALL ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_count )
+
+		# add formonly and other singleton select lookups here
+		# be sure to add \"DISPLAY BY NAME\" statements after each select
+
+              CALL dsp_${BUFFER}()
+              CALL ${BUFFER}_2_${HLD_BUF}()
+               LET ${F_CHAR}_upd_flag = 1
+               LET ret_code = 2
+
+" >> $AQU_FILE
+if [ -s ${BLOB_TMP} ] ; then
+echo "                CALL get_${PREFIX_A}_blobs() " >> $AQU_FILE
+fi
+echo "    END CASE
+
+  # MESSAGE \"SQLCA.SQLCODE: \", SQLCA.SQLCODE
+    MESSAGE \"\"
+
+    RETURN ret_code
+
+END FUNCTION
+
+" >> $AQU_FILE
+
+###############################################################################
+
+echo "
+
+FUNCTION get_first_row()
+
+DEFINE ret_code SMALLINT
+
+   FETCH FIRST ${PREFIX_B}_rwd_cur 
+          INTO " >> ${AQU_FILE}
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo "		# tmp_rec.${col}, " >> $AQU_FILE
+done
+echo "		${BUF_ROWID} 
+
+    CASE
+         WHEN SQLCA.SQLCODE = 100 
+          ERROR \"There are no more records in the direction you are going\"
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                LET ${F_CHAR}_upd_flag = 2
+                LET ret_code = 1
+         
+         WHEN SQLCA.SQLCODE = 0 
+" >> $AQU_FILE
+echo "
+		LET ${F_CHAR}_on_row = 1 
+		CALL get_the_row() RETURNING ret_code
+                LET ret_code = 1
+
+	OTHERWISE
+                LET ret_code = 1
+		LET ${F_CHAR}_on_row = 1 
+		CALL get_the_row() RETURNING ret_code
+    END CASE
+
+	RETURN ret_code
+
+END FUNCTION
+
+FUNCTION get_last_row()
+
+DEFINE ret_code SMALLINT
+
+   FETCH LAST ${PREFIX_B}_rwd_cur INTO " >> ${AQU_FILE}
+for col in `cat ${MASTER_COL_FILE} `
+do
+echo "		# tmp_rec.${col}, " >> $AQU_FILE
+done
+echo "		${BUF_ROWID} 
+    CASE
+         WHEN SQLCA.SQLCODE = 100 
+          ERROR \"There are no more records in the direction you are going\"
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                LET ${F_CHAR}_upd_flag = 2
+                LET ret_code = 1
+         
+         WHEN SQLCA.SQLCODE = 0 
+                LET ret_code = 1
+            	LET ${F_CHAR}_on_row = ${F_CHAR}_row_count
+		CALL get_the_row() RETURNING ret_code
+
+	OTHERWISE
+                LET ret_code = 1
+		LET ${F_CHAR}_on_row = 1 
+		CALL get_the_row() RETURNING ret_code
+
+    END CASE
+
+	RETURN ret_code
+
+END FUNCTION
+
+FUNCTION get_the_row()
+
+DEFINE ret_code SMALLINT
+
+              OPEN ${PREFIX_A}_cur USING ${BUF_ROWID}
+             FETCH ${PREFIX_A}_cur INTO " >> ${AQU_FILE}
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+j=`expr $j + 1`
+if [ $j -eq $TTL ] ; then
+echo "                  ${BUFFER}.${col}" >> ${AQU_FILE}
+else
+echo "                  ${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+echo "             CLOSE ${PREFIX_A}_cur
+
+             # CALL ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_count )
+
+              CALL dsp_${BUFFER}()
+              CALL ${BUFFER}_2_${HLD_BUF}()
+               LET ${F_CHAR}_upd_flag = 1
+               LET ret_code = 2
+	RETURN ret_code
+
+END FUNCTION
+" >> ${AQU_FILE}
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-13"
+fi
+echo "
+FUNCTION add_${FUNCNAME}()
+
+    DEFINE ret_code     SMALLINT
+    DEFINE ret_val      SMALLINT
+    DEFINE field_num    SMALLINT
+    DEFINE hold_flag    SMALLINT
+
+    LET int_flag = 0
+    LET hold_flag = 0
+    LET ret_code = 0
+
+    IF (${F_CHAR}_cur_open = TRUE ) THEN 
+       CALL ${BUFFER}_2_${HLD_BUF}() 
+       LET hold_flag = 1
+    ELSE
+       CALL i_${HLD_BUF}()
+       CALL i_${BUFFER}()
+       CLEAR FORM
+    END IF
+" >> $AQU_FILE
+if [ -s ${BLOB_TMP} ] ;  then
+for column in `cat ${BLOB_TMP}`
+do
+        echo "
+    LOCATE ${BUFFER}.${column} IN FILE   
+    LOCATE ${HLD_BUF}.${column} IN FILE   
+" >> $AQU_FILE
+done
+fi
+echo "
+    INPUT BY NAME " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+j=`expr $j + 1`
+if [ $j -eq $TTL ] ; then
+   echo  "		${BUFFER}.${col}" >> ${AQU_FILE}
+else
+   echo  "		${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+
+echo "
+             ON KEY (CONTROL-C, DELETE, INTERRUPT ) 
+                LET int_flag = 1
+                LET ret_code = 3
+                CLEAR FORM
+                CALL i_${BUFFER}()
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                EXIT INPUT
+                         
+             # ON KEY (CONTROL-Z) 
+         " >> $AQU_FILE
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+echo "
+	{
+		IF INFIELD ( ${column} ) = TRUE THEN
+			# CALL zoom${column}( ${BUFFER}.${column} ) 
+			CALL zoom${column}() 
+			RETURNING ${BUFFER}.${column}
+			DISPLAY BY NAME ${BUFFER}.${column}
+		END IF
+	}
+         " >> $AQU_FILE
+done
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+echo "
+		BEFORE FIELD ${column} 
+			LET field_num = $j
+			DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+
+		AFTER FIELD ${column} 
+			LET TMP_REC.${column} = get_fldbuf( ${TABLE_A}.${column} )
+			LET ${BUFFER}.${column} = TMP_REC.${column}
+			DISPLAY BY NAME ${BUFFER}.${column} 
+			ATTRIBUTE (WHITE)
+			LET ret_val = 0
+			{
+			CALL val_${column}() RETURNING ret_val
+			IF ret_val != 0 THEN
+			    ERROR \"Invalid ${column}\"
+			    LET ${BUFFER}.${column} = ${HLD_BUF}.${column}
+			    DISPLAY BY NAME ${BUFFER}.${column} 
+				ATTRIBUTE (REVERSE)
+			    NEXT FIELD ${column}
+			END IF
+			}
+" >> $AQU_FILE
+done 
+echo "       
+            AFTER INPUT
+            IF ( int_flag != 0 ) THEN
+                MESSAGE \"\"
+                CALL i_${HLD_BUF}()
+                CALL i_${BUFFER}()
+                CLEAR FORM
+                IF hold_flag = 1 THEN
+                   CALL ${HLD_BUF}_2_${BUFFER}()
+                   CALL dsp_${BUFFER}() " >> $AQU_FILE
+if [ -s ${BLOB_TMP} ] ; then
+echo "                   CALL get_${PREFIX_A}_blobs()
+" >> $AQU_FILE
+fi
+echo "                END IF
+                LET int_flag = 0
+                EXIT INPUT
+            ELSE  " >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+            BEGIN WORK" >> $AQU_FILE
+fi
+echo "
+            INSERT INTO ${TABLE_A} ( "  >> $AQU_FILE 
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo "                  ${col} " >> ${AQU_FILE}
+else
+echo "                  ${col}, " >> ${AQU_FILE}
+fi
+done 
+echo "                  ) VALUES (  " >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo "                  ${BUFFER}.${col}  " >> $AQU_FILE
+else
+echo "                  ${BUFFER}.${col}, " >> $AQU_FILE
+fi
+done 
+echo "                  )
+                IF SQLCA.SQLCODE != 0 THEN
+                       ERROR  \"ERROR: Row not added:\" ,SQLCA.SQLCODE
+" >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                       ROLLBACK WORK
+                       CALL i_${BUFFER}()
+                       CALL ${HLD_BUF}_2_${BUFFER}()
+                       CALL dsp_${BUFFER}()
+                       # UPDATE STATISTICS
+" >> $AQU_FILE
+fi
+echo "
+                ELSE " >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                       COMMIT WORK" >> $AQU_FILE
+fi
+echo "
+                       LET ${BUF_ROWID}      = SQLCA.SQLERRD[6]
+                       CALL ${BUFFER}_2_${HLD_BUF}()
+                       CALL dsp_${BUFFER}()
+                       LET ${F_CHAR}_upd_flag = 1
+                       MESSAGE \"Row added\"  
+                       # UPDATE STATISTICS
+                END IF
+            END IF
+    END INPUT
+
+END FUNCTION 
+" >> $AQU_FILE
+###############################################################################
+# AQU_FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14"
+fi
+echo "
+
+FUNCTION update_${FUNCNAME}()
+
+    DEFINE ret_code              SMALLINT
+    DEFINE ret_val               SMALLINT
+    DEFINE field_num             SMALLINT
+    DEFINE input_flag            SMALLINT
+    DEFINE ${BUFFER}_qry_txt     CHAR(2000)
+
+       LET input_flag = 0
+       LET int_flag   = 0
+
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.1"
+fi
+if [ -s ${BLOB_TMP} ]; then
+for column in `cat ${BLOB_TMP}`
+do
+echo "       
+     LOCATE ${BUFFER}.${column} IN FILE   
+     LOCATE ${HLD_BUF}.${column} IN FILE   " >> $AQU_FILE
+done
+fi
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.2"
+fi
+echo "
+   # SE users cannot use the seconds
+
+       SET LOCK MODE TO WAIT { 1 }
+
+       CALL ${BUFFER}_2_${HLD_BUF}()
+
+	LET ${BUFFER}_qry_txt =
+	\" SELECT \", " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.3"
+fi
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo "		\" ${TABLE_A}.${col}   \", " >> $AQU_FILE
+else
+echo "		\" ${TABLE_A}.${col} , \", " >> $AQU_FILE
+fi
+done 
+echo "		\" FROM ${TABLE_A} \", 
+		\" WHERE ROWID = ? FOR UPDATE OF \",
+" >> $AQU_FILE
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo "		\" ${TABLE_A}.${col}   \"  " >> $AQU_FILE
+else
+echo "		\" ${TABLE_A}.${col} , \", " >> $AQU_FILE
+fi
+done 
+echo "
+	PREPARE ${PREFIX_A}_u_srch FROM ${BUFFER}_qry_txt 
+	DECLARE ${PREFIX_A}_upd_curs CURSOR FOR ${PREFIX_A}_u_srch  
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.4"
+fi
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+          BEGIN WORK" >> $AQU_FILE
+fi
+echo "
+	   OPEN ${PREFIX_A}_upd_curs USING ${BUF_ROWID} 
+	  FETCH ${PREFIX_A}_upd_curs 
+	   INTO " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.5"
+fi
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo -n "                ${BUFFER}.${col} " >> $AQU_FILE
+else
+echo "                ${BUFFER}.${col}, " >> $AQU_FILE
+fi
+done 
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.6"
+fi
+echo "
+        CASE
+           
+	WHEN SQLCA.SQLCODE <> 0 
+		ERROR \"NO UPDATE:\",SQLCA.SQLCODE,\" \", ${BUFFER}_row_id 
+		MESSAGE \"\"
+                ROLLBACK WORK
+                CALL i_${BUFFER}()
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}()
+                LET ${F_CHAR}_upd_flag = 2
+		CLOSE ${PREFIX_A}_upd_curs 
+		RETURN
+         
+	WHEN SQLCA.SQLCODE == 0 
+		LET input_flag = 1
+
+	OTHERWISE
+	        MESSAGE \"\"
+       		ROLLBACK WORK
+		CLOSE ${PREFIX_A}_upd_curs 
+		RETURN
+	END CASE
+" >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.7"
+fi
+if [ -s ${BLOB_TMP} ] ; then
+echo "                CALL get_${PREFIX_A}_blobs() " >> $AQU_FILE
+fi
+echo "
+             # CALL ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_count )
+                LET ${F_CHAR}_upd_flag = 1 
+               CALL ${BUFFER}_2_${HLD_BUF}()
+
+		INPUT BY NAME " >> $AQU_FILE
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.7.1"
+fi
+j=0
+for col in `cat ${MASTER_COL_FILE} `
+do
+j=`expr $j + 1`
+if [ $j -eq $TTL ] ; then
+   echo  "			${BUFFER}.${col}" >> ${AQU_FILE}
+else
+   echo  "			${BUFFER}.${col}, " >> ${AQU_FILE}
+fi
+done 
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.7.2"
+fi
+echo "			WITHOUT DEFAULTS
+
+             ON KEY ( CONTROL-C,  DELETE, INTERRUPT ) 
+                LET int_flag = 1
+                LET ret_code = 3
+                CLEAR FORM
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}() 
+" >> $AQU_FILE
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.7.3"
+fi
+
+################################################################################
+
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+				ROLLBACK WORK
+				# UPDATE STATISTICS
+" >> $AQU_FILE
+fi
+################################################################################
+
+if [ -s ${BLOB_TMP} ] ; then
+ echo "                CALL get_${PREFIX_A}_blobs()
+" >> $AQU_FILE
+fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.7.4"
+fi
+################################################################################
+echo "
+                LET int_flag = 0
+                EXIT INPUT
+
+		# ON KEY (CONTROL-Z) 
+           " >> $AQU_FILE
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.7.5"
+fi
+################################################################################
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+echo "
+	{
+		IF INFIELD ( ${column} ) = TRUE THEN
+			\# CALL zoom${column}( ${BUFFER}.${column} ) 
+			CALL zoom${column}() 
+			RETURNING ${BUFFER}.${column}
+			DISPLAY BY NAME ${BUFFER}.${column}
+		END IF
+	}
+" >> $AQU_FILE
+done
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.8"
+fi
+################################################################################
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+# LET ${HLD_BUF}.${column} = ${BUFFER}.${column}
+echo "
+             BEFORE FIELD ${column} 
+                    LET field_num = $j
+                    DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+              AFTER FIELD ${column}
+			LET TMP_REC.${column} = get_fldbuf( ${TABLE_A}.${column} )
+			LET ${BUFFER}.${column} = TMP_REC.${column}
+
+                    DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (WHITE)
+                    LET ret_val = 0
+		{
+                   CALL val_${column}() RETURNING ret_val
+                   IF ret_val != 0 THEN
+                      ERROR \"Invalid ${column}\"
+                      LET ${BUFFER}.${column} = ${HLD_BUF}.${column}
+                      DISPLAY BY NAME ${BUFFER}.${column} ATTRIBUTE (REVERSE)
+                      NEXT FIELD ${column}
+                   END IF
+		}
+" >> $AQU_FILE
+done 
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.9"
+fi
+################################################################################
+echo "         
+            AFTER INPUT
+            IF (int_flag != 0) THEN
+                MESSAGE \"\"
+                CALL ${HLD_BUF}_2_${BUFFER}()
+                CALL dsp_${BUFFER}() " >> $AQU_FILE
+################################################################################
+if [ -s ${BLOB_TMP} ] ; then
+echo "                CALL get_${PREFIX_A}_blobs()
+" >> $AQU_FILE
+fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.10"
+fi
+################################################################################
+echo "
+                LET int_flag = 0
+                EXIT INPUT
+            ELSE
+                UPDATE ${TABLE_A}
+                   SET ( 
+" >> $AQU_FILE
+################################################################################
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo "                    ${col}  " >> $AQU_FILE
+else
+echo "                    ${col}, " >> $AQU_FILE
+fi
+done 
+################################################################################
+echo "
+                     ) = (
+" >> $AQU_FILE
+################################################################################
+j=0
+for col in `cat ${MASTER_COL_ORI} `
+do
+j=`expr $j + 1`
+if [ $j -eq $ORI_TTL ] ; then
+echo -n "                    ${BUFFER}.${col} " >> $AQU_FILE
+else
+echo "                    ${BUFFER}.${col}, " >> $AQU_FILE
+fi
+done 
+################################################################################
+echo "                          
+                        ) 
+			WHERE ROWID = ${BUF_ROWID}
+			# WHERE CURRENT OF ${PREFIX_A}_upd_curs
+
+                IF SQLCA.SQLCODE = 0 THEN 
+" >> $AQU_FILE
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.11"
+fi
+################################################################################
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    COMMIT WORK" >> $AQU_FILE
+fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.12"
+fi
+################################################################################
+echo "
+                    MESSAGE \"Row update successful...\" 
+                    LET ${F_CHAR}_upd_flag = 1
+                    CALL ${BUFFER}_2_${HLD_BUF}()
+                    CALL dsp_${BUFFER}() 
+                    # UPDATE STATISTICS
+" >> $AQU_FILE
+################################################################################
+
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.13"
+fi
+################################################################################
+if [ -s ${BLOB_TMP} ] ; then
+echo "                    CALL get_${PREFIX_A}_blobs()
+" >> $AQU_FILE
+fi
+################################################################################
+echo "
+                ELSE  " >> $AQU_FILE
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    ROLLBACK WORK
+		  # UPDATE STATISTICS
+" >> $AQU_FILE
+fi
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-14.14"
+fi
+################################################################################
+echo "
+                    MESSAGE \"\"
+                    ERROR  \"Could not update this row :\" , SQLCA.SQLCODE
+                    CALL ${HLD_BUF}_2_${BUFFER}()
+                    CALL dsp_${BUFFER}() 
+                    LET ${F_CHAR}_upd_flag = 2
+" >> $AQU_FILE
+################################################################################
+if [ -s ${BLOB_TMP} ] ; then
+echo "                    CALL get_${PREFIX_A}_blobs()
+" >> $AQU_FILE
+fi
+################################################################################
+echo "
+                END IF
+            END IF
+        END INPUT
+END FUNCTION      
+" >> $AQU_FILE
+############################################################################
+# 
+# This function displays the number of rows and the number of the row
+# the user is currently looking at
+echo "
+FUNCTION ${PREFIX_B}_dsp_cnt(${F_CHAR}_on_row, ${F_CHAR}_row_cnt )
+ DEFINE ${F_CHAR}_on_row  INTEGER
+ DEFINE ${F_CHAR}_row_cnt INTEGER
+ DISPLAY \"                \" AT 23,60
+ DISPLAY \"ROW:\",${F_CHAR}_on_row USING \"<<<<<<\",\" OF \",${F_CHAR}_row_cnt 
+ USING \"<<<<<<\" AT 23,60 ATTRIBUTE (REVERSE)
+END FUNCTION
+" >> $AQU_FILE
+# 
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-15"
+fi
+###############################################################################
+echo "
+FUNCTION DELETE_${FUNCNAME}()
+
+        DEFINE ans_yn            CHAR(1)
+        DEFINE ret_code          SMALLINT
+
+    IF 
+" >> $AQU_FILE
+###############################################################################
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+j=`expr $j + 1`
+	if [ $j -eq $ORI_TTL ] ; then
+		echo "	${BUFFER}.${column} IS NULL " >> $AQU_FILE
+	else
+		echo "	${BUFFER}.${column} IS NULL AND " >> $AQU_FILE
+	fi
+done
+###############################################################################
+echo "
+	THEN
+       MESSAGE \"\"
+       ERROR \"No record selected\"
+       RETURN
+    END IF
+
+    IF ( ${F_CHAR}_cur_open = TRUE  ) THEN
+
+        CALL ${BUFFER}_2_${HLD_BUF}()
+        INITIALIZE ans_yn TO NULL
+        WHILE ans_yn IS NULL
+            PROMPT \"Are you sure (Y/N) ? \" FOR ans_yn
+            LET ans_yn = UPSHIFT(ans_yn)
+            CASE ans_yn
+                WHEN 'Y'
+                    MESSAGE \"Deleting this row\" " >> $AQU_FILE
+###############################################################################
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    BEGIN WORK" >> $AQU_FILE
+fi
+###############################################################################
+echo "
+                    DELETE FROM ${TABLE_A} WHERE rowid = ${BUF_ROWID}
+                    IF (SQLCA.SQLCODE = 0) THEN
+" >> $AQU_FILE
+###############################################################################
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    	COMMIT WORK" >> $AQU_FILE
+fi
+###############################################################################
+echo " 
+                        CALL i_${BUFFER}()
+                        CALL i_${HLD_BUF}()
+                        CALL dsp_${BUFFER}()
+						MESSAGE \"\"
+                        MESSAGE \"This Row has been DELETED...\" 
+                        LET ${F_CHAR}_upd_flag = 1
+                    ELSE
+" >> $AQU_FILE
+###############################################################################
+if [ "$TRANSACTIONS" = "ON" ] ; then
+echo "
+                    	ROLLBACK WORK " >> $AQU_FILE
+fi
+###############################################################################
+echo "
+			MESSAGE \"\"
+                        ERROR \"Couldn\'t DELETE this row: \", SQLCA.SQLCODE
+                        LET ${F_CHAR}_ret_flag = FALSE
+                        CALL ${HLD_BUF}_2_${BUFFER}()
+                        CALL dsp_${BUFFER}()
+                    END IF
+                    EXIT CASE
+                WHEN 'N'
+                    LET ${F_CHAR}_ret_flag = TRUE
+                    EXIT CASE
+                OTHERWISE
+					MESSAGE \"\"
+                    MESSAGE \"Please answer with Y/N \"
+                    SLEEP $SLEEP_SPEED
+                    MESSAGE \"\"
+                    INITIALIZE ans_yn TO NULL
+                    EXIT CASE
+            END CASE
+        END WHILE
+    END IF
+    MESSAGE \"\"
+END FUNCTION " >> $AQU_FILE
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-16"
+fi
+###############################################################################
+if [ -s ${BLOB_TMP} ] ; then
+   echo "
+FUNCTION view_${PREFIX_A}_blobs()
+
+ MESSAGE \"VIEW ONLY -- NO UPDATE -- [!] KEY TO VIEW -- ESC|DEL|CTRL-C TO END\"
+           ATTRIBUTE ( REVERSE )
+
+   INPUT BY NAME " >> $AQU_FILE
+###############################################################################
+
+j=0
+BLOB_TTL=`wc -l ${BLOB_TMP} | $AWK ' { print $1 } ' `
+for blob in `cat ${BLOB_TMP}`
+do
+j=`expr $j + 1`
+if [ $j -eq $BLOB_TTL ] ; then
+echo "               ${BUFFER}.${blob} " >> $AQU_FILE
+else
+echo "               ${BUFFER}.${blob}, " >> $AQU_FILE
+fi
+done 
+###############################################################################
+#do-me
+echo " WITHOUT DEFAULTS "  >> $AQU_FILE
+# j=0
+# for blob in `cat ${BLOB_TMP}`
+# do
+# j=`expr $j + 1`
+# if [ $j -eq $BLOB_TTL ] ; then
+# echo "               ${SCR_RECORD}.${blob} " >> $AQU_FILE
+# else
+# echo "               ${SCR_RECORD}.${blob}, " >> $AQU_FILE
+# fi
+# done 
+###############################################################################
+echo "
+             ON KEY (CONTROL-C, DELETE, INTERRUPT )
+                EXIT INPUT
+   END INPUT
+
+   MESSAGE \"\"
+
+END FUNCTION 
+   " >> $AQU_FILE
+fi
+
+###############################################################################
+echo "
+FUNCTION get_${PREFIX_A}_blobs()    
+   " >> $AQU_FILE
+   for column in `cat ${BLOB_TMP}`
+   do
+       echo "
+
+       SELECT ${column}   
+         INTO ${BUFFER}.${column}   
+         FROM ${TABLE_A}
+        WHERE ROWID = ${BUF_ROWID}
+      DISPLAY BY NAME ${BUFFER}.${column} 
+   " >> $AQU_FILE
+
+   done
+   echo "
+END FUNCTION 
+" >> $AQU_FILE
+############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-17"
+fi
+############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-18"
+fi
+############################################################################
+echo "${VAL_FILE}:	Creating validate field routines..."
+############################################################################
+echo "
+   {
+   -------------------------------------------------------------------
+  
+       PROGRAM: $PROGRAM 
+        MODULE: $VAL_FILE
+   DESCRIPTION: Validate Fields Routines
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${VAL_FILE}
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${VAL_FILE}
+fi
+echo "
+
+   }
+GLOBALS \"$GLOB_FILE\"
+
+" >> ${VAL_FILE}
+############################################################################
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+  j=`expr $j + 1`
+echo "
+FUNCTION val_${column}()
+
+ # UNCOMMENT THIS ONLY IF YOU CALL IT FROM INPUT BLOCKS IN ${AQU_FILE}
+ 
+ # DEFINE val_${column} LIKE ${TABLE_A}.${column} 
+ #
+ # LET val_${column} = 0      # Use only one of the three!
+ # LET val_${column} = \"\"
+ # INITIALIZE val_${column} TO NULL
+
+ # SELECT UNIQUE ${column}
+ #   INTO val_${column}
+ #   FROM ${TABLE_A}   # <--- This actually should be the look-up table!
+ #  WHERE ${column} = ${BUFFER}.${column}  
+
+ # RETURN SQLCA.SQLCODE
+ 
+END FUNCTION
+" >> ${VAL_FILE}
+done
+############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19"
+fi
+echo "${ZOOM_MODS}:	Creating zoom modules..."
+echo "
+   {
+   -------------------------------------------------------------------
+       PROGRAM: $PROGRAM 
+        MODULE: $ZOOM_MODS
+   DESCRIPTION: Zoom Pop-Up Modules
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${ZOOM_MODS}
+
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${ZOOM_MODS}
+fi
+
+echo "
+
+   }
+
+GLOBALS \"$GLOB_FILE\"
+
+" >> ${ZOOM_MODS}
+
+###############################################################################
+j=0
+for column in `cat ${MASTER_COL_FILE}`
+do
+  j=`expr $j + 1`
+  ARRAY_NAME=a_${column}
+  ARRAY_CURSOR=z_${j}_cur
+  POPUP_TBL=${column}
+  POPUP_WIN=z_${column}
+  SCR_ARRAY=${column}_scr_arr
+  echo "
+FUNCTION zoom${column}()
+   {
+      DEFINE answer  CHAR(1)
+
+      DEFINE ${ARRAY_NAME} ARRAY[50] OF RECORD
+" >> ${ZOOM_MODS}
+###############################################################################
+$AWK ' 
+    { gsub( ",", " ", $0 ) }
+    { if ( NR == '$j' ) { printf("          %s\n", $0 ) } } 
+' ${MASTER_REC_FILE} >> ${ZOOM_MODS}
+###############################################################################
+echo "
+      END RECORD
+
+      DEFINE i smallint
+      DEFINE j smallint
+         FOR i = 1 to 100 INITIALIZE ${ARRAY_NAME}[i].* TO NULL END FOR
+
+     DECLARE ${ARRAY_CURSOR} SCROLL CURSOR FOR
+      SELECT ${column} FROM ${POPUP_TBL}
+       ORDER BY ${column}
+
+         LET int_flag = 0
+         LET i = 1
+     FOREACH ${ARRAY_CURSOR} INTO ${ARRAY_NAME}[i].*
+             LET i = i + 1
+             IF STATUS != 0 THEN EXIT FOREACH END IF
+         END FOREACH
+         LET i = i - 1
+
+        OPEN WINDOW ${POPUP_WIN} AT 1,1 WITH FORM \"${POPUP_WIN}\"
+             ATTRIBUTE (BORDER)
+
+        CALL set_count(i)
+     DISPLAY ARRAY ${ARRAY_NAME} TO ${SCR_ARRAY}.*
+         LET j = arr_curr()
+
+         IF ( int_flag = 0 ) THEN
+               # LET ${BUFFER}.${column}	= ${ARRAY_NAME}[j].${column}
+               # LET ${HLD_BUF}.${column}	= ${BUFFER}.${column}
+               CLOSE WINDOW ${POPUP_WIN}
+               # DISPLAY BY NAME ${BUFFER}.${column}
+         ELSE
+                 LET int_flag = 0
+               CLOSE WINDOW ${POPUP_WIN}
+         END IF
+
+     MESSAGE \"\"
+
+     RETURN ${ARRAY_NAME}[j].${column}
+   }
+END FUNCTION
+" >> ${ZOOM_MODS}
+done
+################################################################################
+# REPORT MENU MODULE 
+################################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-19"
+fi
+###############################################################################
+echo " 
+   {
+   -------------------------------------------------------------------
+       PROGRAM: $PROGRAM 
+        MODULE: $RPT_MENU_FILE
+   DESCRIPTION: Report Menu Module
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+         LOGIN: $LOGNAME
+       CREATED: `date`
+     LIBRARIES:      
+" > ${RPT_MENU_FILE}
+
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${RPT_MENU_FILE}
+fi
+
+echo "
+
+   }
+
+GLOBALS \"$GLOB_FILE\"
+
+FUNCTION rpt_${TABLE_A}()
+
+    MENU \"Reports\"
+
+        COMMAND \"1\" \"Query Dump\"
+                CALL rpt_1_${TABLE_A}()
+
+        COMMAND \"Exit\" \"Return to previous menu\"
+                EXIT MENU
+    END MENU
+
+END FUNCTION 
+
+" >> ${RPT_MENU_FILE}
+################################ REPORT MODULE ##############################
+#                              db|table|col
+# $AWK ' { printf("%s|%s|%s|\n", "'$DB'", "'$TABLE'", $1 ) } ' ${COLUMN_FILE} > ${RECORD_FILE} 
+# $AWK -F"|" 'system("1col.4ge "$1" "$2" "$3 ) ' ${RECORD_FILE} > ${MASTER_REC_FILE} 2>/dev/null
+sed -e 's/SERIAL/INTEGER/g' -e 's/NOT NULL//' -e 's/serial/integer/g' -e 's/not null//'  ${MASTER_REC_FILE} > FUBR.TMP
+mv FUBR.TMP ${MASTER_REC_FILE}
+#############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-20"
+fi
+###############################################################################
+echo "
+   {
+   --------------------------------------------------------------
+       PROGRAM: $PROGRAM 
+        MODULE: $RPT_FGL_FILE
+   DESCRIPTION: A default report to run based on the query the user provides
+                on-screen.
+          MAKE: $MAKEFILE
+     DATA BASE: $DB
+        TABLES: ${TABLE_A}
+       GLOBALS: ${GLOB_FILE}
+        AUTHOR: Tim Schaefer, Data Design Technologies, Inc.
+                Copyright 1999 All Rights Reserved.
+  
+         LOGIN: $LOGNAME
+
+       CREATED: `date`
+  
+     LIBRARIES:      
+" > ${RPT_FGL_FILE}
+
+if [ -f $RCS_LOG_TXT ] ; then
+cat $RCS_LOG_TXT >> ${RPT_FGL_FILE}
+fi
+
+echo "
+
+   }
+
+GLOBALS \"$GLOB_FILE\"  
+
+FUNCTION rpt_1_${TABLE_A}() 
+
+  DEFINE ${RPT_RECORD} RECORD  
+" >> ${RPT_FGL_FILE}
+###############################################################################
+TTL=`wc -l ${MASTER_REC_FILE} | $AWK ' { print $1 } ' `
+j=0
+cat ${MASTER_REC_FILE} >> ${RPT_FGL_FILE}
+    echo "              , r_${ROWID}    INTEGER
+          END RECORD 
+
+  DEFINE file_name            char(80)
+  DEFINE rpt_qry_text         char(2000)
+
+   INITIALIZE ${RPT_RECORD}.* TO NULL
+   INITIALIZE file_name      TO NULL
+
+    LET rpt_qry_text = 
+       \" SELECT \", " >> ${RPT_FGL_FILE}
+###############################################################################
+j=0
+for col in ` cat ${COLUMN_FILE} `
+do
+    j=`expr $j + 1`
+    if [ $j -eq $TTL ]; then
+         echo "            \"  ${col}, rowid  \", " >> ${RPT_FGL_FILE}
+    else
+         echo "            \"  ${col}, \", " >> ${RPT_FGL_FILE}
+    fi
+done
+###############################################################################
+echo "         \" FROM ${TABLE} \",
+               \" WHERE \", $CONSTRUCT_A CLIPPED
+
+      PREPARE rpt_srch FROM rpt_qry_text
+      DECLARE ${RPT_CURSOR} CURSOR FOR rpt_srch
+
+          LET file_name = \"${RPT_RPT_FILE}\"
+
+        START REPORT ${RPT_NAME} TO file_name
+
+      FOREACH ${RPT_CURSOR} INTO ${RPT_RECORD}.*
+              IF STATUS != 0 THEN EXIT FOREACH END IF
+              OUTPUT TO REPORT ${RPT_NAME}(${RPT_RECORD}.*)
+                  INITIALIZE ${RPT_RECORD}.* TO NULL
+          END FOREACH
+       FINISH REPORT ${RPT_NAME}
+
+END FUNCTION
+
+REPORT ${RPT_NAME}( r )
+
+       DEFINE r RECORD " >> ${RPT_FGL_FILE}
+###############################################################################
+j=0
+cat ${MASTER_REC_FILE} >> ${RPT_FGL_FILE}
+###############################################################################
+echo "              , r_${ROWID}    INTEGER
+          END RECORD
+
+OUTPUT
+            PAGE LENGTH 66
+            LEFT MARGIN 0
+           RIGHT MARGIN 80
+             TOP MARGIN 0
+          BOTTOM MARGIN 0
+
+FORMAT
+
+	PAGE HEADER
+		PRINT 	ASCII 12  { CTRL-L }
+		PRINT	COLUMN  1,TODAY,
+			COLUMN 12,TIME,
+			COLUMN 40,\"$TABLE_A Query Report\",
+			COLUMN 75,PAGENO USING \"<<<<<\"
+		PRINT	COLUMN 1,\"______________________________________________________________________________\"
+
+	ON EVERY ROW 
+ " >> ${RPT_FGL_FILE}
+###############################################################################
+j=0
+$AWK ' { printf("\t\tPRINT\tCOLUMN 1,\"%20s:\",r.%s\n",$1, $1 ) } 
+' ${COLUMN_FILE} >> ${RPT_FGL_FILE}
+###############################################################################
+echo "        SKIP 1 LINES
+     {
+	PAGE TRAILER
+
+		PRINT	COLUMN  1,TODAY USING \"mm/dd/yy\",
+			COLUMN 12,TIME,
+			COLUMN 35,\"Report\",
+			COLUMN 75,PAGENO USING \"<<<<<\"
+		PRINT	COLUMN 1,\"______________________________________________________________________________\"
+
+     }
+END REPORT " >> ${RPT_FGL_FILE}
+###############################################################################
+if [ $DEBUG -eq  1 ] ; then
+   echo "-21"
+fi
+###############################################################################
+# These are things to enhance your application.  Uncomment them once you 
+# understand where they exist, and make sure they can be found.  
+# cp $INX_SRC/fgiusr.c .
+# cp $INX_SRC/get_uid.c .
+# cp ~/Work/4GL/pop* .
+# cp ~/Work/4GL/show* .
+echo "${MAKEFILE}:		Creating ${MAKEFILE} for ${PROGRAM}..."
+echo "${BASE_FGL_FILE}.4gl
+${BASE_SET_GLOB}.4gl
+${BASE_AQU_FILE}.4gl
+${BASE_VAL_FILE}.4gl
+${BASE_RPT_MENU}.4gl
+${BASE_RPT_FILE}.4gl
+${BASE_ZOOM_MODS}.4gl" > fl.lst
+
+# Uncomment these two if you uncomment the cp commands above
+# ls pop*.4gl >> fl.lst
+# ls show*.4gl >> fl.lst
+
+ls *.c >cl.lst 2>/dev/null 
+echo "$PROGRAM" > ex.lst
+echo "${BASE_GLOB_FILE}.4gl " > gl.lst
+echo "$SCREENS" > pl.lst
+echo "make_mk $MAKEFILE"
+make_mk $MAKEFILE
+echo "Use the command \" make -f $MAKEFILE \" to compile your source code..."
+rm *.tmp  *.lst

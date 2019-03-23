@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<xml>
+	<TB Name="Opers">
+		<BT Name="Select" PText="Select"/>
+		<BT Name="Insert" PText="Insert into"/>
+		<BT Name="Update" PText="Update Set"/>
+		<BT Name="Delete" PText="Delete from"/>
+		<BT Name="Drop" PText="Drop"/>
+		<BT Name="From" PText=" From"/>
+		<BT Name="Where" PText=" Where"/>
+		<BT Name="Order By" PText=" Order By"/>
+	</TB>
+	<TB Name="Agreg">
+		<BT Name="Cnt*" PText=" Count(*)"/>
+		<BT Name="Cnt" PText="Count()"/>
+		<BT Name="Sum" PText="Sum()"/>
+		<BT Name="Avg" PText="Avg"/>
+		<BT Name="Min" PText="Min()"/>
+		<BT Name="Max" PText="Max()"/>
+		<BT Name="Mod" PText="Mod(,)"/>
+		<BT Name="Trunc" PText="Trunc(,)"/>
+		<BT Name="GrpBy" PText="Group By"/>
+	</TB>
+	<TB Name="Adv">
+		<BT Name="Distinct" PText="Distinct"/>
+		<BT Name="Into" PText="Into"/>
+		<BT Name="Union" PText="Union"/>
+		<BT Name="Having" PText="Having"/>
+		<BT Name="Desc" PText="Desc"/>
+		<BT Name="Asc" PText="Asc"/>
+		<BT Name="Between" PText="Between"/>
+		<BT Name="All" PText="All"/>
+	</TB>
+	<TB Name="Cond">
+		<BT Name="Not" PText="Not"/>
+		<BT Name="Null" PText="Null"/>
+		<BT Name="On" PText="On"/>
+		<BT Name="In" PText="In"/>
+		<BT Name="Or" PText="Or"/>
+		<BT Name="And" PText="And"/>
+		<BT Name="Any" PText="Any"/>
+		<BT Name="Exists" PText="Exists"/>
+		<BT Name="Like" PText="Like"/>
+		<BT Name="&lt;" PText="&lt;"/>
+		<BT Name="&gt;" PText="&gt;"/>
+	</TB>
+	<TB Name="Grants">
+		<BT Name="Grant" PText="Grant"/>
+		<BT Name="Revoke" PText="Revoke"/>
+		<BT Name="Role" PText="Role"/>
+		<BT Name="Connect" PText="Connect"/>
+		<BT Name="Resource" PText="Resource"/>
+		<BT Name="Public" PText="Public"/>
+	</TB>
+	<TB Name="Construct">
+		<BT Name="Create" PText="Create"/>
+		<BT Name="Alter" PText="Alter"/>
+		<BT Name="Table" PText="Table"/>
+		<BT Name="Trigger" PText="Trigger"/>
+		<BT Name="View" PText="View"/>
+		<BT Name="Index" PText="Index"/>
+		<BT Name="Rowid" PText="Rowid"/>
+		<BT Name="Lock" PText="Lock"/>
+		<BT Name="With" PText="With"/>
+	</TB>
+	<TB Name="Patterns">
+		<BT Name="Sele" PText="Select * 
+From 
+Where 
+Group By 
+Having 
+Order By 
+Into Temp 
+With No Log"/>
+		<BT Name="Inse" PText="Insert Into () Values ()"/>
+		<BT Name="Upda" PText="Update Set Where"/>
+		<BT Name="Dele" PText="Delete From Where"/>
+		<BT Name="Drop" PText="Drop Temp Table"/>
+		<BT Name="upst" PText="update statistics high for table"/>
+		<BT Name="setI" PText="set isolation dirty read;"/>
+		<BT Name="setlock" PText="set lock mode to wait 10"/>
+		<BT Name="SetRol" PText="Set Role Absolute"/>
+		<BT Name="LockT" PText="Lock Table In Exclusive Mode"/>
+		<BT Name="SetEx" PText="Set Explain On Avoid_Execute"/>
+		<BT Name="SetPD" PText="Set PDQPriority"/>
+		<BT Name="SetSA" PText="Set Session Authorization to &quot;slr&quot;"/>
+		<BT Name="dbX" PText="database bc exclusive"/>
+	</TB>
+	<TB Name="Optimiz Hints">
+		<BT Name="explain" PText="{+Explain}"/>
+		<BT Name="ordered" PText="{+Ordered}"/>
+		<BT Name="hash" PText="{+USE_HASH (a /PROBE, b /BUILD)}"/>
+		<BT Name="index" PText="{+index (t_n i_n)}"/>
+		<BT Name="avoid_f" PText="{+AVOID_FULL(tabname)}"/>
+	</TB>
+	<TB Name="X">
+		<BT Name="current" PText="current"/>
+		<BT Name="today" PText="today"/>
+		<BT Name="user" PText="user"/>
+		<BT Name="dbinfo" PText="dbinfo()"/>
+	</TB>
+</xml>

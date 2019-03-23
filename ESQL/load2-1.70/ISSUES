@@ -1,0 +1,19 @@
+There are some unresolved, difficult issues.
+
+2. Indicator variables.
+   I've tested that indicator variables should be declared as int and not short
+   (as specified in ESQLC guide).
+   If declared as short then it happens that PUT statement can overwrite 
+   some other variables. For plain INSERT short is ok.
+   It happens not always but only in some cases.
+   Tested under Linux with CSDK 2.80 and IDS 9.30, the same symptoms happens
+   on SCO 5.0.5 with IDS 7.31 CSDK 2.30.
+   
+    - it should return error message containing words THREADLIB or -thread
+      otherwise.
+   However on SCO 5.0.6 CSDK v 2.80 returns library list altough this
+   libraries does not exist!
+   In such cases you should invoke configure in following way:
+     ./configure --disable-ifxthreads
+   to compile succesfully.
+

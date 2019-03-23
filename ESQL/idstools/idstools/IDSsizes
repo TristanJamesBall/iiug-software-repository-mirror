@@ -1,0 +1,168 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSsizes
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:06 $
+#     $Locker:  $
+#        $Log: IDSsizes,v $
+#        Revision 1.1  2000/06/24 16:43:06  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+get_buff_size()
+{
+BUFF_SIZE=`onstat -b | grep "buffer size" | awk '
+BEGIN {
+      tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+        { if ( tok_arr[i] == "buffer" )
+                {
+                buffer_size=tok_arr[i-1]
+                { printf ("%s", buffer_size ) }
+                }
+        }
+      }
+}
+} ' `
+page_size=$BUFF_SIZE
+}
+################################################################################
+run_rpt()
+{
+dbschema -d ${DATA_BASE} -t ${TABLE} | awk ' 
+ /^\{ TABLE / { printf (" %s ", $0 ) }
+ / \}$/ { printf ("%s\n", $0 ) }
+' | grep "^ { TABLE" | sed -e '/^$/d' -e 's/} {/}\
+{/' -e 's/^ //' -e 's/  / /g'  | uniq | awk ' BEGIN {
+tabname="";
+rowsize=0 ;
+numcols=0;
+idxsize=0;
+page_size='$BUFF_SIZE' ;
+n_rows='$NROWS'
+page_use=page_size-28;
+data_pages=0
+kb_req=0
+
+# { printf ("%s", "----------------------------------------------------------------------" ) }
+# { printf ("%s\n", "------------------------------" ) }
+# { printf ("%s %d\n", "Page Size:",  page_size ) }
+# { printf ("%-20s %10s %10s %10s %8s %10s %10s\n", "Table Owner/Name", "Row Size", "Columns", "Idx Size", "Rows", "Data Pages", "KB Needed" ) }
+# { printf ("%s", "----------------------------------------------------------------------" ) }
+# { printf ("%s\n", "------------------------------" ) }
+                                             }
+{
+
+tabname=$3;
+rowsize=$7 ;
+numcols=$12;
+idxsize=$16;
+name_cnt = split( $3, name_arr, "\."  )
+tabname=name_arr[2];
+data_pages=0
+
+{ if ( n_rows > 0 )
+     {
+     { if ( rowsize < page_use )
+          {
+          data_pages = n_rows/( page_use/rowsize)
+          }
+     }
+
+     { if ( rowsize > page_use )
+          {
+          data_pages = page_use 
+          }
+     }
+
+     }
+}
+
+{ if ( ( data_pages == 0 )  || ( n_rows == 0 )  )
+     {
+       data_pages = 0
+     }
+}
+
+# kb_req = ( data_pages * page_size ) / 1024  ;
+kb_req = ( data_pages * page_size )   ;
+
+{ printf ("%-20s %10d %10d %10d %10d %10d %10d\n", tabname, rowsize, numcols, idxsize , n_rows, data_pages, kb_req ) }
+
+} '
+}
+################################################################################
+gen_rpt()
+{
+dbaccess $DATA_BASE 1>/dev/null 2>&1 <<+
+UNLOAD TO $TABLE_LIST DELIMITER " "
+select tabname , nrows from systables
+where tabid > 99
+order by tabname
++
+echo "
+--------------------------------------------------------------------------------------------
+Table Owner/Name       Row Size    Columns   Idx Size  Rows      Data Pages  Approx Bytes
+--------------------------------------------------------------------------------------------
+"
+cat ${TABLE_LIST} | while read TABLE NROWS
+do
+	run_rpt 
+done
+}
+################################################################################
+disp_usage()
+{
+echo "
+Usage:  $0  data-base
+"
+}
+################################################################################
+DATA_BASE=$1
+TABLE_LIST=/tmp/${DATA_BASE}.tables.dat
+if [ $# -lt 1 ] ; then
+	disp_usage
+else
+	get_buff_size
+	gen_rpt
+fi
+

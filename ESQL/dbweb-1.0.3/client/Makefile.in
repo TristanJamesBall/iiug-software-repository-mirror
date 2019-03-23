@@ -1,0 +1,192 @@
+
+# Makefile.in generated automatically by automake 1.4 from Makefile.am
+
+# Copyright (C) 1994, 1995-8, 1999 Free Software Foundation, Inc.
+# This Makefile.in is free software; the Free Software Foundation
+# gives unlimited permission to copy and/or distribute it,
+# with or without modifications, as long as this notice is preserved.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY, to the extent permitted by law; without
+# even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+# PARTICULAR PURPOSE.
+
+# ESQL/C Compiler
+include esqlc.mk
+
+SHELL = @SHELL@
+
+srcdir      = @srcdir@
+top_srcdir  = @top_srcdir@
+
+DESTDIR = .
+
+top_builddir = .
+
+AUTOCONF = autoconf
+
+INSTALL = ./install-sh
+transform = @program_transform_name@
+
+host_alias = @host_alias@
+host_triplet = @host@
+AS = @AS@
+AWK = @AWK@
+CC = @CC@
+ESQLC_AIXLOCT      = @ESQLC_AIXLOCT@
+ESQLC_COMMAND      = @ESQLC_COMMAND@
+ESQLC_INCLDIR      = @ESQLC_INCLDIR@
+ESQLC_VERSION      = @ESQLC_VERSION@
+ESQLC_VERTEXT      = @ESQLC_VERTEXT@
+INFORMIXDIR        = @INFORMIXDIR@
+HAVE_WORKING_CONST = @HAVE_WORKING_CONST"
+INFORMIXDIR		   = @INFORMIXDIR@
+DBW_WEBOWNER        = @DBW_WEBOWNER@
+DBW_INDENT        = @DBW_INDENT@
+DBW_ALARM         = @DBW_ALARM@
+DBW_PORT          = @DBW_PORT@
+DBW_EXPIRY        = @DBW_EXPIRY@
+DBW_MAXLINE       = @DBW_MAXLINE@
+DBW_BINPATH       = @DBW_BINPATH@
+DBW_MONFILE       = @DBW_MONFILE@
+
+OFILES.o          = @MISSING_OBJECTS@
+LIBS              = @LIBS@
+INCDIRS           = -I. -I${ESQLC_INCLDIR}
+PACKAGE = @PACKAGE@
+VERSION = @VERSION@
+
+OFLAGS      = -g -DEBUG_MALLOC
+OFLAGS      = -O2
+XLLAGS      = -v
+XLLAGS      = 
+HAVE_CONFIG_H = @DEFS@
+UFLAGS    	  = # User flags for C compiler; always overridable on command line
+PFLAGS     	  = ${HAVE_CONFIG_H} ${ESQLC_AIXLOCT}
+STRIP     	  = #-s
+LDFLAGS   	  = ${STRIP} @LDFLAGS@
+CFLAGS        = ${UFLAGS} ${INCDIRS} ${OFLAGS} ${XFLAGS} ${PFLAGS}
+MX        	  = chmod a+x
+RM        	  = rm -f
+CP        	  = cp
+MV         	  = mv
+
+ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
+DIST_COMMON =  Makefile.in aclocal.m4 config.guess config.sub \
+configure configure.in install-sh dbweb.dat dbwebd.sh.in
+
+DBWEBD_FILES = dbwebd dbwebd.sh
+MON_FILES    = dbweb.dat 
+SRCD_O = dbwebd.o dbio.o
+SRCD_C = dbwebd.c dbio.c
+GEN_DIST = dbweb.h dbwebd.h dbwebd.sh.in esqlc.mk esqlinfo.h config.h.in
+DISTFILES = $(DIST_COMMON) $(SOURCES) $(HEADERS) $(EXTRA_DIST) $(SRCD_C) \
+	 $(SRCD_C) $(GEN_DIST) $(MON_FILES)
+
+CONFIG_HEADER = config.h
+
+TAR = tar
+
+GZIP_ENV = --best
+# I hate it when this says there is nothing to be done
+all: all-redirect dbwebd
+	@-ls -il 1>/dev/null 2>/dev/null
+
+Makefile: Makefile.in  $(top_builddir)/config.status $(BUILT_SOURCES)
+	@cd $(top_builddir) \
+	  && CONFIG_FILES=$@ CONFIG_HEADERS= $(SHELL) ./config.status
+
+## On AIX, zapping the .SUFFIXES means that the null suffix rules
+## do not work after the suffix is restored.  So, define our own
+## null suffix rule for making shell scripts.
+.sh:
+	${RM} $@; 
+	${CP} $< $@; 
+	${MX} $@
+
+$(ACLOCAL_M4):  configure.in 
+
+config.status: configure 
+	$(SHELL) ./config.status --recheck
+$configure: configure.in $(ACLOCAL_M4) 
+	@$(AUTOCONF)
+
+# This directory's subdirectories are mostly independent; you can cd
+# into them and run `make' without going through this Makefile.
+# To change the values of `make' variables: instead of editing Makefiles,
+# (1) if the variable is set in `config.status', edit `config.status'
+#     (which will cause the Makefiles to be regenerated when you run `make');
+# (2) otherwise, pass the desired values on the `make' command line.
+
+distdir = client
+top_distdir = ../$(distdir)
+
+dist: distdir
+	@-chmod -R a+r $(distdir)
+	@ZIP=$(GZIP_ENV) $(TAR) chozf $(distdir).tar.gz ./$(distdir)
+	@-rm -rf $(distdir)
+dist-all: distdir
+	@-chmod -R a+r $(distdir)
+	@GZIP=$(GZIP_ENV) $(TAR) chozf $(distdir).tar.gz $(distdir)
+	@-rm -rf $(distdir)
+distdir: $(DISTFILES)
+	@-rm -rf $(distdir)
+	@mkdir $(distdir)
+	@-chmod 777 $(distdir)
+	@here=`cd $(top_builddir) && pwd`; \
+	top_distdir=`cd $(distdir) && pwd`; \
+	distdir=`cd $(distdir) && pwd`; \
+	cd $(top_srcdir) 
+	@for file in $(DISTFILES); do \
+	  d=$(srcdir); \
+	  if test -d $$d/$$file; then \
+	    cp -pr $$d/$$file $(distdir)/$$file; \
+	  else \
+	    test -f $(distdir)/$$file \
+	    || ln $$d/$$file $(distdir)/$$file 2> /dev/null \
+	    || cp -p $$d/$$file $(distdir)/$$file || :; \
+	  fi; \
+	done
+
+install-am: 
+	@$(MAKE) 
+
+# The permissions of the files may be inaccurate but these are what I 
+# think they should be.
+install: dbwebd
+	@echo "Copying dbwebd files to $(DBW_BINPATH) " 
+	@list='$(DBWEBD_FILES)'; for p in $$list; do \
+	  if test -f $$p; then \
+		echo " $(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 500 $(DBW_BINPATH) ";\
+		$(INSTALL) $$p -o $(DBW_WEBOWNER) -g $(DBW_WEBOWNER) \
+          -m 500 $(DBW_BINPATH) ;\
+	  fi; \
+	done
+
+# I hate it when this says there is nothing to be done
+all-am: Makefile 
+	@-ls -il 1>/dev/null 2>/dev/null
+
+# I hate it when this says there is nothing to be done
+all-redirect: 
+	@-ls -il 1>/dev/null 2>/dev/null
+
+dbwebd: $(SRCD_O)
+	${ESQL} -o $@ ${SRCD_O} ${LDFLAGS} ${LIBS}
+	@echo "Stripping the binary"
+	@strip dbwebd
+
+clean-am:  
+
+clean: 
+	@-rm -rf *.o $(PROGRAMS) $(OBS_O) $(SRCD_O) dbwebd
+
+.PHONY: distdir install-am install all-redirect all-am all clean 
+
+dbwebd.o : dbwebd.h
+dbio.o : dbwebd.h dbweb.h
+
+# Tell versions [3.59,3.63) of GNU make to not export all variables.
+# Otherwise a system limit (for SysV at least) may be exceeded.
+.NOEXPORT:

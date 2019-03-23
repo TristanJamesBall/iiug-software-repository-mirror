@@ -1,0 +1,100 @@
+# Process this file with autoconf to produce a configure script.
+#******************************************************************************
+#
+#  NAME:	configure.in
+#               $Id: configure.in,v 1.4 1999/07/21 21:32:16 hugo Exp $
+#		Copyright (C) by Martin Garlichs
+#
+#  PROJECT:	tbschema
+#
+#  TASK:	create a configure script for creating makefiles
+#
+#  LICENCE:
+#  This program is free software; you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published by
+#  the Free Software Foundation; either version 2, or (at your option)
+#  any later version.
+#
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
+# 
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software
+#  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.    
+#
+#******************************************************************************
+AC_INIT(tbschema.h)
+AC_PREREQ(2.10)dnl	dnl Minumum Autoconf requirements
+AC_CONFIG_HEADER("config.h")
+# system information:
+AC_CANONICAL_SYSTEM
+# version code:
+V_MAJOR=1
+V_MINOR=0
+PACKAGE=tbschema
+VERSION=${V_MAJOR}.${V_MINOR}
+PACKAGE_VERSION="$PACKAGE-v$VERSION"
+AC_DEFINE_UNQUOTED(PACKAGE, "$PACKAGE")
+AC_DEFINE_UNQUOTED(VERSION, "$VERSION")
+AC_DEFINE_UNQUOTED(PACKAGE_VERSION, "$PACKAGE_VERSION")
+AC_SUBST(PACKAGE)
+AC_SUBST(VERSION)
+AC_SUBST(PACKAGE_VERSION)
+# checking type and version of Informix database
+AC_SUBST(INFORMIXDIR)
+# test for cross compiler
+if test "${program_prefix}" != "NONE"; then
+	CROSS_COMPILE="${program_prefix}"
+        # set CC to do feature checking with correct compiler
+	CC=${program_prefix}${CC-gcc}
+fi
+AC_SUBST(CROSS_COMPILE)
+# Check for programs
+AC_PROG_AWK
+AC_PROG_CC(gcc)
+AC_PROG_INSTALL
+AC_PROG_LN_S
+AC_PROG_MAKE_SET
+# setting compiler flags
+AC_DEFINE_UNQUOTED(COMPILER_CFLAGS, "$COMPILER_CFLAGS")
+AC_DEFINE_UNQUOTED(EXTRA_COMPILER_CFLAGS, "$EXTRA_COMPILER_CFLAGS")
+if test "${ac_cv_prog_gcc}" = yes; then
+	COMPILER_CFLAGS="\${GCC_CFLAGS}"
+	EXTRA_COMPILER_CFLAGS="\${EXTRA_GCC_CFLAGS}"
+else
+	COMPILER_CFLAGS="\${NOGCC_CFLAGS}"
+	EXTRA_COMPILER_CFLAGS="\${EXTRA_NOGCC_CFLAGS}"
+fi
+if test "${program_prefix}" != "NONE"; then
+        # works fine with Linux and i386-sco-gcc
+	COMPILER_CFLAGS="${COMPILER_CFLAGS} -U__STDC__"
+fi
+COMPILER_CFLAGS="${COMPILER_CFLAGS} ${CFLAGS}"
+AC_SUBST(COMPILER_CFLAGS)
+AC_SUBST(EXTRA_COMPILER_CFLAGS)
+# check for libraries.
+AC_CHECK_LIB(d, main)
+AC_CHECK_LIB(m, main)
+# Check header files:
+AC_HEADER_STDC
+AC_CHECK_HEADERS(fcntl.h limits.h malloc.h unistd.h)
+# Checks for typedefs, structures, and compiler characteristics
+AC_C_CONST
+# Checks for library functions.
+AC_TYPE_SIGNAL
+AC_CHECK_FUNCS(putenv strdup strstr uname)
+# check for Informix version
+AC_MSG_CHECKING([Informix version])
+IFX_VERSION=[`esql -V | sed -ne '1 s/^[^0-9]*\([0-9]\)\.\([0-9]*\).*/\1\2/p'`]
+if test $IFX_VERSION -ge "700"; then
+	AC_DEFINE(HAVE_NCHAR)
+	ESQL_FLAGS="-DHAVE_NCHAR"
+fi
+AC_SUBST(ESQL_FLAGS)
+# generate Makefiles
+AC_OUTPUT(Makefile)
+
+
+

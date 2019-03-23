@@ -1,0 +1,4 @@
+# To Do list for Tclsql                                            -*- Text -*-
+0. free() memory
+1. a function that returns a list of the names of the rows to be returned from
+   a query.

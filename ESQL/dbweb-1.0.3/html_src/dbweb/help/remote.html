@@ -1,0 +1,103 @@
+<html>
+
+<head>
+<meta NAME="DESCRIPTION" CONTENT="DBWEB Informix Integrator and Monitor">
+<meta NAME="KEYWORDS" CONTENT="informix,dbweb,monitoring,monitor,integrator,integrate,remote,onstat,web">
+<link REL="stylesheet" type="text/css" href="../stylesheet/dbweb.css">
+<title>DBWEB Informix Integrator and Monitor </title>
+</head>
+
+<body background="../images/bg.gif">
+<div align="center"><center>
+
+<table WIDTH="95%">
+  <tr>
+    <td colspan="2" align="center" width="100%"><!--webbot bot="Include" U-Include="../incl/logo.html" TAG="BODY" startspan -->
+
+<table border="0" width="100%">
+  <tr>
+    <td width="50%"><p align="right"><a href="http://www.oninit.com"><img src="../images/oninit.gif" alt="Oninit" align="left" border="1" color="#000000" WIDTH="50" HEIGHT="52"></a></td>
+    <td width="50%"><a href="http://www.oninit.com/dbweb/index.html"><img src="../images/dbweb.jpg" alt="DBWeb" align="right" border="0" WIDTH="141" HEIGHT="75"></a></td>
+  </tr>
+</table>
+<!--webbot bot="Include" endspan i-checksum="59799" -->
+</td>
+  </tr>
+  <tr>
+    <td valign="top" width="25%"><!--webbot bot="Include" U-Include="../incl/help.html" TAG="BODY" startspan -->
+
+<table WIDTH="95%" CELLPADDING="10">
+  <tr>
+    <td WIDTH="25%" VALIGN="TOP"><h4><a href="index.html">Home</a></h4>
+    <h4><a href="install.html">Install and Configuration</a></h4>
+    <h4><a HREF="remote.html">Remote Monitoring</a></h4>
+    <h4><a href="faq.html">FAQ</a></h4>
+    <h4><a href="look.html">Look and Feel</a></h4>
+    <h4><a href="security.html">Security</a></h4>
+    <h4><a href="copyright.html">License</a></h4>
+    <p><b>Main Options</b></p>
+    <p><a href="connection.html">Connections</a><br>
+    <a href="sql.html">SQL</a><br>
+    <a href="server.html">Server</a><br>
+    <a href="databases.html">Databases</a><br>
+    <a href="tables.html">Tables</a><br>
+    <a href="indexes.html">Indexes</a><br>
+    <a href="views.html">Views</a><br>
+    <a href="triggers.html">Triggers</a><br>
+    <a href="procedures.html">Procedures</a><br>
+    </p>
+    <p><b>Entity Level</b></p>
+    <p><a href="ent_tables.html">Table</a><br>
+    <a href="ent_columns.html">Columns</a><br>
+    <a href="ent_indexes.html">Indexes</a><br>
+    <a href="ent_triggers.html">Constraints</a></p>
+    <p><a href="logout.html">Logout</a><br>
+    <a href="switch.html">Switch User</a></td>
+  </tr>
+</table>
+<!--webbot bot="Include" endspan i-checksum="30007" -->
+</td>
+    <td valign="top" width="75%"><h1>DBWeb, DBWebd and Remote Monitoring</h1>
+    <hr WIDTH="70%" align="center">
+    <p>DBWeb remote monitoring is maintained in one of two ways, with or without a controlling
+    database.&nbsp; Which method is used depends on the how the system is configured. &nbsp;
+    How is this configuration determined?<ul>
+      <li>If a DBWeb database is found in the instance that is being monitored then it will be
+        used to control the monitoring configuration</li>
+      <li>If no DBWeb is found the presence of the environment variables DBW_MONDB and DBW_MONINST
+        are tested for.&nbsp; If these are found then the database they point to are used to
+        control the monitoring system.</li>
+      <li>If neither of the above conditions are true then DBWeb will continue in a 'No Database'
+        mode.&nbsp; DBWeb will look for a control file (DBW_MONFILE)</li>
+      <li>The final configuration is the fallback, the embedded monitor options are used.</li>
+    </ul>
+    <h4>No Database</h4>
+    <p>The DBW_MONFILE [default: dbweb.dat] has a straightforward format, the command name and
+    the onstat option it refers to, for example</p>
+    <blockquote>
+      <blockquote>
+        <blockquote>
+          <blockquote>
+            <p><strong>disk|d<br>
+            users|u<br>
+            session|g_ses</strong></p>
+          </blockquote>
+        </blockquote>
+      </blockquote>
+    </blockquote>
+    <p>Not the anticipated preceding 'minus' is not required and spaces are replaced by
+    'underscores'.</p>
+    <p>If no monitor file is found then a standard list of options are used, these are
+    hardcoded and can be found in the file dbmonitor.ec</p>
+    <h4>'DBWeb' Database</h4>
+    <p>With a dbweb database then the monitoring options are under the full control of the
+    dbweb administrator. [available shortly]</p>
+    <p>&nbsp;&nbsp;&nbsp; </p>
+    <hr WIDTH="70%" align="center">
+    <p><br>
+    </td>
+  </tr>
+</table>
+</center></div>
+</body>
+</html>

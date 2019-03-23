@@ -1,0 +1,4 @@
+#! /usr/bin/ksh
+
+sort +6b -7 +5b -6 +3n -4 ~informix/.chunkList | printchunks.p
+##asksort -w -f7///C,6,3///N -i ~informix/.chunkList -o- -S 2>/dev/null | printchunks.p

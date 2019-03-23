@@ -1,0 +1,342 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSspaces
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:08 $
+#     $Locker:  $
+#        $Log: IDSspaces,v $
+#        Revision 1.1  2000/06/24 16:43:08  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+#
+#     Program: IDSspaces
+#      Author: Tim Schaefer
+#       Login: inxutil
+#     Created: April 1997
+# Description: IDSspaces reports on dbspace usage for a particular instance.
+#              The report is based on your ONCONFIG setting.  You can add
+#              UNIX sort parameters to this program on the command line to
+#              format the output.
+#       Usage: IDSspaces [ "wildcard" ]
+#
+#
+#               wildcard        - An optional quoted pattern for a dbspace name
+#
+#        TESTED ONLY ON LINUX WITH INFORMIX 7.30  
+#
+################################################################################
+
+AWK=awk
+TMP=/tmp
+DBACCESS=dbaccess
+
+DATA_FILE=${TMP}/${LOGNAME}.IDSspaces.dat
+RAW_RPT=${TMP}/${LOGNAME}.IDSspaces.raw
+
+>$DATA_FILE
+>$RAW_RPT
+
+################################################################################
+BUFF_SIZE=`onstat -b | grep "buffer size" | awk '
+BEGIN {
+      tok_cnt=0 ;
+      buffer_size="" ;
+      }
+{
+tok_cnt = split ( $0 , tok_arr, " " ) ;
+{ for  ( i=0 ; i <= tok_cnt ; i++ )
+      {
+
+	{ if ( tok_arr[i] == "buffer" )
+		{
+		buffer_size=tok_arr[i-1]
+      		{ printf ("%s", buffer_size ) }
+		}
+	}
+      }
+}
+}
+'`
+page_size=$BUFF_SIZE
+
+################################################################################                                                                  
+match_dbs()
+{
+
+$DBACCESS sysmaster 2>/dev/null <<+
+SET ISOLATION TO DIRTY READ ;
+UNLOAD TO "${DATA_FILE}"
+SELECT
+       sysdbspaces.name,
+       syschunks.fname,
+       syschunks.offset,
+       sysdbspaces.dbsnum,
+       syschunks.chknum,
+       sysdbspaces.fchunk,
+       "X",
+       syschunks.chksize,
+       syschunks.nfree,
+       0
+  FROM sysdbspaces, syschunks
+ WHERE sysdbspaces.dbsnum = syschunks.dbsnum
+   AND sysdbspaces.name matches "$WILDCARD"
+ ORDER BY 1
+
++
+
+}
+
+################################################################################
+
+gather_all_dbs()
+{
+
+$DBACCESS sysmaster 2>/dev/null <<+
+
+SET ISOLATION TO DIRTY READ ;
+
+UNLOAD TO "${DATA_FILE}"
+SELECT
+       sysdbspaces.name,
+       syschunks.fname,
+       syschunks.offset,
+       sysdbspaces.dbsnum,
+       syschunks.chknum,
+       sysdbspaces.fchunk,
+       "X",
+       syschunks.chksize,
+       syschunks.nfree,
+       0
+  FROM sysdbspaces, syschunks
+ WHERE sysdbspaces.dbsnum = syschunks.dbsnum
+ ORDER BY 1,5
+
++
+
+}
+
+################################################################################
+
+print_header()
+{
+echo "Informix DB Space Report `date` "
+uname -a
+echo "INFORMIXSERVER $INFORMIXSERVER"
+echo "      ONCONFIG $ONCONFIG"
+echo "     BUFF_SIZE $BUFF_SIZE"
+}
+
+################################################################################
+gen_raw_data()
+{
+${AWK} -F"|" ' BEGIN { page_size='$page_size' ;
+       name="" ; fname="" ; offset=0 ; dbsnum="" ; chknum="" ;
+     fchunk="" ; chksize=0  ; nfree=0  ; current="" ;
+     linkdisk=""; used_pages=0 ;
+     pct_free=0 ; 
+     ttl_kb=0.00 ; free_kb=0.00 ; used_kb=0.00 ;
+     ttl_pg=0.00 ; free_pg=0.00 ; used_pg=0.00 ;
+     used_pages=0 ;
+                     }
+{
+        name=$1
+       fname=$2
+      offset=$3
+      dbsnum=$4
+      chknum=$5
+      fchunk=$6
+           # X goes here
+   ttl_pages=$8
+  free_pages=$9
+  used_pages=$8-$9
+
+  # pct_free=((1-free_pages/ttl_pages)*100)
+
+     ttl_pg=$8
+    free_pg=$9
+
+    used_pg=(ttl_pg-free_pg)
+
+      ttl_kb=(( ttl_pg*page_size))
+     free_kb=((free_pg*page_size))
+     used_kb=ttl_kb-free_kb
+
+     # used_kb=((used_pg*page_size))
+
+    pct_full=((1-free_pg/ttl_pg)*100)
+
+{ printf("%3d %3d %40s %6s %8d %8d %8d %6.2f %14.2f %14.2f %14.2f %s\n", dbsnum, chknum, name, offset, ttl_pages, free_pages, used_pg, pct_full, ttl_kb, free_kb, used_kb, fname ) }
+}
+
+ ' ${DATA_FILE}  > ${RAW_RPT}
+
+}
+
+################################################################################
+
+print_space_info()
+{
+
+$AWK  ' BEGIN {
+    title="O"; last_title="O";
+    avg_free_space=0.00 ;
+    avg_avg=0.00 ;
+    cntr=0 ;
+    disk_drive="" ;
+    t_ttl_pages=0 ; t_free_pages=0 ; t_used_pages=0 ; t_pct_full=0 ;
+    t_ttl_kb=0 ; t_free_kb=0 ; t_used_kb=0 ;
+             }
+{
+
+title=$3
+
+avg_free_space+=$9
+
+++cntr
+{ if (  NR == 1  )
+        {
+        { printf("%s\n", title ); }
+        print_header() ;
+        }
+}
+{ if (  ( last_title != title ) && ( NR != 1 ) )
+        {
+	{ printf("%58s %8d %8d %8d ",  last_title,  t_ttl_pages, t_free_pages, t_used_pages   ) }
+	{ printf("%6.2f %11d %11d %11d \n",  ( (t_used_pages/t_ttl_pages)*100  ), t_ttl_kb, t_free_kb, t_used_kb ) }
+
+          t_ttl_pages=0 ; t_free_pages=0 ; t_used_pages=0 ; t_pct_full=0 ;
+          t_ttl_kb=0 ; t_free_kb=0 ; t_used_kb=0 ;
+		  disk_drive="" ;
+
+        { printf("\n%s\n", title ); }
+        print_header() ;
+        cntr=0
+        }
+}
+
+      db_num=$1
+     chk_num=$2
+     dbspace=$3
+
+      offset=$4
+
+   ttl_pages=$5
+  free_pages=$6
+  used_pages=$7
+
+    pct_full=$8
+
+      ttl_kb=$9
+     free_kb=$10
+     used_kb=$11
+
+       fname=$12
+
+#----------------- totals ------------------
+
+ t_ttl_pages+=$5
+t_free_pages+=$6
+t_used_pages+=$7
+
+    t_ttl_kb+=$9
+   t_free_kb+=$10
+   t_used_kb+=$11
+
+{ printf("%3d %3d %-s\n",  db_num, chk_num, fname ) }
+
+{ printf("%30s %8d %8d %8d %6.2f %11d %11d %11d \n", " ", ttl_pages, free_pages, used_pages, pct_full, ttl_kb, free_kb, used_kb ) }
+
+last_title=$3
+last_fname=$12
+last_dbspace=$3
+
+}
+function print_header()
+{
+    { printf("%3s %3s %-22s ", "DB", "Chk", "DB" ) }
+    { printf("%-8s %8s %-8s %6s ", "--------", "Pages", "--------", "Pct "  ) }
+    { printf("%11s %11s %11s\n",  "--------", "Kilobytes", "-------" ) }
+
+    # { printf("%3s %3s %-30s ", "No", "No", "Space Name" ) }
+
+    { printf("%3s %3s %-22s ", "No", "No", "Disk Name" ) }
+    { printf("%8s %8s %8s %6s ", "Total", "Free", "Used",  "Full" ) }
+    { printf("%11s %11s %11s\n",  "Total", "Free" , "Used"  ) }
+
+    # { printf("%s\n",  "Disk"  ) }
+}
+END     {
+ avg_free_space = ((t_used_pages/t_free_pages)*100)
+{ printf("%30s %8d %8d %8d ",  last_title,  t_ttl_pages, t_free_pages, t_used_pages   ) }
+{ printf("%6.2f %11d %11d %11d\n",  ( (t_used_pages/t_ttl_pages)*100  ), t_ttl_kb, t_free_kb, t_used_kb ) }
+        }
+ '  ${RAW_RPT}
+
+}
+
+################################################################################
+disp_usage()
+{
+echo "
+
+IDSspaces [ "wildcard" ]
+
+where:
+
+        wildcard        -       An optional quoted pattern for a dbspace name
+
+"
+}
+################################################################################
+case $# in
+1)
+   WILDCARD=$1
+   match_dbs
+   gen_raw_data
+   print_header
+   print_space_info
+   ;;
+0) 
+   gather_all_dbs
+   gen_raw_data
+   print_header
+   print_space_info
+   ;;
+
+esac 
+

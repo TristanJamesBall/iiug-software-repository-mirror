@@ -1,0 +1,127 @@
+
+		    Notes on building the utils2_ak package
+
+Modified October 19, 2009
+
+Some things to note.  Some users may have to modify the makefile.
+
+Note for HPUX users: The C compiler preprocessors at some HPUX installations do
+not seem to recognize the token __HPUX.  If you see messages at link time about
+not finding atoll() or at compile time about the swab functions (htonl, nltoh,
+etc.), then just modify the #if sections that are appropriate for HPUX to be
+enabled unconditionally.  If you know a better, more consistently recognized way
+to detect HPUX, please let me know so I can make these conditional compilation
+blocks more robust for everyone else.
+
+NOTE: The new file, dostats_ng.ec replaces the original dostats.ec in the
+makefiles.  This new version ONLY supports IDS versions 10.00 and later and can
+only be compiled with CSDK version 3.10 and later.  If you have earlier IDS
+versions, and earlier CSDK version, or only have C4GL or the 7.xx stand-alone
+esql/c compilers you will have to modify the makefile to compile the older
+source.
+
+Note, there is now a version of the main makefile that includes the edits
+needed to compile using any UNIX compatible make utility.  If you do not have
+GNU make, then use 'make -f Makefile.nognumake'.  You no longer have to perform
+the edits listed below for this purpose.  Platform specific edits to the
+makefile may still be required.  Also there is now an 'install' target.  The
+default installation directory is /usr/local/bin, but you can change that in
+the variable INSTALLDIR.  Note you must have priveleges to write into the
+INSTALLDIR in order to 'make install' rather than just 'make'.  Making the
+'install' target will also make the executables if they do not already exist.
+
+If you are using a CSDK version earlier than 3.50 or any of the older
+independent ESQL/C versions you will have to uncomment the line in the
+makefiles that adds -EDbigint=int to the ECFLAGS define.  The latest releases
+of dostats and myschema depend on BIGINT support to handle very large numbers
+like row counts for extremely large tables.  Since IDS and the CSDK do not
+support 64bit native integers in any other manner, if you do not have CSDK
+v3.50 or later you will not get support for tables with more than 2^31-1 rows.
+
+If you decide you will have to modify the main Makefile, you will likely have
+to modify the myschema makefile, myschema.mk.norcs, also.  To do so manually
+run 'make myschema.d' to create the myschema.d subdirectory and unpack the
+source archive (see notes below about 'ar' if this step initially fails
+(usually on AIX and older HPUX releases).  Then you can modify the makefile in
+the subdirectory - myschema.mk.norcs (or myschema.mk see myschema.README for
+the difference between these two files).  The shell archive does not do this
+extraction automatically because of the ar problem noted below.  If you are not
+changing makefile defines, or after having done so as noted below and in the
+README.1st and myschema.README files, you can just run make to build the
+package.  HOWEVER, please read on before doing so.
+
+If your system does not have an ar utility (notably WinXX) or has a BSD
+compatible 'ar' utility (notably AIX and some older HPUX installations) rather
+than a System V compatible one you will have to either get GNU ar from the FSF
+or my portable ar utility ar2 from the IIUG Repository in order to extract the
+source for myschema from the myschema.source.ar archive file.  (Yes, I thought
+about using tar but there were problems with embedding a tar file in a shell
+archive and WinXX users would be completely sunk.)  Ar2 will compile,
+unchanged, with just about any ANSI 'C' compiler (I have not found one yet that
+fails) and it's small so that's an easier choice than getting GNU ar.  Without
+a compatible ar you can still build everything except myschema.  Also it is
+possible, though tedious in the extreme, to manually extract the myschema files
+from the ar archive using an advanced editor like emacs.
+
+Most of what you need to know to build the package is contained in comments in
+the main makefile and the myschema makefile.  You may have to make changes to
+BOTH of the makefiles (Makefile & myschema.d/myschema.mk.norcs) for the
+following conditions:
+
+If you want optimization or debugging information change the variable EDFLAGS
+and/or CFLAGS.  See the notes in the makefiles about options and
+suggestions. Also there are one or two files which can only be compiled with
+optimization enabled if you increase the stack available to the compiler on AIX
+and HPUX.  Do not use higher level optimizations on the AIX cc/xlc compiler
+they are not fully reliable.  Optimizations up to -O3 work fine with gcc.  The
+options are in the makefile comments.  Note that since most of these utilities
+are bound by SQL response times, compiler optimizations are only marginally
+effective (most helpful in dbcopy).
+
+If you need a 64bit version for shared memory connections to a 64bit engine,
+you will have to modify the CFLAGS variable in the makefiles.  There are notes
+for AIX, HP, & Sun.
+
+On HPUX and some older Solaris installations the delivered C compiler (if you
+do not have a development suite installed) is intended for kernel building only
+and is not complete.  The HP version compiles K&R source only (no ANSI syntax
+parsing) and neither compiler comes with a complete set of headers and
+libraries.  It is NOT possible to compile most of the utils2_ak package with
+the installed C compiler if you find yourself in this situation (I'm sorry, but
+I simply refuse to write K&R C 20 years after the ANSI standard).  You should
+either purchase a Development Suite or download a binary distribution of GCC
+from the vendor (Sun definitely has GCC on their download site and HP probably
+does also) or from the FSF directly.
+
+HPUX on PA-RISC: The Developement Suite compiler does not parse ANSI C by
+default.  You have to pass the option '-Ae' to enable ANSI parsing.  This is
+not a problem on HPUX on Itanium (ia64).
+
+On AIX, there is no libgen.a.  The objects normally found there are in libc.a
+instead.  There is a variable, GEN, that you have to change on AIX as some of
+the utilities use basename() and other objects from libgen.
+
+On some platforms, notably Linux, there will be compile time warnings about 
+string function prototypes.  These can be ignored, but the fix, if you need
+one, is to add #include <string.h> preceding the #include <strings.h> which 
+tends to work better on all other platforms.
+
+If you do not have ESQL/C or the Informix CSDK but DO have C4GL version 7.20 or
+later you can still compile this package (C4GL includes a complete ESQL/C
+compiler in versions 7.20+, earlier versions were only partial inplementations
+of ESQL/C).  There are some mods needed: For the most part the makefile and
+source will handle this automatically, but you have to change the variable ESQL
+from 'esql' to 'c4gl'.  Also there is a required change to the variable
+ECFLAGS.  Caviat: see below if you do not have GNU make.
+
+If you do not have GNU Make:
+
+GNU make has become so common and available that when I had to put in
+conditional code to support c4gl I used GNU make features.  System V and BSD
+makes (and most PC makes) do not support these conditionals so you will have to
+either get GNU Make or edit the makefile to only contain the relevant commands
+and remove the conditional expressions.  If you have ESQL/C or the CSDK select
+the 'else' clause lines and delete the rest.  If you only have C4GL select the
+'then' clause lines and delete the rest.
+
+There are further notes about myschema in the file myschema.README

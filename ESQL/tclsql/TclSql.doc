@@ -1,0 +1,227 @@
+#
+#   initial documentation from the INTERNET (skumar@netcom.com)
+#
+
+  [NOTE: I changed this description to fit the changes that I made.
+         I orginally got this stuff from ftp
+         harbor.ecn.purdue.edu:/pub/tcl/extensions/tcl_sql.tar.Z]
+
+    Subject: A proposal for a standard way to provide for SQL based 
+             relational database interface to TCL (with sample interface 
+             for INFORMIX).
+
+    Objective:
+            This article discusses a standard for providing database access
+            directly in TCL (without using pipes to interactive sql programs).
+
+            The syntax of the C calls which should be provided are also
+            described. Support is provided for bind variables too so that
+            sql queries need not be concatenated with values (causing problems
+            with double quoted strings etc.). A modest amount of robustness
+            is also provided against invalid input.
+
+            Thus when support is to be added for a new database (like ORACLE, 
+            SYBASE etc.), only the C code need be written.
+
+            The rest of the article is organized as follows
+            TCL CALLS 
+            EXAMPLES
+            C CALLS STANDARD
+            EXAMPLES
+            CONCLUSIONS
+
+
+    TCL Calls available
+            The following TCL calls are available -
+
+            sql:database "database"
+                opens a connection to the database specified by the argument
+                "database". If the argument is "", the the environment
+                variable DATABASE will be used
+                RETURNS integer 0 on success, non-zero on failure
+            sql:open    "sql statement" [?arg] [?arg] ..
+                opens the sql query specified and sets the bind variables
+                if specified. To see what bind variables are, look at the
+                description in C CALLS STANDARD below.
+                This command compiles the query, allocates space for the
+                return values and makes it available for execution using
+                sql:fetch.
+                RETURNS an integer (>= 0) on success, < 0 on failure
+                This return values is to be treated like an open file
+                descriptor and should be closed finally to release space.
+                This is used typically to open a select query.
+            sql:fetch ?fd [1]
+                fetches a single row of the opened fd. If an optional second 
+                argument with value 1 is specified, then the trailing blanks
+                in the list elements are removed.
+                RETURN value is a TCL list on successful fetch, the NIL list 
+                or "" when the end is reached.
+            sql:execute ?fd
+                executes a non select statement
+
+            sql:close ?fd
+                closes the compiled query and release all memory associated
+                with it
+                RETURNS 0 on success, non-zero on failure
+            sql:reopen ?fd
+                reopens the query specified by fd so that fetches may be done
+                from the start again. Uses the old parameters specified for
+                the open
+            sql:run "sql statement" [?arg] [?arg] ..
+                executes the sql query specified immediately after setting 
+                the bind variables. Useful for INSERT, UPDATE, DELETE and
+                other sql calls.
+                RETURNS 0 on success, non-zero on failure
+            sql:exists table_name column_name column_value ?optional_where
+                check for existence of column_name in table_name with
+                value column_value and optionally a where_clause.
+                RETURNS 0 on success, non-zero on failure
+                This can be used to validate values quickly without using up 
+                an fd or setting up a sql:open, sql:fetch, sql:close structure.
+            sql:explain ?fd
+                sets debug on for the query fd. This feature may be used
+                for debugging and the implementation may vary from database
+                to database. It may be used to print out queries as they are
+                executed along with the bind variables etc. The database may
+                add other options like cost of the query etc.
+                RETURNS 0 on success, non-zero on failure
+            sql:get_error
+                RETURNS a string containing a complete description of the
+                last sql error. This will include the complete text of the
+                SQL error (and ISAM error if the database uses ISAM) and the
+                complete sql statement being processed.
+
+            Advanced functions:
+            sql:sqlca
+                RETURNS a TCL list of the sqlca elements
+            sql:sqld ?fd ?type
+                RETURNS the number of sqld elements present for the
+                sqlda associated with fd. If ?type is 1, then the sqlda used
+                is the input sqlda and if ?type is 0, then the sqlda used is
+                the output sqlda. This is useful to find out the number of
+                columns fetched from the dynamic query.
+            sql:sqlda ?fd ?type ?num
+                RETURNS a TCL list containing all information about the 
+                num'th element in the sqlda structure.
+                If ?type is 1, then the input sqlda is used.
+                If ?type is 0, then the output sqlda is used.
+                Information is returned for the ?num'th element.
+                ?num varies from 0 to [sql:sqld ?fd ?type]
+            sql:close_database
+                closes the database opened earlier
+                RETURNS 0 on success, non-zero on failure
+            sql:database_name
+                returns the database name opened with sql:database
+            
+TCL CODE ADDITONS
+            sql:selectInto selStr selParamList intoVarList ?stripSpaces?
+                calls sql:open with selStr selParamList, and fetches the
+                the first row, puting each value into the corresponding
+                variable in intoVarList.  Spaces are if stripSpaces is non-0,
+                or is left off the parameter list.
+
+    EXAMPLES
+                1)
+                set fd [sql:open 
+                    "select e.*, d.* 
+                    from employee e, department d 
+                    where e.dept_num = d.dept_num"]
+                set line [sql:fetch $fd]
+                while {$line != ""} {
+                    puts stdout "values are ($line)"
+                    set line [sql:fetch $fd]
+                }
+                sql:close $fd
+
+            2)  
+                set emp_name "FOO'BAR"
+                sql:run "delete from employee where emp_name = ?" $emp_name
+            
+            3)
+                catch {sql:database ""} ret
+                if {$ret != 0} {
+                    puts stdout "Connect Error: [sql:geterror]"
+                    exit_action
+                }
+
+    C CALLS STANDARD
+            The following C calls should be provided (to ensure that the
+            above TCL sql calls are available).
+
+            int Sql_Database(char *dbname)
+                Connects to the database specified by dbname or uses
+                DATABASE environ variable if dbname is "" or cannot be
+                opened.
+                Return value: 0 on success, < 0 on failure
+            int Sql_Open (char *stmt, int argc, char **argv)
+                opens the query specified by stmt and set the bind variables
+                from the argv. This compiles the query and allocates space
+                for the return values.
+                BIND VARIABLES:
+                    bind variables may be thought of as parameters which get
+                    substituted (like \1, \2 in regsub etc.) when the
+                    sql query is compiled. The substituted values may contain
+                    any character like ", ', : * , embedded spaces etc..
+                    If we do not use bind variables, then each column
+                    value has to be inspected to ensure that the special
+                    characters are escaped (using \, etc).
+                Return value: fd (>= 0) on success, < 0 on failure
+            int Sql_Fetch (int fd)
+                fetch a single row into the allocated space
+                Use sql_values() to retrieve it.
+                There is no need to free the sql_values return value.
+                Return value: 0 on success, > 0 on end, < 0 on error
+            char **Sql_Values(int fd, int *numvalues, int dostrip)
+                Return the values fetched by the previous fetch.
+                Set the number of argv values in numvalues.
+                If dostrip is 1, then trailing blanks are stripped from
+                each value
+                There is no need to free the return value from this function.
+                The function manages it by re-allocating space if needed.
+                Return value: NULL on error, char **argv on success
+            int Sql_Close(int fd)
+                Closes the compiled query and releases all memory associated
+                with it.
+                Return value: 0 on success, < 0 on failure
+            int Sql_Run(char *stmt, int argc, char **argv)
+                Calls sql_open, sql_fetch and sql_close returning the
+                status of sql_fetch.
+                Return value: 0 on success, < 0 on failure, > 0 on no such
+                record
+            int Sql_Exists(char *table, char *field, char *value, char *where)
+                Check for existence of field in table with value value and
+                an optional where clause.
+                Return value: 0 on success, < 0 on error, > 0 on no such record
+            char *Sql_GetError()
+                Return a static pointer into the text of the last error
+            int Sql_Explain(int fd)
+                Sets debug on for the query associated with fd
+            char **Sql_Sqlca(int *num)
+                Returns the sqlca structure as an array of character pointers
+                and sets the number of such pointers in num
+            int Sql_Sqld(int fd, int type)
+                Returns the number of sqld elements associated with fd
+                If type is 1, then the input sqlda is used.
+                If type is 0, then the output sqlda is used.
+                This number reflects the number of columns fetched from the
+                dynamic query or the number of bind variables specified.
+            char **Sql_Sqlda(int fd, int type, int elnum, int *numvalues)
+                Returns array of character pointers (the number of such
+                pointers is set in numvalues) for the sqlda element elnum.
+                This contains information like the column name, type,
+                value etc.
+                type is the same as in sql_sqld
+                elnum varies from 0 to sql_sqld(int fd, int type)
+            int Sql_CloseDatabase()
+                Closes the database opened earlier with sql_database
+                Returns 0 on success, < 0 on failure
+            char *Sql_DatabaseName()
+                Gets the database name opened with sql_database
+            
+            All the C calls above should ensure that the fd is valid
+            before it proceeds.
+
+    CONCLUSIONS
+        If support for all database SQL access calls are made with the
+        above format, then it will be easy to add support for other
+        vendors and easier to program.

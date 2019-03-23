@@ -1,0 +1,63 @@
+#	@(#)$Id: esql.v5.patch,v 1.2 1997/04/25 10:33:25 johnl Exp $
+#
+# To apply this patch (assuming that this file is called $RCSfile: esql.v5.patch,v $,
+# and that the current directory is distinct from $INFORMIXDIR/bin):
+#	cp $INFORMIXDIR/bin/esql .
+#	patch < $RCSfile: esql.v5.patch,v $
+
+*** esql	Fri Jan 24 12:34:52 1997
+--- esql.v5.new	Fri Jan 24 12:35:47 1997
+***************
+*** 25,31 ****
+  : '
+  INFDIR=${INFORMIXDIR=/usr/informix}
+  PREPCC=${INFDIR}/lib/esql/esqlc
+! CC="cc"
+  STAT=0
+  TYPE=unix
+  A=
+--- 25,31 ----
+  : '
+  INFDIR=${INFORMIXDIR=/usr/informix}
+  PREPCC=${INFDIR}/lib/esql/esqlc
+! CC="${INFORMIXC:-cc}"
+  STAT=0
+  TYPE=unix
+  A=
+***************
+*** 100,116 ****
+  	    shift
+  	    ;;
+  	-g )
+! 	    CC="cc -g"
+  	    PA="$PA $1"
+  	    shift
+  	    ;;
+  	-G )
+! 	    CC="cc -g"
+  	    PA="$PA $1"
+  	    shift
+  	    ;;
+  	-nln )
+! 	    CC="cc -g"
+  	    PA="$PA $1"
+  	    shift
+  	    ;;
+--- 100,116 ----
+  	    shift
+  	    ;;
+  	-g )
+! 	    CC="${CC} -g"
+  	    PA="$PA $1"
+  	    shift
+  	    ;;
+  	-G )
+! 	    CC="${CC} -g"
+  	    PA="$PA $1"
+  	    shift
+  	    ;;
+  	-nln )
+! 	    CC="${CC} -g"
+  	    PA="$PA $1"
+  	    shift
+  	    ;;

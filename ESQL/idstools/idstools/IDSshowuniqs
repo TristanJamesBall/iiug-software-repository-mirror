@@ -1,0 +1,82 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSshowuniqs
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:43:06 $
+#     $Locker:  $
+#        $Log: IDSshowuniqs,v $
+#        Revision 1.1  2000/06/24 16:43:06  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+DATA_BASE=$1
+DATA_FILE=/tmp/${DATA_BASE}.nunique.dat
+echo "--------------------------------------------------------------------------------"
+echo "// Date: `date '+%Y-%m-%d %T'`"
+echo "// Host: `hostname`      "
+echo "// INFORMIXSERVER: $INFORMIXSERVER "
+echo "//    INFORMIXDIR: $INFORMIXDIR "
+echo "//       ONCONFIG: $ONCONFIG "
+
+dbaccess ${DATA_BASE} 1>/dev/null 2>&1 <<+
+unload to ${DATA_FILE}
+select tabname, idxname, nrows, nunique
+from systables t, sysindexes i
+where t.tabid = i.tabid
+and t.tabid > 99
+and nrows > 0
+and nunique > 0
++
+
+awk -F"|" ' BEGIN {
+tabname="";
+idxname="";
+nrows=0;
+nunique=0;
+{ printf ("%s\n", "---------------------------------------------------------------------------" ) }
+{ printf ("%-18s|%-18s|%-12s|%-12s|%9s\n", "Table", "Index", "Rows", "Unique Rows", "% Unique" ) }
+{ printf ("%s\n", "---------------------------------------------------------------------------" ) }
+                  }
+{
+tabname=$1 ;
+idxname=$2 ;
+  nrows=$3 ;
+nunique=$4 ;
+{ printf ("%-18s|%-18s|%12d|%12d| %%%7.2f\n", tabname, idxname, nrows, nunique , ((nunique/nrows)*100) ) }
+} ' ${DATA_FILE}
+rm ${DATA_FILE}
+

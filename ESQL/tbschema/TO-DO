@@ -1,0 +1,18 @@
+#
+# NAME:    TO-DO
+#          $Id: TO-DO,v 1.4 1999/07/21 19:49:20 hugo Exp $
+#
+# PROJECT: tbschema
+#
+- The owner of a procedure is only written in front of the procedure
+  name, when the procedure was created with owner in front. This may
+  cause an error with granting, when a different user creates the
+  procedure than the original one.
+- A switch to not write the owner in front of table or other statements.
+- It would be useful to have a switch for only displaying the privileges.
+- Trigger definition
+- Export of text and blob data.
+- The logging type should be given out.
+- The parameters to tbschema should be in long form like -export ...
+- Tests Online 4.x, Universal Server
+- This program should have less unknown bugs

@@ -1,0 +1,707 @@
+Date: Tue, 15 Jun 93 13:40:23 PDT
+From: cortesi@godzilla (David Cortesi)
+To: tech@godzilla
+Subject: Re: Tech - Oracle's "connect by", how do we match it?
+
+> From proberts@moose  Mon Jun 14 21:15:06 1993
+>
+>  Do we have, or do we plan to have, anything functionally similar to
+>  Oracle's SQL*Plus's CONNECT BY ?  This is an extension to SQL that
+>  allows you traverse an entire tree in a single query, the parent-
+>  child relations in the tree being specified in a table.  It yields
+>  a sort of solution to the "parts explosion" problem, frequently
+>  quoted as something SQL "can't do".
+>
+>  I think we can certainly write a 4GL program to do the same thing,
+>  and perhaps procedures would also work ...
+
+A 4GL solution is shown in chapter 28 of 4GL BY EXAMPLE.
+
+But the stored procedure idea is a good one.  The following stored
+procedure generates the data for a parts explosion, using the database
+in chapter 28 of 4GL BY EXAMPLE.  It has been tested on a 6.0 engine.
+
+In order to demo this, you have to create three files.  Cut and save
+as indicated below.  Then set up to run dbaccess on 5.01 or 6.0, and do:
+
+	dbaccess - < recurse.sql
+
+Dave Cortesi
+	p.s. perhaps somebody will capture this for tech info?
+#! /bin/sh
+# This is a shell archive.  Remove anything before this line, then feed it
+# into a shell via "sh file" or similar.  To overwrite existing files,
+# type "sh file -c".
+# The tool that generated this appeared in the comp.sources.unix newsgroup;
+# send mail to comp-sources-unix@uunet.uu.net if you want that tool.
+# If this archive is complete, you will see the following message at the end:
+#		"End of shell archive."
+# Contents:  recurse.sql ex28pa.unl ex28pt.unl
+# Wrapped by johnl@godzilla on Tue Nov 16 10:05:37 1993
+PATH=/bin:/usr/bin:/usr/ucb ; export PATH
+if test -f 'recurse.sql' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'recurse.sql'\"
+else
+echo shar: Extracting \"'recurse.sql'\" \(1893 characters\)
+sed "s/^X//" >'recurse.sql' <<'END_OF_FILE'
+Xcreate database recurse;
+X
+Xcreate table parts (partnum integer, descr char(40));
+X
+Xcreate table partree(parent integer, child integer, used integer);
+X
+Xload from "ex28pa.unl" insert into parts; -- file follows this one
+X
+Xload from "ex28pt.unl" insert into partree; -- file follows that one
+X
+X-- recursive procedure to do a parts explosion
+X
+Xcreate procedure explode(partno integer, usage integer, level smallint)
+X        returning       -- info on "partno" and its children
+X                integer         -- partno or one of its children
+X,               char(40)        -- its description
+X,               integer         -- its use count
+X,               smallint        -- its level, >= input level
+X;
+Xdefine  pn      integer;        -- current partnum
+Xdefine  pu      integer;        -- its use count
+Xdefine  cn      integer;        -- child partnum
+Xdefine  cu      integer;        -- child use count
+Xdefine  cl      smallint;       -- child level
+Xdefine  de      char(40);       -- description
+X
+X        let de = null;
+X        select descr into de from parts where partnum = partno;
+X        if de is null then -- no such part, stop now
+X                return null, null, null, level;
+X        end if;
+X	-- return info on this part
+X        return partno, de, usage, level WITH RESUME;
+X	-- return info on all children of this part
+X        foreach
+X                select child, used
+X                into pn, pu
+X                from partree
+X                where parent = partno
+X
+X                foreach
+X                        execute procedure explode(pn,pu,level+1)
+X                        into cn,de,cu,cl
+X
+X                        return cn, de, cu, cl WITH RESUME;
+X
+X                end foreach; -- child at this level
+X
+X        end foreach; -- child of partno
+Xend procedure;
+X
+X-- Demonstrate operation of above procedure
+X
+Xexecute procedure explode(76566,1,0);
+X
+Xclose database;
+X-- end of "recurse.sql"
+END_OF_FILE
+if test 1893 -ne `wc -c <'recurse.sql'`; then
+    echo shar: \"'recurse.sql'\" unpacked with wrong size!
+fi
+# end of 'recurse.sql'
+fi
+if test -f 'ex28pa.unl' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'ex28pa.unl'\"
+else
+echo shar: Extracting \"'ex28pa.unl'\" \(2491 characters\)
+sed "s/^X//" >'ex28pa.unl' <<'END_OF_FILE'
+X76540|speed nut #8|
+X76541|speed nut #2|
+X76542|plastic end cap|
+X76543|stove bolt|
+X76544|flat washer|
+X76545|nut|
+X76546|bracket mount kit|
+X76547|9-in rubber wheel|
+X76548|5-in rubber wheel|
+X76549|wagon handle assembly|
+X76550|wagon handle|
+X76551|handle clevis pin|
+X76552|swivel fixed plate|
+X76553|swivel bolt|
+X76554|swivel bolt nut|
+X76555|lock washer|
+X76556|swivel mount kit|
+X76557|axle bracket left|
+X76558|axle bracket right|
+X76559|wheel pair assembly|
+X76560|18-in axle rod|
+X76561|18-in fixed axle|
+X76562|18-in swivel plate|
+X76563|18-in swivelling axle truck|
+X76564|large wagon body pan|
+X76565|red wagon decal kit|
+X76566|large red wagon|
+X76567|14-in axle rod|
+X76568|14-in fixed axle|
+X76569|14-in swivel plate|
+X76570|14-in swivelling axle truck|
+X76571|small wagon body pan|
+X76572|small red wagon|
+X76573|12-in axle rod|
+X76574|12-in fixed axle|
+X76575|12-in swivel plate|
+X76576|12-in swivelling axle truck|
+X76577|tot wagon decal kit|
+X76578|pull-me tot wagon|
+X76579|tot wagon body pan|
+X76580|2-in axle rod|
+X76581|scooter wheel kit|
+X76582|toddler scooter decal kit|
+X76583|short scooter body|
+X76584|short scooter handle|
+X76585|plastic handle grip|
+X76586|toddler scooter|
+X76587|mom's best grocery cart|
+X76588|grocery basket assy|
+X76589|caddy pan|
+X76590|grocery basket|
+X76591|caddy top ring|
+X76592|dad's fun golf caddy|
+X76593|caddy handle|
+X76594|basket rim trim|
+X76595|caddy base|
+X-------------------------------save this as ex28pt.unl -----------------
+X76546|76543|2|
+X76546|76544|2|
+X76546|76545|2|
+X76549|76550|1|
+X76549|76551|1|
+X76549|76540|1|
+X76549|76542|1|
+X76556|76552|1|
+X76556|76553|1|
+X76556|76554|1|
+X76556|76555|1|
+X76556|76546|2|
+X76559|76557|1|
+X76559|76558|1|
+X76559|76546|2|
+X76559|76547|2|
+X76559|76541|2|
+X76559|76542|2|
+X76561|76560|1|
+X76561|76559|1|
+X76563|76562|1|
+X76563|76561|1|
+X76563|76556|1|
+X76566|76549|1|
+X76566|76564|1|
+X76566|76565|1|
+X76566|76561|1|
+X76566|76563|1|
+X76568|76567|1|
+X76568|76559|1|
+X76570|76569|1|
+X76570|76568|1|
+X76570|76556|1|
+X76572|76570|1|
+X76572|76549|1|
+X76572|76565|1|
+X76572|76568|1|
+X76572|76571|1|
+X76574|76573|1|
+X76574|76559|1|
+X76576|76575|1|
+X76576|76574|1|
+X76576|76556|1|
+X76578|76577|1|
+X76578|76576|1|
+X76578|76574|1|
+X76578|76579|1|
+X76578|76549|1|
+X76581|76580|1|
+X76581|76540|2|
+X76581|76548|2|
+X76581|76544|2|
+X76581|76542|2|
+X76586|76581|2|
+X76586|76585|2|
+X76586|76582|1|
+X76586|76583|1|
+X76586|76584|1|
+X76587|76588|1|
+X76587|76568|1|
+X76587|76585|1|
+X76587|76595|1|
+X76587|76593|1|
+X76588|76590|1|
+X76588|76594|1|
+X76592|76593|1|
+X76592|76595|1|
+X76592|76591|1|
+X76592|76585|1|
+X76592|76568|1|
+END_OF_FILE
+if test 2491 -ne `wc -c <'ex28pa.unl'`; then
+    echo shar: \"'ex28pa.unl'\" unpacked with wrong size!
+fi
+# end of 'ex28pa.unl'
+fi
+if test -f 'ex28pt.unl' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'ex28pt.unl'\"
+else
+echo shar: Extracting \"'ex28pt.unl'\" \(1050 characters\)
+sed "s/^X//" >'ex28pt.unl' <<'END_OF_FILE'
+X76546|76543|2|
+X76546|76544|2|
+X76546|76545|2|
+X76549|76550|1|
+X76549|76551|1|
+X76549|76540|1|
+X76549|76542|1|
+X76556|76552|1|
+X76556|76553|1|
+X76556|76554|1|
+X76556|76555|1|
+X76556|76546|2|
+X76559|76557|1|
+X76559|76558|1|
+X76559|76546|2|
+X76559|76547|2|
+X76559|76541|2|
+X76559|76542|2|
+X76561|76560|1|
+X76561|76559|1|
+X76563|76562|1|
+X76563|76561|1|
+X76563|76556|1|
+X76566|76549|1|
+X76566|76564|1|
+X76566|76565|1|
+X76566|76561|1|
+X76566|76563|1|
+X76568|76567|1|
+X76568|76559|1|
+X76570|76569|1|
+X76570|76568|1|
+X76570|76556|1|
+X76572|76570|1|
+X76572|76549|1|
+X76572|76565|1|
+X76572|76568|1|
+X76572|76571|1|
+X76574|76573|1|
+X76574|76559|1|
+X76576|76575|1|
+X76576|76574|1|
+X76576|76556|1|
+X76578|76577|1|
+X76578|76576|1|
+X76578|76574|1|
+X76578|76579|1|
+X76578|76549|1|
+X76581|76580|1|
+X76581|76540|2|
+X76581|76548|2|
+X76581|76544|2|
+X76581|76542|2|
+X76586|76581|2|
+X76586|76585|2|
+X76586|76582|1|
+X76586|76583|1|
+X76586|76584|1|
+X76587|76588|1|
+X76587|76568|1|
+X76587|76585|1|
+X76587|76595|1|
+X76587|76593|1|
+X76588|76590|1|
+X76588|76594|1|
+X76592|76593|1|
+X76592|76595|1|
+X76592|76591|1|
+X76592|76585|1|
+X76592|76568|1|
+END_OF_FILE
+if test 1050 -ne `wc -c <'ex28pt.unl'`; then
+    echo shar: \"'ex28pt.unl'\" unpacked with wrong size!
+fi
+# end of 'ex28pt.unl'
+fi
+echo shar: End of shell archive.
+exit 0
+
+From: hermannd@infmuc (Hermann Daeubler)
+Subject: ESQL/C and stored procedure example
+To: tech@infmuc
+Date: Wed, 20 May 92 11:07:10 MET DST
+
+Hello,
+
+a little example which shows the use of a stored procedure in ESQL/C.
+
+You need :   ESQL/C  5.0
+             OnLine  5.0
+             Bourne shell
+
+Take the following sh script and start it. It generates all .ec files
+and stored procedure sources ... and starts the program.
+
+Important :
+===========
+To run the script several times I included a drop database statement.
+So be sure that you have no database with the name  "spl_test" !!!!!!!
+( if there is no database spl_test you get an error -329 from the
+  drop database statement -> ignore it )
+
+What shows the example ?
+
+it shows a way to solve the part explosion problem. You have one table
+and in this table you have parts and sub parts ( part A  consists of
+part A1 and part A2 .... ).
+Now you want a list of all parts and their sub parts :
+
+part A
+  part A1
+  part A2
+part B
+  part B1
+    part B1a
+    part B1b
+  part B2
+  part B3
+.
+
+To make a simple solution I included a field in the table which shows if
+the part is a sub part ( "T" = top,  "S" = sub ). In the list above
+part A and part B have type "T" the rest has type "S". I used it because
+if there is no flag it is too difficult to find the parts which are not
+sub parts with a select.
+To solve the problem that you don't know how many sub parts are available
+for a "top" part I used a recursively calling procedure.
+
+It is a quick and dirty example, so there could be better solutions !
+
+Hermann the German
+( Support - Informix Germany )
+
+#! /bin/sh
+# This is a shell archive.  Remove anything before this line, then feed it
+# into a shell via "sh file" or similar.  To overwrite existing files,
+# type "sh file -c".
+# The tool that generated this appeared in the comp.sources.unix newsgroup;
+# send mail to comp-sources-unix@uunet.uu.net if you want that tool.
+# If this archive is complete, you will see the following message at the end:
+#		"End of shell archive."
+# Contents:  createdb.ec createpr.ec partslist.ec runit.sh
+#   sub_parts.prc
+# Wrapped by johnl@godzilla on Tue Nov 16 10:23:05 1993
+PATH=/bin:/usr/bin:/usr/ucb ; export PATH
+if test -f 'createdb.ec' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'createdb.ec'\"
+else
+echo shar: Extracting \"'createdb.ec'\" \(1685 characters\)
+sed "s/^X//" >'createdb.ec' <<'END_OF_FILE'
+X#include <stdio.h>
+X$include sqlca;
+X$include sqlda;
+X
+Xmain()
+X{
+X
+X   $drop database spl_test;
+X   sql_error();
+X
+X   $create database spl_test;
+X   sql_error();
+X
+X   $create table parts ( part_nr      integer,
+X                         part_name    char(30),
+X                         sub_part_nr  integer,
+X                         top_or_not   char(1) );
+X   sql_error();
+X
+X   $insert into parts values(  1,"Part1",        10,"T");
+X   sql_error();
+X   $insert into parts values(100,"Part2",       110,"T");
+X   sql_error();
+X   $insert into parts values(200,"Part3",      NULL,"T");
+X   sql_error();
+X   $insert into parts values(300,"Part4",       310,"T");
+X   sql_error();
+X   $insert into parts values( 10,"Part1-1",    NULL,"S");
+X   sql_error();
+X   $insert into parts values( 10,"Part1-2",    NULL,"S");
+X   sql_error();
+X   $insert into parts values( 10,"Part1-3",      20,"S");
+X   sql_error();
+X   $insert into parts values(110,"Part2-1",    NULL,"S");
+X   sql_error();
+X   $insert into parts values(110,"Part2-2",    NULL,"S");
+X   sql_error();
+X   $insert into parts values(310,"Part4-1",     320,"S");
+X   sql_error();
+X   $insert into parts values(310,"Part4-2",    NULL,"S");
+X   sql_error();
+X   $insert into parts values( 20,"Part1-3-a",  NULL,"S");
+X   sql_error();
+X   $insert into parts values( 20,"Part1-3-b",  NULL,"S");
+X   sql_error();
+X   $insert into parts values(320,"Part4-1-a",   330,"S");
+X   sql_error();
+X   $insert into parts values(330,"Part4-1-a.1",NULL,"S");
+X   sql_error();
+X
+X   $close database;
+X   sql_error();
+X}
+X
+Xsql_error()
+X{
+X  char err_str[300];
+X
+X  if( sqlca.sqlcode != 0 )
+X    {
+X	rgetmsg(sqlca.sqlcode,err_str,255);
+X	fprintf(stderr,"error  %d : %s\n",sqlca.sqlcode,err_str);
+X    }
+X}
+END_OF_FILE
+if test 1685 -ne `wc -c <'createdb.ec'`; then
+    echo shar: \"'createdb.ec'\" unpacked with wrong size!
+fi
+# end of 'createdb.ec'
+fi
+if test -f 'createpr.ec' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'createpr.ec'\"
+else
+echo shar: Extracting \"'createpr.ec'\" \(373 characters\)
+sed "s/^X//" >'createpr.ec' <<'END_OF_FILE'
+X#include <stdio.h>
+X$include sqlda;
+X$include sqlca;
+X
+Xmain()
+X{
+X   $database spl_test;
+X   sql_error();
+X
+X   $create procedure from "sub_parts.prc";
+X   sql_error();
+X
+X   $close database;
+X   sql_error();
+X}
+X
+Xsql_error()
+X{
+X  char err_str[300];
+X
+X  if( sqlca.sqlcode != 0 )
+X    {
+X	rgetmsg(sqlca.sqlcode,err_str,255);
+X	fprintf(stderr,"error  %d : %s\n",sqlca.sqlcode,err_str);
+X    }
+X}
+END_OF_FILE
+if test 373 -ne `wc -c <'createpr.ec'`; then
+    echo shar: \"'createpr.ec'\" unpacked with wrong size!
+fi
+# end of 'createpr.ec'
+fi
+if test -f 'partslist.ec' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'partslist.ec'\"
+else
+echo shar: Extracting \"'partslist.ec'\" \(1596 characters\)
+sed "s/^X//" >'partslist.ec' <<'END_OF_FILE'
+X#include <stdio.h>
+X$include sqlda;
+X$include sqlca;
+X
+X#define LENMARGIN  81
+X$define LEFTMARGIN  4;
+X
+X$long  part_nr;
+X$char  part_name[31];
+X$long  sub_part_nr;
+X$char  top_or_not;
+X
+X$int  nr_of_blanks;
+X$char sub_part_name[31];
+X
+Xchar left_margin[LENMARGIN];
+X
+Xmain()
+X{
+X  int i;
+X
+X  for(i=0;i<LENMARGIN-1;i++)
+X    left_margin[i]=' ';
+X  left_margin[i]='\0';
+X
+X  $database spl_test;
+X  sql_error();
+X
+X  /* searching for all parts which are not sub parts */
+X  $declare top_cur cursor for select * from parts where top_or_not = "T";
+X  sql_error();
+X
+X  /* searching for all sub parts */
+X  $declare part_cur cursor for
+X    execute procedure sub_parts($sub_part_nr,LEFTMARGIN);
+X  sql_error();
+X
+X  $open top_cur;
+X  sql_error();
+X
+X  $fetch top_cur into $part_nr,$part_name,$sub_part_nr,$top_or_not;
+X
+X  while( sqlca.sqlcode != SQLNOTFOUND )
+X    {
+X         printf("%s\n",part_name);
+X         $open part_cur;
+X         sql_error();
+X
+X         $fetch part_cur into $sub_part_name,$nr_of_blanks;
+X
+X         while( sqlca.sqlcode != SQLNOTFOUND )
+X           {
+X              printf("%s%s\n",&left_margin[LENMARGIN-1-nr_of_blanks],
+X                     sub_part_name);
+X              $fetch part_cur into $sub_part_name,$nr_of_blanks;
+X           }
+X
+X         $close part_cur;
+X         sql_error();
+X
+X         $fetch top_cur into $part_nr,$part_name,$sub_part_nr,$top_or_not;
+X    }
+X
+X  $close top_cur;
+X  sql_error();
+X
+X  $close database;
+X  sql_error();
+X}
+X
+Xsql_error()
+X{
+X  char err_str[300];
+X
+X  if( sqlca.sqlcode != 0 )
+X    {
+X      rgetmsg(sqlca.sqlcode,err_str,255);
+X      fprintf(stderr,"error  %d : %s\n",sqlca.sqlcode,err_str);
+X    }
+X}
+END_OF_FILE
+if test 1596 -ne `wc -c <'partslist.ec'`; then
+    echo shar: \"'partslist.ec'\" unpacked with wrong size!
+fi
+# end of 'partslist.ec'
+fi
+if test -f 'runit.sh' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'runit.sh'\"
+else
+echo shar: Extracting \"'runit.sh'\" \(320 characters\)
+sed "s/^X//" >'runit.sh' <<'END_OF_FILE'
+Xecho "compiling createdb.ec"
+Xesql createdb.ec -o createdb
+Xecho "creating the testdatabase"
+X./createdb
+X
+Xecho "compiling createpr.ec"
+Xesql createpr.ec -o createpr
+Xecho "creating the stored procedure"
+X./createpr
+X
+Xecho "compiling partslist.ec"
+Xesql partslist.ec -o partslist
+Xecho
+Xecho "executing partslist"
+Xecho
+X./partslist
+END_OF_FILE
+if test 320 -ne `wc -c <'runit.sh'`; then
+    echo shar: \"'runit.sh'\" unpacked with wrong size!
+fi
+# end of 'runit.sh'
+fi
+if test -f 'sub_parts.prc' -a "${1}" != "-c" ; then
+  echo shar: Will not clobber existing file \"'sub_parts.prc'\"
+else
+echo shar: Extracting \"'sub_parts.prc'\" \(599 characters\)
+sed "s/^X//" >'sub_parts.prc' <<'END_OF_FILE'
+Xcreate procedure sub_parts(p_nr int,nr_of_blanks int)
+X  returning char(30),int;
+X
+X  define p_name char(30);
+X  define sub_p_nr, h_nr_of_blanks int;
+X
+X  foreach
+X    select part_name,sub_part_nr into p_name,sub_p_nr
+X      from parts where part_nr = p_nr
+X
+X    if sub_p_nr is not null then
+X      return p_name,nr_of_blanks with resume;
+X
+X      foreach execute procedure
+X        sub_parts(sub_p_nr,nr_of_blanks+4) into p_name, h_nr_of_blanks
+X
+X        return p_name, h_nr_of_blanks with resume;
+X      end foreach
+X    else
+X      return p_name,nr_of_blanks with resume;
+X    end if
+X  end foreach;
+X
+Xend procedure
+END_OF_FILE
+if test 599 -ne `wc -c <'sub_parts.prc'`; then
+    echo shar: \"'sub_parts.prc'\" unpacked with wrong size!
+fi
+# end of 'sub_parts.prc'
+fi
+echo shar: End of shell archive.
+exit 0
+
+From: johnl (Jonathan Leffler)
+Date: Thu Mar 4 12:01:43 1993
+To: cwilson@atlanta
+Subject: Re: Hierarchical Structures in SQL Databases
+
+Here's my stuff.
+
+About depth of search/hierarchy.
+
+It depends on whether you are doing a Parts Explosion (Bill of Materials or
+BoM) or Organisation Chart type search.
+
+In the BoM solution, there is a simple iterative solution which does,
+roughly:
+
+	while (select count(*) from ...) > 0
+		do another scan
+	end while
+
+where the select condition counts the incompletely expanded parts.  This is
+quite simple because the table being used has the same structure on every
+iteration.  This means that you do not have to know exactly how deep your
+search goes before you do it.
+
+In the Organisation Chart solution, the table structure changes
+iteratively, which is a confounded nuisance (believe me!).  Although an
+iterative solution could be provided, it would have to include a
+dynamically constructed create temp table statement as well as dynamically
+constructed select statements, so it is considerably more complex.  To
+avoid the iterative solution, you could write out the expansion long-hand,
+but then you would have to ensure that the number of written out iterations
+was sufficient for the deepest search the code would be asked to do.  I
+suspect that few hierarchies (even in government circles) would extend to
+10 deep; 20 would be utterly exceptional.  However, if the hierarchy was
+only 4 deep, the cost of doing the extra 16 iterations would be
+non-negligible.  If you look at the hier* code in the shell archive,
+you'll see what I mean, I think.  If not, come back to me on it.
+
+Yours,
+Jonathan Leffler (johnl@obelix)
+
+

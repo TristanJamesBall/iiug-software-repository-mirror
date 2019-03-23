@@ -1,0 +1,209 @@
+# tclsql.tlib                                                      -*- Tcl -*-
+#
+#  Copyright (C) 1994 BALTIMORE RH TYPING Laboratory, Inc. All Rights Reserved
+#
+# Program         :  TclSql library
+# File            :  Additional Tclsql functions written in TCL
+# Packages/Procs  :
+#
+# Written         :  Bradley M. Kuhn    Computer Systems Development, Inc.
+#   By                                  5916 Glenoak Ave.
+#                                       Baltimore, MD 21214-2009
+#                                       410-254-7060
+#
+# Written         : BALTIMORE RH TYPING Laboratory, Inc.
+#   For             400 West Franklin Street
+#                   Baltimore, MD 21201
+#                   410-225-9595
+#
+# RCS             :
+# $Source: /usr5/src/tclsql/lib/RCS/tclsql.tlib $
+# $Revision: 0.10 $
+# $Date: 1994/06/02 19:26:47 $
+#
+# $Log: tclsql.tlib $
+# Revision 0.10  1994/06/02  19:26:47  bkuhn
+#   # fixed typo in sql:foreach
+#
+# Revision 0.9  1994/03/29  21:33:40  bkuhn
+#   # refixed old bugs...don't kon what happend
+#
+# Revision 0.8  1994/03/29  16:08:00  bkuhn
+#   # fixed minor bugs
+#
+# Revision 0.7  1994/03/25  17:35:26  bkuhn
+#   -- changed keyed list usage
+#
+# Revision 0.6  1994/03/03  18:09:25  bkuhn
+#   -- changed to keyed list format
+#
+# Revision 0.5  1994/01/06  21:02:43  bkuhn
+#   # commented out packend
+#
+# Revision 0.4  1993/11/09  21:01:11  bkuhn
+#   -- bug fixes
+#
+# Revision 0.3  1993/08/31  18:49:37  bkuhn
+#   -- changed to conform to new interface
+#
+# Revision 0.2  1993/08/31  13:20:18  bkuhn
+#   - initial version for old tclsql library
+#
+#
+# HISTORY    :  1993/06/03 - file started by Bradley M. Kuhn
+#
+# TCL Sql package
+#
+#  sql:foreach { selStr selParamList varNameList body {stripSpaces 1} } :
+#    This function takes a valid select string, a list of variables, and a body
+#    of code.  The select string is opened, and then each 
+#    row is loaded into the variables in varNameList.  body is executed in
+#    the scope of the caller (as are the variables set in that scope).
+#    if stripSpace is TRUE, trailing spaces are stripped from the string.
+
+#@package: TclSql sql:selectInto sql:foreach sql:foreachIntoKeyL sql:selectIntoKeyL sql:fetchIntoKeyL
+
+###############################################################################
+# sql:selectInto
+#   do a "select ... into" like INFORMIX-4g;
+#  PRECONDITIONS: None
+#  POSTCONDITIONS: all the names in intoVarList will be upvar'ed and set to 
+#                  the values returned by the first fetch of selStr.  If
+#                  stripSpaces is TRUE, then spaces will be stripped.  If 
+#                  fetch returns no row, vars will be upvared as empty strings.
+
+proc sql:selectInto { selStr selParamList intoVarList {stripSpaces 1} } {
+
+    set cmdStr "sql:open \{$selStr\} "
+    foreach val $selParamList {
+        append cmdStr "\{$val\} "
+    }
+    set selectSD [eval $cmdStr]
+    set valList [sql:fetch $selectSD $stripSpaces]
+    set valListLen [llength $valList]
+
+    if { $valListLen == 0 } {
+        foreach var $intoVarList {
+            upvar $var $var
+            set $var ""
+        }
+    } else {
+        if { $valListLen != [llength $intoVarList] } {
+            error "sql:selectInto: wrong number of variables in intoVarList"
+        } else {
+            loop ii 0 $valListLen {
+                set var [lindex $intoVarList $ii]
+                upvar $var $var
+                set $var [lindex $valList $ii]
+            }
+        }
+    }
+    sql:close $selectSD
+    return $valListLen
+}
+###############################################################################
+# sql:selectIntoKeyL
+#   do a "select ... into" like INFORMIX-4gl, but places values in a keyed
+#   list
+#  PRECONDITIONS: None
+#  POSTCONDITIONS: keyList will be returned and the values of the data will
+#                  be keyed by the names of the fields for 
+#                  the values returned by the first fetch of selStr.  If
+#                  stripSpaces is TRUE, then spaces will be stripped.  If 
+#                  fetch returns no row, vars will be upvared as empty strings.
+
+proc sql:selectIntoKeyL { selStr selParamList {stripSpaces 1} } {
+    set keyL [keyl:create]
+
+    set cmdStr "sql:open \{$selStr\} "
+    foreach val $selParamList {
+        append cmdStr "\{$val\} "
+    }
+    set selectSD [eval $cmdStr]
+
+    set valList [sql:fetch $selectSD $stripSpaces]
+    set valListLen [llength $valList]
+    if { $valListLen != 0 } {
+        loop ii 0 $valListLen {
+            set fieldName [lindex [sql:sqlda $selectSD 0 $ii] 3]
+            $keyL keylset $fieldName [lindex $valList $ii]
+        }
+    }
+    sql:close $selectSD
+    return $keyL
+}
+###############################################################################
+proc sql:foreach { selStr selParamList varNameList body {stripSpaces 1} } {
+    set varCnt [llength $varNameList]
+    if [lempty $selParamList] {
+        set selectSD [sql:open "$selStr"]
+    } else {
+        set cmdStr "sql:open \{$selStr\} "
+        foreach val $selParamList {
+            append cmdStr "\{$val\} "
+        }
+        set selectSD [eval $cmdStr]
+    }
+
+    loop jj 0 $varCnt {
+        set curVarName [lindex $varNameList $jj]
+        upvar $curVarName $curVarName
+        set $curVarName ""
+    }
+    set firstTime 1
+    while { ! [lempty [set curRow [sql:fetch $selectSD $stripSpaces]] ] } {
+        if {$firstTime} {
+            set rowLen [llength $curRow]
+            if { $varCnt != $rowLen } {
+                error "sql:foreach: Invaild number of variables"
+            }
+            set firstTime 0
+        }
+        loop jj 0 $rowLen {
+            set [lindex $varNameList $jj] [lindex $curRow $jj]
+        }
+        uplevel $body
+    }
+    sql:close $selectSD
+}
+###############################################################################
+proc sql:foreachIntoKeyL { selStr selParamList keyL body {stripSpaces 1} } {
+
+    upvar $keyL keyList
+    set keyList [keyl:create]
+
+    set cmdStr "sql:open \{$selStr\} "
+    foreach val $selParamList {
+        append cmdStr "\{$val\} "
+    }
+    set selectSD [eval $cmdStr]
+
+    set firstTime 1
+    while { ! [lempty [set curRow [sql:fetch $selectSD $stripSpaces]] ] } {
+        set rowLen [llength $curRow]
+        loop jj 0 $rowLen {
+            $keyList keylset [lindex [sql:sqlda $selectSD 0 $jj] 3] [lindex $curRow $jj]
+        }
+        uplevel $body
+    }
+    rename $keyList {}
+    set keyList ""
+    sql:close $selectSD
+}
+###############################################################################
+proc sql:fetchIntoKeyL { selectSD keyL {stripSpaces 1} } {
+    upvar $keyL keyList
+    set keyList [keyl:create]
+    set retVal 1
+
+    set curRow [sql:fetch $selectSD $stripSpaces]
+    set rowLen [llength $curRow]
+
+    loop jj 0 $rowLen {
+        set fieldName [lindex [sql:sqlda $selectSD 0 $jj] 3]
+        $keyList keylset $fieldName [lindex $curRow $jj]
+        set retVal 0
+    }
+    return $retVal
+}
+##@packend

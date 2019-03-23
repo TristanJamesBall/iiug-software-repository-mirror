@@ -1,0 +1,11 @@
+set DevEnvDir=d:\Programs\Microsoft Visual Studio 8\Common7\IDE
+set FrameworkDir=C:\WINDOWS\Microsoft.NET\Framework
+set FrameworkSDKDir=d:\Programs\Microsoft Visual Studio 8\SDK\v2.0
+set FrameworkVersion=v2.0.50727
+set INCLUDE=d:\Programs\Microsoft Visual Studio 8\VC\INCLUDE;d:\Programs\Microsoft Visual Studio 8\VC\PlatformSDK\include;d:\Programs\Microsoft Visual Studio 8\SDK\v2.0\include;.
+set LANG=PL
+set LIB=d:\Programs\Microsoft Visual Studio 8\VC\LIB;d:\Programs\Microsoft Visual Studio 8\VC\PlatformSDK\lib;d:\Programs\Microsoft Visual Studio 8\SDK\v2.0\lib;
+set LIBPATH=C:\WINDOWS\Microsoft.NET\Framework\v2.0.50727
+Path=d:\Programs\Microsoft Visual Studio 8\Common7\IDE;d:\Programs\Microsoft Visual Studio 8\VC\BIN;d:\Programs\Microsoft Visual Studio 8\Common7\Tools;d:\Programs\Microsoft Visual Studio 8\Common7\Tools\bin;d:\Programs\Microsoft Visual Studio 8\VC\PlatformSDK\bin;d:\Programs\Microsoft Visual Studio 8\SDK\v2.0\bin;C:\WINDOWS\Microsoft.NET\Framework\v2.0.50727;d:\Programs\Microsoft Visual Studio 8\VC\VCPackages;C:\WINDOWS\Microsoft.NET\Framework\v1.1.4322\;C:\WINDOWS\system32;C:\WINDOWS;d:\cygwin\bin;d:\Informix\bin;
+set VCINSTALLDIR=d:\Programs\Microsoft Visual Studio 8\VC
+set VSINSTALLDIR=d:\Programs\Microsoft Visual Studio 8

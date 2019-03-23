@@ -1,0 +1,135 @@
+#!/bin/sh
+################################################################################
+#
+#     // IDStools // For Informix Dynamic Server //
+#
+#     Copyright (C) 1999, 2000 Tim Schaefer All Rights Reserved
+#
+#     Program: IDSgen_sum_info
+#
+#      Author: Tim Schaefer Copyright 1999, 2000
+#
+#     This program remains the property of: Tim Schaefer 
+#                                           tim@datad.com (C)2000,2001,2002
+#
+#     Software License Agreement
+#
+#     This program is shareware and/or freeware and can be freely redistributed
+#     in its original form. It may not modified, but can be copied and the copy
+#     modified.  Modified versions may be distributed with this program with a 
+#     new name and new authorship, with credit to this author for the original
+#     version.  This program may not be sold for monetary or other compensation.  
+#     Use by a commercial organization is permitted in a for-profit environment.  
+#
+#     The author of this program is not liable for damages arising out of the 
+#     use or misuse of this program.  The author of this program shall in no 
+#     way be held responsible for the use of this program. 
+#
+#     Using this program constitutes an agreement with this software license.
+#     This software agreement cannot be modified without the consent of the
+#     author. 
+#
+#-------------------------------------------------------------------------------
+#                              RCS Information
+#-------------------------------------------------------------------------------
+#   $Revision: 1.1 $
+#     $Author: inxutil $
+#      $State: Exp $
+#       $Date: 2000/06/24 16:42:49 $
+#     $Locker:  $
+#        $Log: IDSgen_sum_info,v $
+#        Revision 1.1  2000/06/24 16:42:49  inxutil
+#        Initial revision
+#
+#
+################################################################################ 
+get_db_list()
+{
+dbaccess sysmaster 1>/dev/null 2>&1 <<+
+
+SET ISOLATION TO DIRTY READ;
+
+UNLOAD TO $DB_DATA_FILE DELIMITER " "
+SELECT sysdatabases.name from sysdatabases
+ORDER BY NAME ;
+
++
+
+DATA_BASE_LIST=`cat $DB_DATA_FILE`
+}
+################################################################################
+report_tabinfo()
+{
+RUN_DATE="`date '+%Y-%m-%d %T'`"
+awk -F"|" ' BEGIN { 
+	  ttl_bytes=0.00 ; ttl_rows=0.00 ; tab_count=0 ; informixserver="" ; onconfig="" ; dbname="" ;
+      }
+{
+tabtype=$6
+
+{ if ( tabtype != "E" )
+     {
+	  ttl_rows+=$7
+	  ttl_bytes+=$8
+      ++tab_count
+     }
+}
+informixserver=$1
+      onconfig=$2
+        dbname=$3
+}
+END	{
+	{ printf( "%-20s %-20s %-20s %10d %10d %21.2f\n", informixserver, onconfig, dbname, tab_count, ttl_rows, ttl_bytes) }
+	}
+
+' ${DATA_FILE} 
+
+}
+
+################################################################################
+
+get_tabinfo()
+{
+dbaccess $DBNAME 1>/dev/null 2>&1 <<+
+
+SET ISOLATION TO DIRTY READ ;
+
+UNLOAD TO ${DATA_FILE}
+SELECT "$INFORMIXSERVER", "$ONCONFIG", "$DBNAME", tabname, nindexes, rowsize, nrows, nrows*rowsize, tabtype
+  FROM systables 
+ ORDER BY tabname ;
++
+}
+
+################################################################################
+DB_DATA_FILE=/tmp/sysdatabases.dat
+HOST_NAME=`uname -n`
+SUM_INFO=$HOST_NAME.$ONCONFIG.sum_info.txt
+>$SUM_INFO
+
+	echo "INFORMIXSERVER ONCONFIG DATA_BASE TABCOUNT TTLROWS TTLBYTES" | awk '
+{{ printf( "%-20s %-20s %-20s %10s %10s %21s\n", $1, $2, $3, $4, $5, $6) }} ' > $SUM_INFO
+get_db_list
+for data_base in $DATA_BASE_LIST
+do
+    DBNAME=$data_base
+    DATA_FILE=$ONCONFIG.${DBNAME}.sum.dat
+    get_tabinfo
+    report_tabinfo
+done >> $SUM_INFO
+
+
+grep -v INFORMIXSERVER $SUM_INFO | awk '
+BEGIN {
+      ttl_bytes=0.00 
+      }
+{
+ttl_bytes+=$6
+}
+END {
+    { printf("%-20s %20s %20s %10s %10s %21.2f\n", "Totals", " ", " ", " ", " ", ttl_bytes ) }
+}
+' >> $SUM_INFO
+echo ""
+################################################################################
+
