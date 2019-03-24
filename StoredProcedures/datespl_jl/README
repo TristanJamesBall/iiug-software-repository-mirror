@@ -1,0 +1,15 @@
+Subject: Variable for Week Number?
+From: Jonathan Leffler <jleffler@informix.com>
+Date: Tue, 11 Dec 2001 09:26:15 -0800 (PST)
+
+I've attached some SPL: iso8601_weeknum() that calculates a week number
+in the 2001-W50; iso8601_weekday() that gives the day of the week too
+in the format 2001-W50-2 (both for Tuesday 2001-12-11); and day_of_year()
+that yields 345 for today.
+
+-- 
+Jonathan Leffler                         #include <disclaimer.h>
+STSM, IBM Data Management Solutions.      Phone: +1 650-926-6921
+Email: Jonathan.Leffler@Informix.com, jleffler@us.ibm.com
+Guardian of DBD::Informix v1.00.PC1 -- http://dbi.perl.org
+     "I don't suffer from insanity; I enjoy every minute of it!"

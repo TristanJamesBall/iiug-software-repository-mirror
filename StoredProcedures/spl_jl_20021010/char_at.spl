@@ -1,0 +1,53 @@
+-- @(#)$Id: char_at.spl,v 1.1 1999/05/17 23:59:59 jleffler Exp $
+--
+-- CHAR_AT stored procedure, to return character at given position in string
+--
+-- Author: J Leffler
+-- Date: 1999-05-17
+
+CREATE PROCEDURE char_at(str VARCHAR(255), pos SMALLINT) RETURNING CHAR(1);
+
+	DEFINE c CHAR(1);
+
+	IF pos > LENGTH(str) OR pos <= 0 THEN
+		LET c = NULL;
+	ELIF pos <= 16 THEN
+		IF   pos =  1 THEN LET c = str[ 1];
+		ELIF pos =  2 THEN LET c = str[ 2];
+		ELIF pos =  3 THEN LET c = str[ 3];
+		ELIF pos =  4 THEN LET c = str[ 4];
+		ELIF pos =  5 THEN LET c = str[ 5];
+		ELIF pos =  6 THEN LET c = str[ 6];
+		ELIF pos =  7 THEN LET c = str[ 7];
+		ELIF pos =  8 THEN LET c = str[ 8];
+		ELIF pos =  9 THEN LET c = str[ 9];
+		ELIF pos = 10 THEN LET c = str[10];
+		ELIF pos = 11 THEN LET c = str[11];
+		ELIF pos = 12 THEN LET c = str[12];
+		ELIF pos = 13 THEN LET c = str[13];
+		ELIF pos = 14 THEN LET c = str[14];
+		ELIF pos = 15 THEN LET c = str[15];
+		ELIF pos = 16 THEN LET c = str[16];
+		END IF;
+	ELIF pos <=  32 THEN LET c = char_at(str[ 17, 32], pos -  1 * 16);
+	ELIF pos <=  48 THEN LET c = char_at(str[ 33, 48], pos -  2 * 16);
+	ELIF pos <=  64 THEN LET c = char_at(str[ 49, 64], pos -  3 * 16);
+	ELIF pos <=  80 THEN LET c = char_at(str[ 65, 80], pos -  4 * 16);
+	ELIF pos <=  96 THEN LET c = char_at(str[ 81, 96], pos -  5 * 16);
+	ELIF pos <= 112 THEN LET c = char_at(str[ 97,112], pos -  6 * 16);
+	ELIF pos <= 128 THEN LET c = char_at(str[113,128], pos -  7 * 16);
+	ELIF pos <= 144 THEN LET c = char_at(str[129,144], pos -  8 * 16);
+	ELIF pos <= 160 THEN LET c = char_at(str[145,160], pos -  9 * 16);
+	ELIF pos <= 176 THEN LET c = char_at(str[161,176], pos - 10 * 16);
+	ELIF pos <= 192 THEN LET c = char_at(str[177,192], pos - 11 * 16);
+	ELIF pos <= 208 THEN LET c = char_at(str[193,208], pos - 12 * 16);
+	ELIF pos <= 224 THEN LET c = char_at(str[209,224], pos - 13 * 16);
+	ELIF pos <= 240 THEN LET c = char_at(str[225,240], pos - 14 * 16);
+	ELIF pos <= 255 THEN LET c = char_at(str[241,255], pos - 15 * 16);	-- Note asymmetry in upper bound!
+	ELSE                 LET c = NULL;	-- Not reached!
+	END IF;
+
+	RETURN c;
+
+END PROCEDURE;
+

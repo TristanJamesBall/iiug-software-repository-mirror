@@ -1,0 +1,11 @@
+-- @(#)$Id: cvt_date.spl,v 1.1 1999/07/07 16:26:49 jleffler Exp $
+--
+-- Convert string 19860623 to DATE (via DATETIME)
+
+CREATE PROCEDURE cvt_date(old CHAR(8)) RETURNING DATE;
+    DEFINE str CHAR(10);
+    DEFINE dt  DATETIME YEAR TO DAY;
+    LET str = old[1,4] || - || old[5,6] || - || old[7,8];
+    LET dt = str;
+    RETURN dt;
+END PROCEDURE;

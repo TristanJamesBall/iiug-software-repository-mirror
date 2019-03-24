@@ -1,0 +1,19 @@
+-- @(#)$Id: random.spl,v 1.2 1997/12/08 19:31:44 johnl Exp $
+--
+-- Simple emulation of SRAND and RAND in SPL
+-- Using random number generator suggested by C standard (ISO 9899:1990)
+
+CREATE PROCEDURE sp_setseed(n INTEGER)
+	DEFINE GLOBAL seed DECIMAL(10) DEFAULT 1;
+	LET seed = n;
+END PROCEDURE;
+
+CREATE PROCEDURE sp_random() RETURNING INTEGER;
+	DEFINE GLOBAL seed DECIMAL(10) DEFAULT 1;
+	DEFINE d DECIMAL(20,0);
+	LET d = (seed * 1103515245) + 12345;
+	-- MOD function does not handle 20-digit values...  Dammit!!
+	LET seed = d - 4294967296 * TRUNC(d / 4294967296);
+	RETURN MOD(TRUNC(seed / 65536), 32768);
+END PROCEDURE;
+

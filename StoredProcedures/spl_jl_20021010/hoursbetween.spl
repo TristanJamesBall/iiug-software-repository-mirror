@@ -1,0 +1,15 @@
+#   "@(#)$Id: hoursbetween.spl,v 1.1 1998/09/24 20:19:03 jleffler Exp $"
+#
+# Stored procedure HOURS_BETWEEN written by Jonathan Leffler
+# (jleffler@informix.com).  TO make this a pure number returned,
+# change the RETURNING clause to INTEGER, define s CHAR(10),
+# assign n to s and return s.  The explicit conversion to string
+# is then followed by an implicit conversion to INTEGER.
+
+CREATE PROCEDURE hours_between(d1 DATETIME YEAR TO HOUR,
+                               d2 DATETIME YEAR TO HOUR)
+    RETURNING INTERVAL HOUR(9) TO HOUR;
+    DEFINE n INTERVAL HOUR(9) TO HOUR;
+    LET n = d1 - d2;
+    RETURN n;
+END PROCEDURE;

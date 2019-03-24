@@ -1,0 +1,36 @@
+-- @(#)$Id: iso8601_weekday.spl,v 1.1 2001/04/03 19:34:43 jleffler Exp $
+--
+-- Calculate ISO 8601 Week Number for given date
+-- Defines procedure: iso8601_weekday().
+-- Uses procedure: iso8601_weeknum().
+
+{
+According to a summary of the ISO 8601:1988 standard "Data Elements and
+Interchange Formats -- Information Interchange -- Representation of
+dates and times":
+
+    The week notation can also be extended by a number indicating the
+    day of the week.  For example the day 1996-12-31 which is the
+    Tuesday (day 2) of the first week of 1997 can also be written as
+
+        1997-W01-2 or 1997W012
+
+    for applications like industrial planning where many things like
+    shift rotations are organized per week and knowing the week number
+    and the day of the week is more handy than knowing the day of the
+    month.
+
+This procedure uses iso8601_weeknum() to format the YYYY-Www part of the
+date, and appends '-d' to the result, allowing for Informix's coding of
+Sunday as day 0 rather than day 7 as required by ISO 8601.
+}
+
+CREATE PROCEDURE iso8601_weekday(dateval DATE DEFAULT TODAY) RETURNING CHAR(10);
+    DEFINE rv CHAR(10);
+    DEFINE dw CHAR(4);
+	LET dw = WEEKDAY(dateval);
+	IF dw = 0 THEN
+		LET dw = 7;
+	END IF;
+	RETURN iso8601_weeknum(dateval) || '-' || dw;
+END PROCEDURE;

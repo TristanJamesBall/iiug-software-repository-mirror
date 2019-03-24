@@ -1,0 +1,12 @@
+-- @(#)$Id: sign.spl,v 1.1 2002/03/22 18:48:42 jleffler Exp $
+-- @(#)Surrogate for Oracle SIGN() function
+-- @(#)Create SIGN Stored Procedure
+
+CREATE PROCEDURE SIGN(d DECIMAL(32)) RETURNS INTEGER;
+	IF d IS NULL THEN RETURN NULL;
+	ELIF d > 0.0 THEN RETURN +1;
+	ELIF d < 0.0 THEN RETURN -1;
+	ELSE              RETURN  0;
+	END IF;
+END PROCEDURE;
+

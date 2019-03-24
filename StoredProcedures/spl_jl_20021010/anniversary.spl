@@ -1,0 +1,67 @@
+-- @(#)$Id: anniversary.spl,v 1.2 2002/08/29 18:45:06 jleffler Exp $
+--
+-- Function to decide:
+--  1.  Whether reference date is anniversary of given date.
+-- NB: Would not apply to Hebrew calendar, as a specific f'rinstance.
+-- Uses function: isleapyear()
+
+CREATE FUNCTION Anniversary(bd DATE, rd DATE DEFAULT TODAY) RETURNING CHAR(1); --BOOLEAN;
+	IF rd < bd THEN
+		RETURN 'f';	-- Birthday hasn't occurred on or before ref date hence not anniversary
+	ELIF rd = bd THEN
+		RETURN 't';	-- Reference date is zeroth anniversary of birthday
+	ELIF MONTH(bd) != MONTH(rd) THEN
+		RETURN 'f';  -- Different month
+    ELIF MONTH(bd) != 2 THEN
+		-- Not February
+		-- Alternatively: RETURN (DAY(bd) = DAY(rd));
+		IF DAY(bd) = DAY(rd) THEN
+			RETURN 't'; -- Same day, same month
+		ELSE
+			RETURN 'f';	-- Different day of same month
+		END IF;
+	ELIF DAY(bd) = DAY(rd) THEN
+		-- Same day of month in February
+		RETURN 't';
+	ELIF DAY(bd) < 28 OR DAY(rd) < 28 THEN
+		-- Either day is before 28th implies non-anniversary
+		RETURN 'f';
+	ELIF DAY(rd) = 29 THEN
+		RETURN 'f'; -- Ref date of 29th February is only anniversary of leap birthdays,
+					-- but leap birthdays were filtered previously by DAY(bd) = DAY(rd).
+	-- Assert: birthday is 29th February, ref date is 28th February
+	-- Anniversary is false if ref date is in a leap year (anniversary would be 29th Feb).
+	ELIF isleapyear(YEAR(rd)) = 't' THEN
+		RETURN 'f';
+	ELSE
+		RETURN 't';
+    END IF;
+END FUNCTION;
+
+-- Birthday after reference date
+EXECUTE FUNCTION Anniversary(MDY(3, 1, 2004), MDY(3, 1, 2003));     -- 'f'
+-- Birthday same as reference date
+EXECUTE FUNCTION Anniversary(MDY(3, 1, 2004), MDY(3, 1, 2004));     -- 't'
+-- Different month
+EXECUTE FUNCTION Anniversary(MDY(3, 1, 2000), MDY(4, 1, 2004));     -- 'f'
+-- Not Feb: same day, same month
+EXECUTE FUNCTION Anniversary(MDY(3, 1, 2000), MDY(3, 1, 2004));     -- 't'
+-- Not Feb: different day, same month
+EXECUTE FUNCTION Anniversary(MDY(3, 1, 2000), MDY(3, 2, 2004));     -- 'f'
+
+-- All dates below here are in February!
+-- Same day of month
+EXECUTE FUNCTION Anniversary(MDY(2, 2, 2000), MDY(2, 2, 2004));     -- 't'
+-- Same day of month
+EXECUTE FUNCTION Anniversary(MDY(2, 28, 2000), MDY(2, 28, 2004));   -- 't'
+-- Same day of month
+EXECUTE FUNCTION Anniversary(MDY(2, 28, 2001), MDY(2, 28, 2003));   -- 't'
+-- Same day of month
+EXECUTE FUNCTION Anniversary(MDY(2, 29, 2000), MDY(2, 29, 2004));   -- 't'
+-- Ref day is 29th, birthday isn't
+EXECUTE FUNCTION Anniversary(MDY(2, 28, 2000), MDY(2, 29, 2004));   -- 'f'
+-- Birthday is 29th; ref date isn't and ref year is leap year
+EXECUTE FUNCTION Anniversary(MDY(2, 29, 2000), MDY(2, 28, 2004));   -- 'f'
+-- Birthday is 29th; ref date is 28th and ref year is not leap year;
+-- 28th Feb is best approximation to birthday in given year
+EXECUTE FUNCTION Anniversary(MDY(2, 29, 2000), MDY(2, 28, 2003));   -- 't'

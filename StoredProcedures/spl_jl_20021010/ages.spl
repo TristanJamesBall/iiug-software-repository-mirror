@@ -1,0 +1,72 @@
+-- @(#)$Id: ages.spl,v 1.2 2000/10/16 18:29:51 jleffler Exp $
+--
+--Date: Fri, 5 Sep 1997 11:47:08 -0700 (PDT)
+--From: Jonathan Leffler <johnl@informix.com>
+--To: "Ing. Melvin Perez Cedano" <cam@codetel.net.do>
+--Subject: Re: How to calculate a person's age?
+--X-Informix-List-Id: <list.16385>
+--
+--On Fri, 5 Sep 1997, Ing. Melvin Perez Cedano wrote:
+--> I trying to calculate how old are a person. I have the birth date in a
+--> column. I have been using a DATETIME YEAR TO YEAR variable in my program
+--> and assigning to it the result of (TODAY - birthdate) UNITS YEAR it
+--> returns NULL. [...]
+-->
+--> How have you done this?
+--
+--Well, I hadn't had to do it, but the following seems to work:
+
+CREATE TEMP TABLE t
+(
+    d1 DATETIME YEAR TO DAY NOT NULL,
+    d2 DATETIME YEAR TO DAY NOT NULL
+);
+INSERT INTO t VALUES("1997-09-05", "1990-09-04");
+INSERT INTO t VALUES("1997-09-05", "1990-09-06");
+INSERT INTO t VALUES("1997-09-05", "1990-09-05");
+
+CREATE PROCEDURE age_in_years(birthday DATETIME YEAR TO DAY,
+                refdate DATETIME YEAR TO DAY DEFAULT CURRENT YEAR TO DAY)
+        RETURNING INTERVAL YEAR(4) TO YEAR;
+
+    DEFINE rv INTERVAL YEAR(4) TO YEAR;
+    LET rv = EXTEND(birthday, YEAR TO YEAR) - EXTEND(refdate, YEAR TO YEAR);
+    IF EXTEND(birthday, MONTH TO DAY) < EXTEND(refdate, MONTH TO DAY) THEN
+        LET rv = rv - 1 UNITS YEAR;
+    END IF;
+    RETURN rv;
+END PROCEDURE;
+
+select d1, d2, age_in_years(d1, d2) age
+    from t;
+
+-- Output
+--d1|d2|age
+--DATETIME YEAR TO DAY|DATETIME YEAR TO DAY|INTERVAL YEAR(4) TO YEAR
+--1997-09-05|1990-09-04|7
+--1997-09-05|1990-09-05|7
+--1997-09-05|1990-09-06|6
+
+CREATE PROCEDURE age_in_years_and_months(birthday DATETIME YEAR TO DAY,
+                    refdate DATETIME YEAR TO DAY DEFAULT CURRENT YEAR TO DAY)
+        RETURNING INTERVAL YEAR(4) TO MONTH;
+    DEFINE rv INTERVAL YEAR(4) TO MONTH;
+
+    LET rv = EXTEND(birthday, YEAR TO MONTH) - EXTEND(refdate, YEAR TO MONTH);
+    IF EXTEND(birthday, DAY TO DAY) < EXTEND(refdate, DAY TO DAY) THEN
+        LET rv = rv - 1 UNITS MONTH;
+    END IF;
+    RETURN rv;
+
+END PROCEDURE;
+
+select d1, d2, age_in_years_and_months(d1, d2) age
+    from t;
+
+-- Output
+--d1|d2|age
+--DATETIME YEAR TO DAY|DATETIME YEAR TO DAY|INTERVAL YEAR(4) TO MONTH
+--1997-09-05|1990-09-04|7-00
+--1997-09-05|1990-09-05|7-00
+--1997-09-05|1990-09-06|6-11
+

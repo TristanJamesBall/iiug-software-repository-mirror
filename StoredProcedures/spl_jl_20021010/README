@@ -1,0 +1,16 @@
+SPL_JL_20021010 README
+
+This is a collection of stored procedures and functions from Jonathan Leffler
+that was submitted to the IIUG Software Repository on October 10, 2002.
+
+Some of the functions in this package are new to the Repository, while others
+appear individually in Jonathan's other Repository packages.  Of those, some
+are newer versions of their counterparts that appear elsewhere in the
+Repository as of the submission date of this package.
+
+Jonathan will be working to roll these new versions into their respective
+packages.  In the meantime, you may want to consider incorporating these
+versions into any of the other packages that you are currently using.
+
+Walt Hultgren
+October 10, 2002

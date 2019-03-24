@@ -1,0 +1,110 @@
+-- @(#)$Id: birthdays.spl,v 1.5 2001/03/06 02:00:32 jleffler Exp $
+--
+-- Birthday data type (for Paul Brown's Magnum Opus)
+--
+-- Extended with plain-date versions of the same logic, which could even
+-- be used in pre-9.x versions of Informix databases provided you changed
+-- the BOOLEAN return type into something else (CHAR(1) would be
+-- simplest) and changed FUNCTION into PROCEDURE.
+--
+-- Uses separate function: isleapyear(yyyy INTEGER) RETURNING BOOLEAN;
+
+CREATE ROW TYPE Birthday (MmDd SMALLINT NOT NULL);
+
+CREATE FUNCTION birthday(d DATE) RETURNING birthday;
+    DEFINE ld BOOLEAN;
+    DEFINE mm, dd SMALLINT;
+    IF d IS NULL THEN
+        RAISE EXCEPTION -746, 0, 'attempt TO convert NULL DATE TO birthday';
+    END IF;
+    LET mm = MONTH(d);
+    LET dd = DAY(d);
+    RETURN ROW(mm * 100 + dd)::birthday;
+END FUNCTION;
+
+CREATE FUNCTION compare(a1 birthday, a2 birthday) RETURNING INTEGER;
+    IF a1.mmdd < a2.mmdd THEN
+        RETURN -1;
+    ELIF a1.mmdd > a2.mmdd THEN
+        RETURN +1;
+    ELSE
+        RETURN 0;
+    END IF;
+END FUNCTION;
+
+-- I find it incredible that this circumlocution is necessary...
+-- However, it seems to be so: I could not get this accepted.
+--  CREATE FUNCTION Equal(a1 birthday, a2 birthday) RETURNING BOOLEAN;
+--      RETURN (compare(a1, a2) == 0);
+--  END FUNCTION;
+
+CREATE FUNCTION Equal(a1 birthday, a2 birthday) RETURNING BOOLEAN;
+    IF (compare(a1, a2) == 0) THEN
+        RETURN 't';
+    ELSE
+        RETURN 'f';
+    END IF;
+END FUNCTION;
+
+CREATE FUNCTION isbirthday(bd birthday, rd DATE DEFAULT TODAY) RETURNING BOOLEAN;
+    DEFINE rb birthday;
+    LET rb = birthday(rd);
+    IF bd.mmdd != 0229 THEN
+        RETURN equal(bd, rb);
+    -- Birthday is a leap-day birthday (29th February birthday)
+    ELIF rb.mmdd != 0229 AND rb.mmdd != 0228 THEN
+        RETURN 'f';
+    -- Reference date is 28th or 29th February too
+    ELIF NOT isleapyear(YEAR(rd)) THEN
+        RETURN 't';
+    -- Reference date is 28th or 29th February in a leap year
+    ELIF rb.mmdd = bd.mmdd THEN
+        RETURN 't';
+    ELSE
+        RETURN 'f';
+    END IF;
+END FUNCTION;
+
+-- Assume DBDATE="DMY4/"
+SELECT y, birthday(y) FROM
+TABLE(SET{'01/01/2000', '28/02/2000', '14/2/2001', '29/02/2000', '01/03/2000'}::SET(DATE NOT NULL)) y(y);
+
+SELECT y dob, z refdate, isbirthday(birthday(y), z) celebrate FROM
+TABLE(SET{'01/01/2000', '14/02/2000', '28/02/2000', '29/02/2000', '01/03/2000'}::SET(DATE NOT NULL)) y(y),
+TABLE(SET{'01/01/2000', '28/02/2000', '29/02/2000', '01/03/2000',
+          '01/01/2001', '14/02/2001', '28/02/2001', '01/03/2001'}::SET(DATE NOT NULL)) z(z);
+
+CREATE FUNCTION same_birthday(dob1 DATE, dob2 DATE) RETURNING BOOLEAN;
+	IF EXTEND(dob1, MONTH TO DAY) = EXTEND(dob2, MONTH TO DAY) THEN
+		RETURN 't';
+	ELSE
+		RETURN 'f';
+	END IF;
+END FUNCTION;
+
+SELECT y dob, z refdate, samebirthday(y, z) same_birthday FROM
+TABLE(SET{'01/01/2000', '14/02/2000', '28/02/2000', '29/02/2000', '01/03/2000'}::SET(DATE NOT NULL)) y(y),
+TABLE(SET{'01/01/2000', '28/02/2000', '29/02/2000', '01/03/2000',
+          '01/01/2001', '14/02/2001', '28/02/2001', '01/03/2001'}::SET(DATE NOT NULL)) z(z);
+
+CREATE FUNCTION Anniversary(bd DATE, rd DATE DEFAULT TODAY) RETURNING BOOLEAN;
+	IF MONTH(bd) != 2 OR DAY(bd) != 29 THEN
+		RETURN same_birthday(bd, rd);
+	-- Birthday is a leap-day birthday (29th February birthday)
+	ELIF MONTH(rd) != 2 OR (DAY(rd) != 29 AND DAY(rd) != 28) THEN
+		RETURN 'f';
+	-- Reference date is 28th or 29th February too
+	ELIF NOT isleapyear(YEAR(rd)) THEN
+		RETURN 't';
+	-- Reference date is 28th or 29th February in a leap year
+	ELIF DAY(rd) = DAY(bd) THEN
+		RETURN 't';
+	ELSE
+		RETURN 'f';
+	END IF;
+END FUNCTION;
+
+SELECT y dob, z refdate, anniversary(y, z) celebrate FROM
+TABLE(SET{'01/01/2000', '14/02/2000', '28/02/2000', '29/02/2000', '01/03/2000'}::SET(DATE NOT NULL)) y(y),
+TABLE(SET{'01/01/2000', '28/02/2000', '29/02/2000', '01/03/2000',
+          '01/01/2001', '14/02/2001', '28/02/2001', '01/03/2001'}::SET(DATE NOT NULL)) z(z);

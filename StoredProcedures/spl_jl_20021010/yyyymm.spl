@@ -1,0 +1,10 @@
+-- @(#)$Id: yyyymm.spl,v 1.1 1999/07/07 16:40:03 jleffler Exp $
+--
+-- Convert DATE to YYYYMM format integer
+--
+-- The extra pair of parentheses seems to be necessary
+-- Non; je ne comprend pas!
+
+CREATE PROCEDURE yyyymm(d DATE) RETURNING INTEGER;
+	RETURN (YEAR(d) * 100 + MONTH(d));
+END PROCEDURE;

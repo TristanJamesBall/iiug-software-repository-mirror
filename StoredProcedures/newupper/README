@@ -1,0 +1,9 @@
+New upper.
+
+I know its too late because Informix has implemented the upper but I thought that maybe a few people were stuck on older versions.
+
+Here is a better UPPER. I can't believe nobody thought of these before. The Binary search is coded (because I wanted to prove that it was faster and it was a real pain in the butt, tedious). The other is a simple change to the current version of the UPPER ( it is mentioned in the comments) that is on this web site and it will make you thump your forehead if you have been using the upper. 
+
+Use these and enjoy.
+
+If you win the Nobel peace prize as a result of using these routines then mention my name in your acceptance speech.

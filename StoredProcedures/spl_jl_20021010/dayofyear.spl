@@ -1,0 +1,7 @@
+-- @(#)$Id: dayofyear.spl,v 1.1 2001/02/27 20:09:57 jleffler Exp $
+--
+-- Return day of year corresponding to date (default today)
+
+CREATE PROCEDURE day_of_year(dateval DATE DEFAULT TODAY) RETURNING INTEGER;
+	RETURN dateval - MDY(1, 1, YEAR(dateval)) + 1;
+END PROCEDURE;

@@ -1,0 +1,17 @@
+-- @(#)$Id: isleapyear.spl,v 1.2 2002/10/10 18:26:19 jleffler Exp $
+--
+-- Is given year a leap year?
+
+CREATE FUNCTION isleapyear(yyyy INTEGER) RETURNING BOOLEAN;
+	IF yyyy IS NULL THEN
+		RETURN NULL;
+    ELIF MOD(yyyy, 4) != 0 THEN
+        RETURN 'f';
+    ELIF MOD(yyyy, 400) == 0 THEN
+        RETURN 't';
+    ELIF MOD(yyyy, 100) == 0 THEN
+        RETURN 'f';
+    ELSE
+        RETURN 't';
+    END IF;
+END FUNCTION;

@@ -1,0 +1,13 @@
+-- @(#)$Id: isnull.spl,v 1.1 1996/08/26 18:35:18 johnl Exp $
+--
+-- isnull: return 1 if value is null, else return 0
+
+CREATE PROCEDURE isnull(val CHAR(30)) RETURNING INTEGER;
+
+IF val IS NULL THEN
+	RETURN 1;
+ELSE
+	RETURN 0;
+END IF;
+
+END PROCEDURE;

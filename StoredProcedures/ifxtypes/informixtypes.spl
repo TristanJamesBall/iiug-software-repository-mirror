@@ -1,0 +1,148 @@
+-- @(#)$Id: informixtypes.spl,v 1.5 2008/07/20 20:09:34 jleffler Exp $
+-- @(#)Create InformixTypeName Stored Procedure
+--
+-- Basic coding provided by Mike Magie (jmmagie@yahoo.com) in a posting
+-- to ids@iiug.org mailing list (subject 'Weird Request'), one of them
+-- on 2008-07-18, in the form of an SQL CASE expression, and itself
+-- based on material provided by Dick Snoke (dsnoke@us.ibm.com).
+-- Converted to two stored procedures by J Leffler (jleffler@us.ibm.com).
+
+CREATE PROCEDURE DateTimeFieldName(field SMALLINT, lead SMALLINT DEFAULT 0)
+    RETURNING VARCHAR(11) AS FieldName;
+    DEFINE retval VARCHAR(11);
+
+    IF   field =  0 THEN LET retval = 'YEAR';
+    ELIF field =  2 THEN LET retval = 'MONTH';
+    ELIF field =  4 THEN LET retval = 'DAY';
+    ELIF field =  6 THEN LET retval = 'HOUR';
+    ELIF field =  8 THEN LET retval = 'MINUTE';
+    ELIF field = 10 THEN LET retval = 'SECOND';
+    ELIF field = 11 THEN LET retval = 'FRACTION(1)';
+    ELIF field = 12 THEN
+        IF lead == 0 THEN
+            LET retval = 'FRACTION(2)';
+        ELSE
+            LET retval = 'FRACTION';
+        END IF;
+    ELIF field = 13 THEN LET retval = 'FRACTION(3)';
+    ELIF field = 14 THEN LET retval = 'FRACTION(4)';
+    ELIF field = 15 THEN LET retval = 'FRACTION(5)';
+    ELSE                 LET retval = 'BOGUS';
+    END IF;
+    RETURN retval;
+END PROCEDURE;
+
+CREATE PROCEDURE InformixTypeName(coltype INT, collength INT)
+    RETURNING VARCHAR(64) AS typname;
+
+    DEFINE retval VARCHAR(64);
+    DEFINE suffix VARCHAR(9);
+
+    IF coltype >= 256 AND coltype < 512 THEN
+        LET suffix = " NOT NULL";
+        LET coltype = coltype - 256;
+    ELSE
+        LET suffix = "";
+    END IF;
+
+    IF   coltype = 0 THEN LET retval = 'CHAR(' || collength || ')';
+    ELIF coltype = 1 THEN LET retval = 'SMALLINT';
+    ELIF coltype = 2 THEN LET retval = 'INTEGER';
+    ELIF coltype = 3 THEN LET retval = 'FLOAT';
+    ELIF coltype = 4 THEN LET retval = 'SMALLFLOAT';
+    ELIF coltype = 5 AND MOD(collength,256) = 255 THEN
+        LET retval = 'DECIMAL(' || TRUNC(collength/256) || ')';
+    ELIF coltype = 5 THEN
+        LET retval = 'DECIMAL(' || ROUND(collength/256) || "," || MOD(collength,256) || ')';
+    ELIF coltype = 6 THEN LET retval = 'SERIAL';
+    ELIF coltype = 7 THEN LET retval = 'DATE';
+    ELIF coltype = 8 THEN
+        -- MONEY is always fixed point
+        LET retval = 'MONEY(' || ROUND(collength/256) || "," || MOD(collength,256) || ')';
+    ELIF coltype = 9 THEN LET retval = 'NULL';
+
+    ELIF coltype = 10 THEN
+    BEGIN
+        DEFINE lead SMALLINT;
+        DEFINE tail SMALLINT;
+        LET tail = MOD(collength, 16);
+        LET lead = MOD(TRUNC(collength/16), 16);
+        LET retval = 'DATETIME ' || DateTimeFieldName(lead,1) || ' TO ' || DateTimeFieldName(tail);
+    END;
+
+    ELIF coltype = 11 THEN LET retval = 'BYTE';
+    ELIF coltype = 12 THEN LET retval = 'TEXT';
+
+    ELIF coltype = 13 THEN
+    BEGIN
+        DEFINE INFO VARCHAR(9);
+        IF TRUNC(collength/256) = 0 THEN
+            LET INFO = MOD(collength, 256);
+        ELSE
+            LET INFO = MOD(collength, 256) || ',' || TRUNC(collength/256);
+        END IF;
+        LET retval = 'VARCHAR(' || INFO || ')';
+    END;
+
+    ELIF coltype = 14 THEN
+    BEGIN
+        DEFINE lead SMALLINT;
+        DEFINE tail SMALLINT;
+        DEFINE tlen SMALLINT;
+        DEFINE rlen SMALLINT;
+        DEFINE ldig VARCHAR(4);
+        LET tail = MOD(collength, 16);
+        LET lead = MOD(TRUNC(collength/16), 16);
+        LET tlen = TRUNC(collength/256);
+        LET rlen = tlen - (tail - lead);
+        IF (lead == 0 AND rlen == 4) OR
+           (lead != 0 AND rlen == 2) THEN
+            LET ldig = '';
+        ELSE
+            LET ldig = '(' || rlen || ')';
+        END IF;
+        LET retval = 'INTERVAL ' || DateTimeFieldName(lead) || ldig || ' TO ' || DateTimeFieldName(tail);
+    END;
+
+    ELIF coltype = 15 THEN LET retval = 'NCHAR(' || TRIM(collength) || ')';
+
+    ELIF coltype = 16 THEN
+    BEGIN
+        DEFINE INFO VARCHAR(9);
+        IF TRUNC(collength/256) = 0 THEN
+            LET INFO = MOD(collength, 256);
+        ELSE
+            LET INFO = MOD(collength, 256) || ',' || TRUNC(collength/256);
+        END IF;
+        LET retval = 'NVARCHAR(' || INFO || ')';
+    END;
+
+    ELIF coltype = 17 THEN LET retval = 'INT8';
+    ELIF coltype = 18 THEN LET retval = 'SERIAL8';
+    ELIF coltype = 19 THEN LET retval = 'SET';
+    ELIF coltype = 20 THEN LET retval = 'MULTISET';
+    ELIF coltype = 21 THEN LET retval = 'LIST';
+    ELIF coltype = 22 THEN LET retval = 'ROW';
+    ELIF coltype = 23 THEN LET retval = 'COLLECTION';
+    ELIF coltype = 24 THEN LET retval = 'ROWREF';
+    ELIF coltype = 40 AND collength = 2048 THEN LET retval = 'LVARCHAR';
+    ELIF coltype = 40 THEN LET retval = 'LVARCHAR(' || collength || ')';
+    ELIF coltype = 52 THEN LET retval = 'BIGINT';
+    ELIF coltype = 53 THEN LET retval = 'BIGSERIAL';
+
+    ELSE
+        LET retval = "Unknown type (" || coltype || ", " || collength || ")";
+    END IF;
+
+    LET retval = retval || suffix;
+
+    RETURN retval;
+
+END PROCEDURE;
+
+SELECT  T.tabname, T.tabid, C.colno, C.colname, C.coltype, C.collength,
+        informixtypename(C.coltype, C.collength) AS coltypename
+    FROM SysTables T, SysColumns C
+    WHERE C.tabid = T.tabid
+    ORDER BY T.tabname, C.colno;
+

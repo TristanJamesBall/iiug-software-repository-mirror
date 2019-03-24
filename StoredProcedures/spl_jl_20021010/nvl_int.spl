@@ -1,0 +1,18 @@
+-- @(#)$Id: nvl_int.spl,v 1.1 1996/08/26 18:33:11 johnl Exp $
+--
+-- nvl_integer: return v1 if it is not null else return v2
+
+CREATE PROCEDURE nvl_integer(v1 INTEGER, v2 INTEGER DEFAULT 0)
+    RETURNING INTEGER;
+
+    DEFINE rv INTEGER;
+
+    IF v1 IS NOT NULL THEN
+        LET rv = v1;
+    ELSE
+        LET rv = v2;
+    END IF
+
+    RETURN rv;
+
+END PROCEDURE;

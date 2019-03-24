@@ -1,0 +1,53 @@
+{   "@(#)$Id: currentdb.spl,v 1.7 1999/09/24 23:34:09 jleffler Exp $"
+#
+# Stored procedure CURRENT_DATABASE written by Jonathan Leffler
+# (jleffler@informix.com), based on a tip from John Lysell
+# (jlysell@informix.com), with corrigenda from Raj Muralidharan
+# (rmurali@informix.com) and Tue Hejlskov Larsen (tue@informix.com).
+# The version dependency was discovered by Glynnie <glynb@my-deja.com>.
+#
+# In IDS versions prior to 7.31.UC2, you can create this stored
+# procedure in the SysMaster database (but you have to be user informix
+# to get the necessary permissions), and then any user in any database
+# can run it (or call it in a SELECT statement) and get the name of the
+# current database.  You can drop the owner part if you are not using a
+# MODE ANSI database:
+#
+# EXECUTE PROCEDURE sysmaster:"informix".current_database()
+# EXECUTE PROCEDURE sysmaster:current_database()
+#
+# However, in 7.31.UC2 and above, it appears that the stored procedure
+# will always return 'sysmaster', so you have to install this procedure
+# in each database and run it.  That leaves open the question of whether
+# a generalized tool like this is worth it compared with a simple minded
+# stored procedure:
+#       CREATE PROCEDURE current_database() RETURNING VARCHAR(128);
+#           RETURN "mydbsname";
+#       END PROCEDURE;
+# The main advantage of the more complex procedure is that the procedure
+# text is identical for all databases, whereas the simple procedure has
+# to be customized per database.  "Yer pays yer money and yer takes yer
+# pick", as they almost say.
+# As of 1999-09-24, it is unknown whether this problem affects 9.20
+# servers.
+#
+# The size of the return parameter needs to be 128 to allow for
+# the (currently forth-coming) 9.2x and later servers where the
+# names of databases, tables and columns is increased to 128.
+# The quoting conventions used should be safe even with DELIMIDENT
+# set in the environment.
+}
+
+CREATE PROCEDURE current_database() RETURNING VARCHAR(128);
+
+    DEFINE s VARCHAR(128);
+
+    SELECT ODB_DBName
+        INTO s
+        FROM SysMaster:"informix".SysOpenDB
+        WHERE ODB_SessionID = DBINFO('sessionid')
+		  AND ODB_IsCurrent = 'Y';
+
+    RETURN s;
+
+END PROCEDURE;

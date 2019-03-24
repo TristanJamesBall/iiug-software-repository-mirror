@@ -1,0 +1,43 @@
+-- @(#)$Id: bittest.spl,v 1.2 2002/10/10 18:39:57 jleffler Exp $
+--
+-- bit_test: return the Nth bit of value
+
+CREATE PROCEDURE bit_test(value INT, bit INT) RETURNING INT;
+
+    DEFINE i INT;
+
+	IF value IS NULL THEN
+		RETURN value;
+	END IF;
+
+    LET i = 0;
+    WHILE (i < bit)
+        IF (value = 0) THEN
+            EXIT WHILE;
+        END IF;
+        LET value = value / 2;
+		LET i = i + 1;
+    END WHILE;
+
+	IF value < 0 THEN
+		LET value = -value;
+	END IF;
+
+    RETURN MOD(value, 2);
+
+END PROCEDURE;
+
+EXECUTE PROCEDURE bit_test(0, 0);	-- 0
+EXECUTE PROCEDURE bit_test(1, 0);	-- 1
+EXECUTE PROCEDURE bit_test(2, 0);	-- 0
+EXECUTE PROCEDURE bit_test(3, 0);	-- 1
+EXECUTE PROCEDURE bit_test(0, 1);	-- 0
+EXECUTE PROCEDURE bit_test(1, 1);	-- 0
+EXECUTE PROCEDURE bit_test(2, 1);	-- 1
+EXECUTE PROCEDURE bit_test(3, 1);	-- 1
+EXECUTE PROCEDURE bit_test(0, 2);	-- 0
+EXECUTE PROCEDURE bit_test(1, 2);	-- 0
+EXECUTE PROCEDURE bit_test(2, 2);	-- 0
+EXECUTE PROCEDURE bit_test(3, 2);	-- 0
+EXECUTE PROCEDURE bit_test(16, 4);	-- 1
+EXECUTE PROCEDURE bit_test(-16, 4);	-- 1 (-16 => 0xFFFFFFF0)

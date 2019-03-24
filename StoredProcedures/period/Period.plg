@@ -1,0 +1,56 @@
+<html>
+<body>
+<pre>
+<h1>Build Log</h1>
+<h3>
+--------------------Configuration: Period - Win32 Debug--------------------
+</h3>
+<h3>Command Lines</h3>
+Creating temporary file "C:\TEMP\RSP2B.tmp" with contents
+[
+/nologo /MTd /W3 /Gm /GX /ZI /Od /D "WIN32" /D "_DEBUG" /D "_WINDOWS" /D "NT" /D "MI_SERVBUILD" /D "GL_NT_STATIC" /D "NT_MI_SAPI" /FR"Debug/" /Fp"Debug/Period.pch" /YX /Fo"Debug/" /Fd"Debug/" /FD /c 
+"D:\Informix\extend\Period\src\DT_Period.c"
+"D:\Informix\extend\Period\src\Period.c"
+"D:\Informix\extend\Period\src\support.c"
+]
+Creating command line "cl.exe @C:\TEMP\RSP2B.tmp" 
+Creating temporary file "C:\TEMP\RSP2C.bat" with contents
+[
+@echo off
+attrib  -r ./bin/Period.bld
+]
+Creating command line "C:\TEMP\RSP2C.bat"
+Compiling...
+DT_Period.c
+Period.c
+support.c
+Creating temporary file "C:\TEMP\RSP2D.tmp" with contents
+[
+kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib sapi.lib /nologo /subsystem:windows /dll /incremental:yes /pdb:"Debug/Period.pdb" /debug /machine:I386 /def:".\src\Period.def" /out:"./bin/Period.bld" /implib:"Debug/Period.lib" /pdbtype:sept 
+.\Debug\DT_Period.obj
+.\Debug\Period.obj
+.\Debug\support.obj
+]
+Creating command line "link.exe @C:\TEMP\RSP2D.tmp"
+Set Period.bld to writeable
+<h3>Output Window</h3>
+Linking...
+   Creating library Debug/Period.lib and object Debug/Period.exp
+Creating command line "bscmake.exe /nologo /o"Debug/Period.bsc"  .\Debug\DT_Period.sbr .\Debug\Period.sbr .\Debug\support.sbr"
+Creating browse info file...
+<h3>Output Window</h3>
+Creating temporary file "C:\TEMP\RSP31.bat" with contents
+[
+@echo off
+attrib +r ./bin/Period.bld
+]
+Creating command line "C:\TEMP\RSP31.bat"
+Seting Period.bld to read-only
+
+
+
+<h3>Results</h3>
+Period.bld - 0 error(s), 0 warning(s)
+</pre>
+</body>
+</html>

@@ -1,0 +1,5 @@
+-- Soundex SPL code
+-- Designed to return a 5 position soundex code
+--   after being passed a 40 position input string.  
+--   If a 'empty' string is passed, the routine
+--   returns '*****'.

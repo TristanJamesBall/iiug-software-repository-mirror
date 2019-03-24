@@ -1,0 +1,17 @@
+-- @(#)$Id: txstate.spl,v 1.1 2001/12/14 18:03:10 jleffler Exp $
+-- @(#)Determine current transaction state
+
+CREATE PROCEDURE tx_state() RETURNING VARCHAR(14);
+    DEFINE errcode INTEGER;
+    ON EXCEPTION IN (-256, -535) SET errcode
+        IF errcode = -256 THEN
+            RETURN "TX-Unavailable";
+        ELIF errcode = -535 THEN
+            RETURN "In-TX";
+        END IF;
+    END EXCEPTION
+    BEGIN WORK;
+    ROLLBACK WORK;
+    RETURN "No-TX";
+END PROCEDURE;
+
