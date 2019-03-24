@@ -1,0 +1,18 @@
+#!/usr/local/bin/isqlperl
+
+#  $Id: finderr,v 1.1 1993/12/08 17:14:53 bill Exp $
+
+($progname = $0) =~ s#.*/##;
+
+sub catch {
+    1;
+}
+
+$SIG{PIPE} = 'catch';
+
+require('finderr.pl');
+
+$err = shift || die "use $progname errorcode\n";
+open(MORE, "| more") || die "can't pipe to more: $!";
+print MORE &finderr("$err");
+close(MORE);

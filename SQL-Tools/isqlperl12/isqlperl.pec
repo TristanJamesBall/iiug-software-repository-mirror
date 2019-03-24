@@ -1,0 +1,1854 @@
+#ifndef lint
+static char sccsinfo[] = "$Id: isqlperl.pec,v 1.23 1993/12/08 18:19:10 bill Exp $";
+#endif
+/*
+     This file is part of the isqlperl system.
+   
+     (c) Copyright 1993 by William Hails
+         All rights reserved.
+   
+       This program is free software; you can redistribute it and/or modify
+       it under the terms of the GNU General Public License as published by
+       the Free Software Foundation.
+   
+       This program is distributed in the hope that it will be useful, 
+       but WITHOUT ANY WARRANTY; without even the implied warranty of 
+       MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+       GNU General Public License for more details.
+   
+       You should have received a copy of the GNU General Public License
+       along with this program; if not, write to the Free Software
+       Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+   
+     You can email me as bill@tardis.co.uk or write to William Hails, CLI
+     Connect Ltd., 19, Quarry Street, Guildford, Surrey, GU1 3UY. England.
+*/
+
+/*---------------------------------------------------*
+ *
+ * Module:	isqlperl
+ *
+ * Purpose:	embedded Informix sql in Perl
+ *
+ * Author:	William Hails
+ *
+ * Date:	Sun Sep  5 11:05:39 BST 1993
+ *
+ * $Log: isqlperl.pec,v $
+ * Revision 1.23  1993/12/08  18:19:10  bill
+ * added strdup #ifdef NOSTRDUP
+ *
+ * Revision 1.22  1993/12/08  16:15:43  bill
+ * moved license to top, conditionally added bzero(), wrote
+ * code to save/forget details on a database statement, and added
+ * throwaway &isql_statement() because it was so easy to do.
+ *
+ * Revision 1.21  1993/11/23  17:20:33  bill
+ * &isql_type() now gets info from sqlstype.c, generated from
+ * Informix's sqlstype.h
+ *
+ * Revision 1.20  1993/11/18  18:43:17  bill
+ * isql_shutdown now at least partially implemented, warning if not,
+ * and WARN macro replaces warn fn call.
+ *
+ * Revision 1.19  1993/11/16  20:31:24  bill
+ * rearranged layout for ease of reading
+ *
+ * Revision 1.18  1993/11/16  18:18:24  bill
+ * delta prior to merge of one-offs with statement-id calls
+ *
+ * Revision 1.17  1993/10/28  15:45:50  bill
+ * passed through lint, cleared up a few minor problems
+ *
+ * Revision 1.16  1993/10/28  11:43:37  bill
+ * 1.2 alpha release
+ *
+ * Revision 1.15  1993/10/18  18:16:54  bill
+ * changed error on running out of cursors from -104 to -276
+ *
+ * Revision 1.14  1993/10/15  11:02:01  bill
+ * ready for 1.2 release
+ *
+ * Revision 1.13  1993/10/14  17:53:41  bill
+ * support for parameters in isql_execute(), and general
+ * support for Text and Byte data types
+ *
+ * Revision 1.12  1993/10/06  18:38:48  bill
+ * more robust, added titles fn
+ *
+ * Revision 1.11  1993/09/16  18:20:31  bill
+ * applied wchan's patch
+ *
+ * Revision 1.10  1993/09/15  09:46:38  bill
+ * patched up the $open to always allocate sensible amounts of space,
+ * and added isql_ca and isql_maxcursors
+ *
+ * Revision 1.9  1993/09/13  19:57:14  bill
+ * sudden attack of paranoia: ++(col->sqllen)
+ *
+ * Revision 1.8  1993/09/13  19:48:52  bill
+ * set MAXDATA to 92, and assign that size to everything except
+ * SQLCHAR and SQLVCHAR types, where the size info is already
+ * correct for a CSTRINGTYPE
+ *
+ * Revision 1.7  1993/09/13  19:15:00  bill
+ * converts all data types to strings, with minimum length 48
+ *
+ * Revision 1.6  1993/09/10  02:42:01  bill
+ * close_cursor() made more solid, and now returns the date
+ * type correctly. Minor fixes also re. returning undefined
+ * values and the empty list.
+ *
+ * Revision 1.5  1993/09/08  13:05:36  bill
+ * bug fix du to: wchan@plxsun.plx.com (Winthrop Chan)
+ *
+ * Revision 1.4  1993/09/05  22:49:52  bill
+ * tidied up docn
+ *
+ * Revision 1.3  1993/09/05  22:22:21  bill
+ * added license
+ *
+ * Revision 1.2  1993/09/05  19:45:37  bill
+ * first apparently working version.
+ *
+ * Revision 1.1  1993/09/05  15:23:33  bill
+ * Initial revision
+ *
+ *
+ *---------------------------------------------------*/
+
+#include "EXTERN.h"
+#include "perl.h"
+
+#include "sqlhdr.h"
+#include "sqlca.h"
+#include "sqlda.h"
+#include "sqltypes.h"
+#ifndef SQ_DATABASE
+#include "sqlstype.h"
+#endif
+#ifndef TURBO
+#include "datetime.h"
+#endif
+
+#ifdef NOBZERO
+#define bzero(a, b) memset((a), '\0', (b))
+char *memset();
+#endif
+
+#ifdef ONLINE
+#include "varchar.h"
+#include "locator.h"
+#endif
+
+static int isql_execute(), isql_open(), isql_columns(), isql_fetch();
+static int isql_put(), isql_select();
+static char *isql_type();
+static int isql_titles(), isql_close(), isql_shutdown(), isql_ca();
+static int isql_maxcursors();
+static char *isql_statement();
+#ifndef TURBO
+static char *dti_qual();
+#endif
+static void save_sqlda_types();
+static char *prepare_input_sqlda(), *prepare_output_sqlda();
+static void perl_to_sqlda();
+static int sqlda_to_perl();
+static short count_parameters();
+static void allocate_sqlvar_for(), eclose_cursor(), free_cursor();
+static int new_cursor();
+static void iqprepare(), iqdscribe(), iqddclcur(), iqcopen(), iqnftch();
+static void iqexecute(), iqclose(), iqfree();
+static void save_dbdetails(), forget_dbdetails();
+
+#include "isqlperl.h"
+#include "isqlmus.c"
+
+# define MAXDATA 92	/* max length of non-string sql datatype when
+			 * represented as a string - wasteful but safe
+			 */
+
+/* various maiximum lengths for string representations */
+/* In cases of uncertainty, I've erred on the side of caution */
+#define MAXINTLEN	24
+#define MAXSMINTLEN	12
+#define MAXINTERVALLEN	26
+#define MAXDTIMELEN	26
+#define MAXMONEYLEN	34
+#define MAXDATELEN	11
+#define MAXSERIALLEN	MAXINTLEN
+#define MAXDECIMALLEN	34
+#define MAXSMFLOATLEN	MAXDECIMALLEN
+#define MAXFLOATLEN	MAXDECIMALLEN
+#define MAXNULLLEN	1
+
+/* maxcursors defined by perl preprocessor run on this file */
+static cursor cursors[MAXCURSORS + 1];	/* + 1 for one off statements */
+
+#if !defined(_H_STDLIB)
+extern char *calloc();
+#endif
+
+#define new_(type) ((type *) calloc(1, sizeof (type)))
+#define nnew_(num, type) ((type *) calloc((num), sizeof (type)))
+
+#define free_(thing) do{if(thing){(void)free(thing);thing=NULL;}}while(0)
+
+#define min(x,y) ((x) < (y) ? (x) : (y))
+
+/* #define DEBUG_SQL */
+
+#ifdef DEBUG_SQL
+#define debug(x) do { printf x ; fflush(stdout); } while(0)
+#else
+#define debug(x)
+#endif
+
+#define BADCURSOR -276	/* `Cursor not found' */
+
+#ifdef NOSTRDUP
+char *strdup(str)
+char *str;
+{
+    char *res = calloc(strlen(str) + 1, 1);
+    if (res != NULL)
+	strcpy(res, str);
+    return(res);
+}
+#endif
+
+/*---------------------------------------------------*
+ * Function:	isql_execute
+ *
+ * Purpose:	when in doubt, use this one
+ *
+ * Arguments:	sp and nitems
+ *
+ * Returns:	logical not of sqlca.sqlcode
+ *
+ *---------------------------------------------------*/
+
+static int isql_execute(sp, items)
+int sp, items;
+{
+    $char *cmd;
+    struct sqlca_s saved_ex_ca;
+    struct sqlda *parameters;
+    STR **st = stack->ary_array + sp;
+    char *buf;
+    int sttmnttype;
+
+    cmd = str_get(st[1]);
+
+    $ prepare ex from $cmd;
+    if (sqlca.sqlcode)
+	return 0;
+
+    $ describe ex into parameters;
+
+    if (sqlca.sqlcode < 0)
+    {
+	saved_ex_ca = sqlca;
+	$free ex;
+	sqlca = saved_ex_ca;
+	return 0;
+    }
+
+    sttmnttype = sqlca.sqlcode;
+    sqlca.sqlcode = 0;
+
+    if (sttmnttype == 0)
+    {
+	$free ex;
+	sqlca.sqlcode = BADCURSOR;
+	return 0;
+    }
+    else if (sttmnttype == SQ_COMMIT)
+    {
+	register int i;
+	int warned = 0;
+
+	for (i = 0; i < MAXCURSORS; ++i)
+	    if (cursors[i].is_open == opened)
+	    {
+		free_cursor(i);
+		if (!warned)
+		{
+		    WARN("Cursors closed by COMMIT WORK");
+		    warned = 1;
+		}
+	    }
+    }
+
+    if (parameters->sqld == 0 && (parameters->sqld = count_parameters(cmd)) != 0)
+	/* we were lied to */
+	allocate_sqlvar_for(parameters);
+
+    buf = prepare_input_sqlda(parameters);
+    perl_to_sqlda(sp, items, parameters);
+
+    $ execute ex using descriptor parameters;
+
+    free_(buf);
+
+    if (sttmnttype == SQ_DATABASE || sttmnttype == SQ_CREADB)
+    {
+	if (sqlca.sqlcode)
+	    forget_dbdetails();
+	else
+	    save_dbdetails(cmd);
+    }
+    else if (sttmnttype == SQ_CLSDB)
+	forget_dbdetails();
+
+    /* execute *sometimes* frees a $database statement @!$#!!! */
+    if (sttmnttype != SQ_DATABASE)
+    {
+	saved_ex_ca = sqlca;
+	$ free ex;
+	sqlca = saved_ex_ca;
+    }
+
+    return !sqlca.sqlcode;
+}
+
+/*---------------------------------------------------*
+ * Function:	isql_open
+ *
+ * Purpose:	opens a cursor, stores the result
+ *
+ * Arguments:	string select statement
+ *
+ * Returns:	index of cursor, or 0 on error
+ *
+ *---------------------------------------------------*/
+
+static int isql_open(selectstmnt, sp, items)
+char *selectstmnt;
+int sp, items;
+{
+    int i;
+    int sqc;
+    struct sqlvar_struct *col;
+    struct sqlda *parameters;
+
+    if ((sqc = new_cursor()) == -1)
+	return 0;
+
+ /* $ prepare usqlobj from $slctstmnt; */
+    iqprepare(sqc, selectstmnt);
+
+    if (sqlca.sqlcode)
+    {
+	eclose_cursor(sqc);
+	return 0;
+    }
+    
+ /* $ describe usqlobj into udesc; */
+    iqdscribe(sqc);
+
+    if (sqlca.sqlcode < 0)	/* statement type >= 0 if success */
+    {
+	eclose_cursor(sqc);
+	return 0;
+    }
+
+    cursors[sqc].sttmnttype = sqlca.sqlcode;
+    sqlca.sqlcode = 0;	/* loose the statement type from sqlcode */
+    
+    if (cursors[sqc].sttmnttype == 0)	/* select */
+    {
+	save_sqlda_types(sqc);
+	cursors[sqc].buffer = prepare_output_sqlda(cursors[sqc].udesc);
+	cursors[sqc].is_open = allocated;
+
+	 /* $ declare usqlcurs cursor for usqlobj; */
+	iqddclcur(sqc);
+
+	if (sqlca.sqlcode != 0)
+	{
+	    eclose_cursor(sqc);
+	    return 0;
+	}
+
+	if ((parameters = new_(struct sqlda)) == NULL)
+	    fatal("out of memory");
+
+	if ((parameters->sqld = count_parameters(selectstmnt)) != 0)
+	    allocate_sqlvar_for(parameters);
+
+	/* sqlda for the where clause */
+	(void) prepare_input_sqlda(parameters);	/* won't allocate */
+	perl_to_sqlda(sp, items, parameters);
+
+     /* $ open usqlcurs; */
+	iqcopen(sqc, parameters);
+
+	free_(parameters->sqlvar);
+	free_(parameters);
+
+	if (sqlca.sqlcode != 0)
+	{
+	    eclose_cursor(sqc);
+	    return 0;
+	}
+    }
+    else	/* not a select */
+    {
+	if (cursors[sqc].udesc->sqld == 0 &&
+	    (cursors[sqc].udesc->sqld = count_parameters(selectstmnt)) != 0)
+	{
+	    allocate_sqlvar_for(cursors[sqc].udesc);
+	}
+
+	save_sqlda_types(sqc);
+
+	cursors[sqc].buffer = prepare_input_sqlda(cursors[sqc].udesc);
+	cursors[sqc].is_open = allocated;
+    }
+
+    cursors[sqc].statement = strdup(selectstmnt);
+
+    return ++sqc;	/* indexed from 1 externally */
+}
+
+/*---------------------------------------------------
+ * Function:	isql_columns
+ * 
+ * Purpose:	returns types of vars from cursor or statement
+ * 
+ * Arguments:	perl stack pointer and cursor number
+ * 
+ * Returns:	list of values or ()
+ * 
+ *---------------------------------------------------*/
+
+static int isql_columns(sp, sqc)
+int sp, sqc;
+{
+    struct sqltype_struct *col;
+    STR **st = stack->ary_array + sp;
+    int i;
+    char typebuf[80];
+
+    --sqc;
+
+    if (sqc < 0 || sqc >= MAXCURSORS || !cursors[sqc].is_open)
+    {
+	sqlca.sqlcode = BADCURSOR;
+	return sp - 1;
+    }
+
+    if (!curcsv->wantarray)
+    {
+	str_numset(st[0], (double) cursors[sqc].tdesc->sqld);
+	return sp;
+    }
+    else
+    {
+	astore(stack, sp + cursors[sqc].tdesc->sqld, Nullstr);
+	st = stack->ary_array + sp;
+
+	for (col = cursors[sqc].tdesc->sqltype, i = 0;
+	     i < cursors[sqc].tdesc->sqld;
+	     ++col, ++i)
+	{
+	    switch (col->sqltype)
+	    {
+		case SQLCHAR:
+		    sprintf(typebuf, "CHAR(%d)", col->sqllen);
+		    st[i] = str_2mortal(str_make(typebuf, strlen(typebuf)));
+		    break;
+
+		case SQLSMINT:
+		    strcpy(typebuf, "SMALLINT");
+		    st[i] = str_2mortal(str_make("SMALLINT", 8));
+		    break;
+
+		case SQLINT:
+		    st[i] = str_2mortal(str_make("INTEGER", 7));
+		    break;
+
+		case SQLFLOAT:
+		    st[i] = str_2mortal(str_make("FLOAT", 5));
+		    break;
+
+		case SQLSMFLOAT:
+		    st[i] = str_2mortal(str_make("SMALLFLOAT", 10));
+		    break;
+
+		case SQLDECIMAL:
+		    st[i] = str_2mortal(str_make("DECIMAL", 7));
+		    break;
+
+		case SQLSERIAL:
+		    st[i] = str_2mortal(str_make("SERIAL", 6));
+		    break;
+
+		case SQLDATE:
+		    st[i] = str_2mortal(str_make("DATE", 4));
+		    break;
+
+		case SQLMONEY:
+		    st[i] = str_2mortal(str_make("MONEY", 5));
+		    break;
+#ifndef TURBO
+		case SQLINTERVAL:
+		    strcpy(typebuf, "INTERVAL ");
+		    strcat(typebuf, dti_qual(TU_START(col->sqllen)));
+		    strcat(typebuf, " TO ");
+		    strcat(typebuf, dti_qual(TU_END(col->sqllen)));
+		    st[i] = str_2mortal(str_make(typebuf, strlen(typebuf)));
+		    break;
+
+		case SQLDTIME:
+		    strcpy(typebuf, "DATETIME ");
+		    strcat(typebuf, dti_qual(TU_START(col->sqllen)));
+		    strcat(typebuf, " TO ");
+		    strcat(typebuf, dti_qual(TU_END(col->sqllen)));
+		    st[i] = str_2mortal(str_make(typebuf, strlen(typebuf)));
+		    break;
+#endif
+#ifdef ONLINE
+		case SQLVCHAR:
+		    sprintf(typebuf, "VARCHAR(%d, %d)", VCMIN(col->sqllen),
+			VCMAX(col->sqllen));
+		    st[i] = str_2mortal(str_make(typebuf, strlen(typebuf)));
+		    break;
+
+		case SQLTEXT:
+		    st[i] = str_2mortal(str_make("TEXT", 4));
+		    break;
+
+		case SQLBYTES:
+		    st[i] = str_2mortal(str_make("BYTE", 4));
+		    break;
+#endif
+		default:
+		    st[i] = str_2mortal(str_make("UNRECOGNISED", 12));
+		    break;
+	    }
+	}
+
+	return sp + cursors[sqc].udesc->sqld - 1;
+    }
+}
+
+
+/*---------------------------------------------------*
+ * Function:	isql_fetch
+ *
+ * Purpose:	fetches from open cursor
+ *
+ * Arguments:	perl stack pointer and cursor number
+ *
+ * Returns:	list of values, or ()
+ *
+ *---------------------------------------------------*/
+
+static int isql_fetch(sp, sqc)
+int sp;
+int sqc;
+{
+    STR **st = stack->ary_array + sp;
+    --sqc;	/* zero indexed internally */
+
+    if (sqc < 0 || sqc >= MAXCURSORS || cursors[sqc].is_open != opened)
+    {
+	sqlca.sqlcode = BADCURSOR;
+	return sp - 1;	/* empty array */
+    }
+    
+ /* $ fetch usqlcurs using descriptor udesc; */
+    iqnftch(sqc);
+
+    if (!curcsv->wantarray)
+    {
+	if (sqlca.sqlcode == 0)
+	    str_numset(st[0], (double) cursors[sqc].udesc->sqld);
+	else
+	{
+	    if (autoclose)
+		eclose_cursor(sqc);
+	    str_numset(st[0], (double) 0.0);
+	}
+	return sp;
+    }
+    else
+    {
+	if (sqlca.sqlcode == 0)
+	    return (sqlda_to_perl(sp, cursors[sqc].udesc));
+	else
+	{
+	    if (autoclose)
+		eclose_cursor(sqc);
+
+	    return sp - 1;	/* empty array ??? */
+	}
+    }
+}
+
+/*---------------------------------------------------
+ * Function:	isql_put
+ * 
+ * Purpose:	executes prepared statement
+ * 
+ * Arguments:	perl stack pointer number of items
+ * 
+ * Returns:	!sqlca.sqlcode
+ * 
+ *---------------------------------------------------*/
+
+static int isql_put(sp, items)
+int sp, items;
+{
+    STR **st = stack->ary_array + sp;
+    int sqc = str_gnum(st[1]);
+
+    --sqc;
+
+    if (sqc < 0 || sqc >= MAXCURSORS ||
+	cursors[sqc].is_open == closed || cursors[sqc].is_open == opened)
+    {
+	sqlca.sqlcode = BADCURSOR;
+	return 0;
+    }
+
+    perl_to_sqlda(sp, items, cursors[sqc].udesc);
+
+    if (cursors[sqc].sttmnttype == SQ_COMMIT)
+    {
+	register int i;
+	int warned = 0;
+
+	for (i = 0; i < MAXCURSORS; ++i)
+	    if (i != sqc)
+	    {
+		free_cursor(i);
+		if (!warned)
+		{
+		    WARN("Cursors closed by COMMIT WORK");
+		    warned = 1;
+		}
+	    }
+    }
+    iqexecute(sqc);
+
+    if (cursors[sqc].sttmnttype == SQ_DATABASE ||
+	cursors[sqc].sttmnttype == SQ_CREADB)
+    {
+	if (sqlca.sqlcode)
+	    forget_dbdetails();
+	else
+	    save_dbdetails(cursors[sqc].statement);
+    }
+    else if (cursors[sqc].sttmnttype == SQ_CLSDB)
+	forget_dbdetails();
+
+
+    return (!sqlca.sqlcode);
+}
+/*---------------------------------------------------
+ * Function:	isql_select
+ * 
+ * Purpose:	opens fetches returns and closes
+ * 
+ * Arguments:	string select statement
+ *		perl sp and items
+ * 
+ * Returns:	new sp
+ * 
+ *---------------------------------------------------*/
+
+static int isql_select(selectstmnt, sp, items)
+$char *selectstmnt;
+int sp, items;
+{
+    STR **st = stack->ary_array + sp;
+    int i;
+    struct sqlvar_struct *col;
+    struct sqlda *parameters, *udesc;
+    char *buffer;
+    struct sqlca_s save;
+
+    $ prepare usqlobj from $selectstmnt;
+
+    if (sqlca.sqlcode)
+    {
+	if (!curcsv->wantarray)
+	    str_numset(st[0], (double) 0.0);
+	else
+	    --sp;
+	return(sp);
+    }
+    
+    $ describe usqlobj into udesc;
+
+    if (sqlca.sqlcode < 0)	/* statement type >= 0 if success */
+	return (sp - 1);
+
+    if (sqlca.sqlcode != 0)	/* select */
+    {
+	$free usqlobj;
+	sqlca.sqlcode = BADCURSOR;
+	if (!curcsv->wantarray)
+	    str_numset(st[0], (double) 0.0);
+	else
+	    --sp;
+	return(sp);
+    }
+    else
+    {
+	buffer = prepare_output_sqlda(udesc);
+
+	$ declare usqlcurs cursor for usqlobj;
+
+	if (sqlca.sqlcode != 0)
+	{
+	    save = sqlca;
+	    $free usqlobj;
+	    sqlca = save;
+	    free_(buffer);
+	    if (!curcsv->wantarray)
+		str_numset(st[0], (double) 0.0);
+	    else
+		--sp;
+	    return(sp);
+	}
+
+	if ((parameters = new_(struct sqlda)) == NULL)
+	    fatal("out of memory");
+
+	if ((parameters->sqld = count_parameters(selectstmnt)) != 0)
+	{
+	    if ((parameters->sqlvar =
+		 nnew_(parameters->sqld, struct sqlvar_struct)) == NULL)
+		fatal("out of memory");
+
+	    for (i = 0, col = parameters->sqlvar;
+		 i < parameters->sqld;
+		 ++i, ++col)
+		 col->sqltype = SQLCHAR;
+	}
+
+	/* sqlda for the where clause */
+	(void) prepare_input_sqlda(parameters);	/* won't allocate */
+	perl_to_sqlda(sp, items, parameters);
+
+        $ open usqlcurs using descriptor parameters;
+
+	free_(parameters->sqlvar);
+	free_(parameters);
+
+	if (sqlca.sqlcode != 0)
+	{
+	    save = sqlca;
+	    $free usqlobj;
+	    sqlca = save;
+	    free_(buffer);
+	    if (!curcsv->wantarray)
+		str_numset(st[0], (double) 0.0);
+	    else
+		--sp;
+	    return(sp);
+	}
+    }
+    
+    $ fetch usqlcurs using descriptor udesc;
+
+    if (!curcsv->wantarray)
+    {
+	if (sqlca.sqlcode == 0)
+	    str_numset(st[0], (double) udesc->sqld);
+	else
+	    str_numset(st[0], (double) 0.0);
+    }
+    else
+    {
+	if (sqlca.sqlcode == 0)
+	    sp = sqlda_to_perl(sp, udesc);
+	else
+	    --sp;	/* empty array ??? */
+    }
+
+    save = sqlca;
+    $close usqlcurs;
+    $free usqlobj;
+    sqlca = save;
+    free_(buffer);
+    return sp;
+}
+
+/*---------------------------------------------------
+ * Function:	isql_type
+ * 
+ * Purpose:	returns type of statement id
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	string name
+ * 
+ *---------------------------------------------------*/
+
+static char *isql_type(sqc)
+int sqc;
+{
+    --sqc;
+    if (sqc < 0 || sqc >= MAXCURSORS)
+	return("INVALID");
+
+    if (cursors[sqc].is_open == closed)
+	return("CLOSED");
+
+    switch (cursors[sqc].sttmnttype)
+    {
+	case 0:	return("SELECT");
+#include "sqlstype.c"
+	default: return("UNRECOGNISED");
+    }
+}
+
+/****************************************************
+ * Function:	isql_statement
+ * 
+ * Purpose:	returns statement associated with id
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	associated statement
+ * 
+ *****************************************************/
+
+static char *isql_statement(sqc)
+int sqc;
+{
+    --sqc;
+    if (sqc < 0 || sqc >= MAXCURSORS || cursors[sqc].is_open == closed)
+    {
+	sqlca.sqlcode = BADCURSOR;
+	return("");
+    }
+    return (cursors[sqc].statement);
+}
+
+/*---------------------------------------------------*
+ * Function:	isql_titles
+ *
+ * Purpose:	fetches titles from open cursor
+ *
+ * Arguments:	perl stack pointer and cursor number
+ *
+ * Returns:	list of names, or ()
+ *
+ *---------------------------------------------------*/
+
+static int isql_titles(sp, sqc)
+int sp;
+int sqc;
+{
+    struct sqlvar_struct *col;
+    STR **st = stack->ary_array + sp;
+    int i;
+    char *tmps;
+    static void iqnftch();
+
+    --sqc;	/* zero indexed internally */
+
+    if (sqc < 0 || sqc >= MAXCURSORS || !cursors[sqc].is_open)
+    {
+	sqlca.sqlcode = BADCURSOR;
+	return (sp -1);
+    }
+    
+    if (!curcsv->wantarray)	/* return the number of fields */
+    {
+	str_numset(st[0], (double) cursors[sqc].udesc->sqld);
+	return sp;
+    }
+    else
+    {
+	astore(stack, sp + cursors[sqc].udesc->sqld, Nullstr);
+	st = stack->ary_array + sp;
+
+	for (col = cursors[sqc].udesc->sqlvar, i = 0;
+	     i < cursors[sqc].udesc->sqld;
+	     ++col, ++i)
+	{
+	    tmps = col->sqlname;
+	    st[i] = str_2mortal(str_make(tmps, strlen(tmps)));
+	}
+
+	return sp + cursors[sqc].udesc->sqld - 1;
+    }
+}
+
+/*---------------------------------------------------*
+ * Function:	isql_close
+ *
+ * Purpose:	just calls free_cursor
+ *
+ * Arguments:	cursor index
+ *
+ * Returns:	status
+ *
+ *---------------------------------------------------*/
+
+static int isql_close(sqc)
+int sqc;
+{
+    --sqc;
+
+    if (sqc < 0 || sqc >= MAXCURSORS || !cursors[sqc].is_open)
+    {
+	sqlca.sqlcode = BADCURSOR;
+	return 0;
+    }
+
+    free_cursor(sqc);
+    return (!sqlca.sqlcode);
+}
+
+/*---------------------------------------------------*
+ * Function:	isql_shutdown
+ *
+ * Purpose:	calls sqlexit
+ *
+ * Arguments:	nothing
+ *
+ * Returns:	status
+ *
+ *---------------------------------------------------*/
+
+static int isql_shutdown()
+{
+    int i;
+    extern int forkflag; /* horrible - this is undocumented libsql variable */
+
+    for (i = 0; i < MAXCURSORS; ++i)
+	free_cursor(i);
+
+    if (forkflag == 0)
+	return 1;
+
+    $ close database;	/* ignore any status back from this */
+
+#if !defined(TURBO) && defined(HAS_V410PLUS)
+    sqlexit();		/* kill the sqlexec */
+#else
+    WARN("&isql_shutdown() not fully implemented");
+#endif
+
+    return(!sqlca.sqlcode);
+}
+/*---------------------------------------------------
+ * Function:	isql_ca
+ * 
+ * Purpose:	access to sqlca
+ * 
+ * Arguments:	perl sp
+ * 
+ * Returns:	sqlca in an array context
+ * 
+ *---------------------------------------------------*/
+
+#define SQLCAELEMENTS 17
+
+static int isql_ca(sp)
+int sp;
+{
+    STR **st = stack->ary_array + sp;
+    int i, j;
+
+    if (curcsv->wantarray)
+    {
+	astore(stack, sp + SQLCAELEMENTS, Nullstr);
+	st = stack->ary_array + sp;
+
+	st[0] = str_mortal(&str_no);
+	str_numset(st[0], (double) sqlca.sqlcode);
+
+	st[1] = str_2mortal(str_make(sqlca.sqlerrm, strlen(sqlca.sqlerrm)));
+
+	st[2] = str_2mortal(str_make(sqlca.sqlerrp, 8));
+
+	for (i = 3, j = 0; i < 9; ++i, ++j)
+	{
+	    st[i] = str_mortal(&str_no);
+	    str_numset(st[i], (double) sqlca.sqlerrd[j]);
+	}
+
+	st[9]  = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn0), 1));
+	st[10] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn1), 1));
+	st[11] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn2), 1));
+	st[12] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn3), 1));
+	st[13] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn4), 1));
+	st[14] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn5), 1));
+	st[15] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn6), 1));
+	st[16] = str_2mortal(str_make(&(sqlca.sqlwarn.sqlwarn7), 1));
+
+	return sp + SQLCAELEMENTS - 1;
+    }
+    else
+    {
+	str_numset(st[0], (double) SQLCAELEMENTS);
+	return sp;
+    }
+}
+/****************************************************
+ * Function:	save_dbdetails
+ * 
+ * Purpose:	remembers details about just
+ *		created or selected database
+ * 
+ * Arguments:	command containing database name
+ * 
+ * Returns:	void
+ * 
+ *****************************************************/
+
+static void save_dbdetails(cmd)
+char *cmd;
+{
+    char *cmdcpy;
+
+    cmdcpy = strdup(cmd);
+
+    if (cmdcpy == NULL)
+	fatal("out of memory");
+
+    /* canonicalise */
+    for (cmd = cmdcpy; *cmd; ++cmd)
+    {
+	if (isupper(*cmd))
+	    *cmd = tolower(*cmd);
+	if (isspace(*cmd))
+	    *cmd = ' ';
+    }
+    cmd = strtok(cmdcpy, " ");
+    while (cmd)
+    {
+	if (strcmp(cmd, "database") == 0) {
+	    cmd = strtok(NULL, " ");
+	    free_(isql_database);
+	    if (cmd)
+		isql_database = strdup(cmd);
+	    break;
+	}
+	cmd = strtok(NULL, " ");
+    }
+    free(cmdcpy);
+
+    isql_transactions = sqlca.sqlwarn.sqlwarn1 == 'W';
+    isql_ansi = sqlca.sqlwarn.sqlwarn2 == 'W';
+    isql_online = sqlca.sqlwarn.sqlwarn3 == 'W';
+}
+/****************************************************
+ * Function:	forget_dbdetails
+ * 
+ * Purpose:	forgets details if database is closed
+ * 
+ * Arguments:	none
+ * 
+ * Returns:	void
+ * 
+ *****************************************************/
+
+static void forget_dbdetails()
+{
+    free_(isql_database);
+    isql_transactions = isql_ansi = isql_online = 0;
+}
+
+/*---------------------------------------------------
+ * Function:	dti_qual
+ * 
+ * Purpose:	returns string representation of
+ *		interval or dt q
+ *		(helper for isql_columns())
+ * 
+ * Arguments:	qualifier
+ * 
+ * Returns:	name
+ * 
+ *---------------------------------------------------*/
+
+#ifndef TURBO
+static char *dti_qual(qual)
+int qual;
+{
+    switch(qual)
+    {
+	case TU_YEAR:	return ("YEAR");
+	case TU_MONTH:	return ("MONTH");
+	case TU_DAY:	return ("DAY");
+	case TU_HOUR:	return ("HOUR");
+	case TU_MINUTE:	return ("MINUTE");
+	case TU_SECOND:	return ("SECOND");
+	case TU_F1:	return ("FRACTION(1)");
+	case TU_F2:	return ("FRACTION(2)");
+	case TU_F3:	return ("FRACTION(3)");
+	case TU_F4:	return ("FRACTION(4)");
+	case TU_F5:	return ("FRACTION(5)");
+	default:	return ("?");
+    }
+}
+#endif
+/*---------------------------------------------------
+ * Function:	save_sqlda_types
+ * 
+ * Purpose:	retains relevant info from struct sqlda
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+static void save_sqlda_types(sqc)
+int sqc;
+{
+    register int i;
+    register struct sqlvar_struct *var;
+    register struct sqltype_struct *type;
+    struct sqlta *new;
+    struct sqlda *old;
+
+    if ((cursors[sqc].tdesc = new_(struct sqlta)) == NULL)
+	fatal("out of memory");
+
+    new = cursors[sqc].tdesc;
+    old = cursors[sqc].udesc;
+
+    debug(("statement has %d parameters\n", old->sqld));
+    if ((new->sqld = old->sqld) != 0)
+    {
+	if ((new->sqltype = nnew_(new->sqld, struct sqltype_struct)) == NULL)
+	    fatal("out of memory");
+	
+	for (i = 0, type = new->sqltype, var = old->sqlvar;
+	    i < new->sqld;
+	    ++i, ++type, ++var)
+	{
+	    debug(("param %d is type %d\n", i, var->sqltype));
+	    type->sqltype = var->sqltype;
+	    type->sqllen = var->sqllen;
+	}
+    }
+}
+
+/*---------------------------------------------------
+ * Function:	prepare_input_sqlda
+ * 
+ * Purpose:	allocates buffers and sets data types
+ *		for an input sqlda called by open and
+ *		execute of a non-select statement
+ *		also called to prepare the sqlda for
+ *		the where clause of a select statement
+ * 
+ * Arguments:	newly described sqlda
+ * 
+ * Returns:	char * buffer allocated for
+ *		on line Blob locators
+ * 
+ *---------------------------------------------------*/
+
+static char *prepare_input_sqlda(parameters)
+struct sqlda *parameters;
+{
+    register struct sqlvar_struct *par;
+    register int i;
+#ifdef ONLINE
+    loc_t *locp;
+    loc_t *blobbuf;
+    int nblobs = 0;
+#endif
+
+    for (i = 0, par = parameters->sqlvar; i < parameters->sqld; ++i, ++par)
+    {
+	switch(par->sqltype)
+	{
+#ifdef ONLINE
+	    case SQLBYTES:
+	    case SQLTEXT:
+		++nblobs;
+		/* indicators are in the BLOB */
+		par->sqltype = CLOCATORTYPE;
+		par->sqlind = NULL;
+		par->sqlidata = NULL;
+		break;
+#endif
+	    default:
+		par->sqltype = CSTRINGTYPE;
+		break;
+	}
+#ifndef TURBO
+	par->sqlitype = CSHORTTYPE;
+	par->sqlilen = sizeof(short);
+#endif
+    }
+
+#ifdef ONLINE
+    if (nblobs)
+    {
+	if ((blobbuf = nnew_(nblobs, loc_t)) == NULL)
+	    fatal("out of memory");
+
+	for (i = 0, par = parameters->sqlvar; nblobs; ++i, ++par, --nblobs)
+	{
+	    if (par->sqltype == CLOCATORTYPE)
+	    {
+		par->sqldata = (char *) &blobbuf[nblobs - 1];
+		locp = (loc_t *) par->sqldata;
+		locp->loc_loctype = LOCMEMORY;
+	    }
+	}
+	return ((char *) blobbuf);
+    }
+    else
+#endif
+	return NULL;
+}
+/*---------------------------------------------------
+ * Function:	prepare_output_sqlda
+ * 
+ * Purpose:	allocates sqlda and buffer for output
+ *		from a select
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	allocated buffer
+ * 
+ *---------------------------------------------------*/
+
+static char * prepare_output_sqlda(udesc)
+struct sqlda *udesc;
+{
+    int pos = 0;
+    register struct sqlvar_struct *col;
+    register int i;
+    char *cp, *rtypalign(), *buffer;
+
+    for (col = udesc->sqlvar, i = 0; i < udesc->sqld; col++, i++)
+    {
+	switch (col->sqltype & SQLTYPE)	/* necessary ??? */
+	{
+	    case SQLCHAR:
+		col->sqltype = CSTRINGTYPE;
+		++(col->sqllen);
+		break;
+#ifdef ONLINE
+	    case SQLBYTES:
+	    case SQLTEXT:
+		col->sqltype = CLOCATORTYPE;
+		col->sqllen = sizeof(loc_t);
+		break;
+
+	    case SQLVCHAR:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = VCMAX(col->sqllen) + 1;
+		break;
+#endif
+	    case SQLSMINT:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXSMINTLEN;
+		break;
+
+	    case SQLINT:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXINTLEN;
+		break;
+
+	    case SQLFLOAT:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXFLOATLEN;
+		break;
+
+	    case SQLSMFLOAT:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXSMFLOATLEN;
+		break;
+
+	    case SQLDECIMAL:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXDECIMALLEN;
+		break;
+
+	    case SQLSERIAL:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXSERIALLEN;
+		break;
+
+	    case SQLDATE:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXDATELEN;
+		break;
+
+	    case SQLMONEY:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXMONEYLEN;
+		break;
+#ifndef TURBO
+	    case SQLDTIME:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXDTIMELEN;
+		break;
+
+	    case SQLINTERVAL:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXINTERVALLEN;
+		break;
+#endif
+	    case SQLNULL:
+		col->sqltype = CSTRINGTYPE;
+		col->sqllen = MAXNULLLEN;
+		break;
+
+	    default:
+		col->sqllen = MAXDATA;	/* O.T.T. */
+		break;
+	}
+
+	/* work out how big a buffer we'll need */
+	pos = (int) rtypalign(pos, CLONGTYPE);	/* round up data ptr */
+	pos += col->sqllen;			/* add length */
+	pos = (int) rtypalign(pos, CSHORTTYPE);	/* round up indicator */
+	pos += sizeof(short);			/* add the length */
+    }
+
+    buffer = calloc(1, pos);	/* couple of K, tops */
+
+    if (buffer == NULL)
+	fatal("prepare_output_sqlda - out of memory");
+
+
+    /* point each column into the buffer */
+    for (col = udesc->sqlvar, i = 0, cp = buffer; i < udesc->sqld; ++col, ++i)
+    {
+	cp = rtypalign(cp, CLONGTYPE);		/* round up data ptr */
+	col->sqldata = cp;			/* and assign */
+	cp += col->sqllen;			/* add the length */
+	cp = rtypalign(cp, CSHORTTYPE);		/* round up indicator */
+	col->sqlind = (short *) cp;		/* and assign */
+#ifndef TURBO
+	col->sqlidata = (char *) col->sqlind;	/* other indicator */
+	col->sqlitype = CSHORTTYPE;
+	col->sqlilen = sizeof(short);
+#endif
+	cp += sizeof(short);		/* add the length of the indicator */
+
+#ifdef ONLINE
+	/* initialise any locator struct */
+	if (col->sqltype == CLOCATORTYPE)
+	{
+	    loc_t *locp = (loc_t *) col->sqldata;
+	    locp->loc_loctype = LOCMEMORY;
+	    locp->loc_type = col->sqltype;
+	    locp->loc_buffer = NULL;
+	    locp->loc_indicator = 0;
+	    locp->loc_size = locp->loc_bufsize = -1;
+	}
+#endif
+    }
+
+    return(buffer);
+}
+/*---------------------------------------------------
+ * Function:	perl_to_sqlda
+ * 
+ * Purpose:	fills in the values for an input sqlda
+ * 
+ * Arguments:	sp, items, and partially allocated sqlda
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void perl_to_sqlda(sp, items, parameters)
+int sp, items;
+struct sqlda *parameters;
+{
+    STR **st = stack->ary_array + sp;
+    register struct sqlvar_struct *par;
+    static short myind = -1;
+    register int i, p;
+#ifdef ONLINE
+    loc_t *locp;
+#endif
+
+    for (i = 0, p = 2, par = parameters->sqlvar;
+	 i < parameters->sqld;
+	 ++i, ++p, ++par)
+    {
+#ifdef ONLINE
+	if (par->sqltype == CLOCATORTYPE)
+	{
+	    locp = (loc_t *) par->sqldata;
+
+	    if (p <= items &&
+	    st[p] != &str_undef &&
+	    (st[p]->str_nok || st[p]->str_pok))
+	    {
+		locp->loc_indicator = 0;
+		locp->loc_buffer = str_get(st[p]);
+		locp->loc_size = locp->loc_bufsize = st[p]->str_len - 1;
+	    }
+	    else
+	    {
+		locp->loc_indicator = -1;
+		locp->loc_buffer = NULL;
+	    }
+	}
+	else
+#endif
+	if (p <= items &&
+	st[p] != &str_undef &&
+	(st[p]->str_nok || st[p]->str_pok))
+	{
+	    par->sqlind = NULL;
+	    par->sqldata = str_get(st[p]);
+	    par->sqllen = strlen(par->sqldata) + 1;
+	}
+	else
+	{
+	    par->sqlind = &myind;
+#ifndef TURBO
+	    par->sqlidata = (char *) par->sqlind;
+#endif
+	}
+    }
+}
+/*---------------------------------------------------
+ * Function:	sqlda_to_perl
+ * 
+ * Purpose:	fills perl array from sqlda
+ * 
+ * Arguments:	perl sp and sqlda
+ * 
+ * Returns:	sp
+ * 
+ *---------------------------------------------------*/
+
+static int sqlda_to_perl(sp, udesc)
+int sp;
+struct sqlda *udesc;
+{
+    STR **st = stack->ary_array + sp;
+    struct sqlvar_struct *col;
+    int i;
+
+    astore(stack, sp + udesc->sqld, Nullstr);
+
+    for (col = udesc->sqlvar, i = 0; i < udesc->sqld; ++col, ++i)
+    {
+#ifdef ONLINE
+	if (col->sqltype == CLOCATORTYPE)
+	{
+	    if (*(col->sqlind) >= 0)
+	    {
+		loc_t *locp = (loc_t *) col->sqldata;
+
+		if (locp->loc_indicator >= 0)
+		    st[i] = str_2mortal(str_make(locp->loc_buffer,
+						 locp->loc_size));
+		else
+		    st[i] = str_mortal(&str_undef);
+	    }
+	    else
+		st[i] = str_mortal(&str_undef);
+	}
+	else
+	{
+#endif
+	    if (*(col->sqlind) >= 0)
+		st[i] = str_2mortal(str_make(col->sqldata, strlen(col->sqldata)));
+	    else
+		st[i] = str_mortal(&str_undef);
+#ifdef ONLINE
+	}
+#endif
+    }
+
+    return sp + udesc->sqld - 1;
+}
+/*---------------------------------------------------
+ * Function:	count_parameters
+ * 
+ * Purpose:	counts the number of placeholders
+ *		in an sql statement
+ * 
+ * Arguments:	string to parse
+ * 
+ * Returns:	count of parameters
+ * 
+ *---------------------------------------------------*/
+
+static short count_parameters(sttmnt)
+register char *sttmnt;
+{
+    register short strmask = -1;
+    register short count = 0;
+
+    for(;;)
+    {
+	switch (*sttmnt++)
+	{
+	    case '"':
+		strmask = ~strmask;
+		break;
+	    case '?':
+		count += strmask & 1;
+		break;
+	    case '\0':
+		return count;
+	}
+    }
+}
+/****************************************************
+ * Function:	allocate_sqlvar_for
+ * 
+ * Purpose:	allocates sqlvar for arg sqlda
+ *		*assumes* sqld > 0
+ *		this should only get called if the
+ *		$describe reports 0 parameters
+ *		when in fact there are some.
+ *		i.e. for other than a select or
+ *		an insert.
+ * 
+ * Arguments:	sqlda
+ * 
+ * Returns:	nothing
+ * 
+ *****************************************************/
+
+static void allocate_sqlvar_for(parameters)
+struct sqlda *parameters;
+{
+    int i;
+    struct sqlvar_struct *col;
+
+    if ((parameters->sqlvar = nnew_(parameters->sqld, struct sqlvar_struct)) == NULL)
+	fatal("out of memory");
+
+    for (i = 0, col = parameters->sqlvar; i < parameters->sqld; ++i, ++col)
+    {
+	 col->sqltype = SQLCHAR;
+	 /* best I can do without parsing the statement and
+	  * querying systables:
+	  */
+	 col->sqlname = strdup("UNKNOWN");
+    }
+}
+/*---------------------------------------------------
+ * Function:	isql_maxcursors
+ * 
+ * Purpose:	just returns MAXCURSORS, which is
+ *		only visible in the .pec file
+ * 
+ * Arguments:	none
+ * 
+ * Returns:	MAXCURSORS
+ * 
+ *---------------------------------------------------*/
+
+static int isql_maxcursors() { return MAXCURSORS; }
+
+/*---------------------------------------------------
+ * Function:	eclose_cursor
+ * 
+ * Purpose:	saves sqlca around call to free_cursor
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void eclose_cursor(sqc)
+int sqc;
+{
+    struct sqlca_s save;
+    save = sqlca;
+    free_cursor(sqc);
+    sqlca = save;
+}
+
+/*---------------------------------------------------*
+ * Function:	free_cursor
+ *
+ * Purpose:	frees/closes/deallocates/removes/obliterates ...
+ *
+ * Arguments:	cursor index
+ *
+ * Returns:	status
+ *
+ *---------------------------------------------------*/
+
+static void free_cursor(sqc)
+int sqc;
+{
+    switch (cursors[sqc].is_open)	/* fallthrough case statement */
+    {
+	case opened:
+	    iqclose(sqc);	/* $ close usqlcurs; */
+	case declared:
+	case allocated:
+	    free_(cursors[sqc].buffer);
+	    free_(cursors[sqc].statement);
+	case described:
+	    free_(cursors[sqc].tdesc->sqltype);
+	    free_(cursors[sqc].tdesc);
+	case prepared:
+	    iqfree(sqc);	/* $ free usqlobj; */
+	case closed:
+	    break;
+    }
+
+    cursors[sqc].is_open = closed;
+}
+
+/*---------------------------------------------------*
+ * Function:	new_cursor
+ *
+ * Purpose:	locates a free cursor from the array
+ *
+ * Arguments:	none
+ *
+ * Returns:	cursor id or -1 if not found
+ *
+ *---------------------------------------------------*/
+
+static int new_cursor()
+{
+    int i;
+
+    for (i = 0; i < MAXCURSORS; ++i)
+    {
+	if (!cursors[i].is_open)
+	{
+	    bzero(&cursors[i], sizeof (cursor));
+	    return i;
+	}
+    }
+
+    sqlca.sqlcode = -276;	/* fake: `Cursor not found' */
+    return -1;
+}
+
+/*---------------------------------------------------
+ * Function:	iqprepare
+ * 
+ * Purpose:	prepares nominated cursor from select statement
+ * 
+ * Arguments:	cursor index and statement
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqprepare(sqc, slctstmnt)
+int sqc;
+$char *slctstmnt;
+{
+    switch (sqc)
+    {
+/* pec2ec script expands this */
+INTERVAL
+	case THISNUMBER:
+	    $ prepare usqlobjTHISNUMBER from $slctstmnt;
+	    break;
+END
+    }
+
+    if (sqlca.sqlcode == 0)
+	cursors[sqc].is_open = prepared;
+}
+
+/*---------------------------------------------------
+ * Function:	iqdscribe
+ * 
+ * Purpose:	describes cursor into relevant descriptor
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqdscribe(sqc)
+int sqc;
+{
+    struct sqlda *udesc = 0;
+
+    switch (sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ describe usqlobjTHISNUMBER into udesc;
+	    break;
+END
+    }
+
+    cursors[sqc].udesc = udesc;
+
+    if (sqlca.sqlcode >= 0)
+    {
+	debug(("described statement is type %d\n", sqlca.sqlcode));
+	cursors[sqc].is_open = described;
+    }
+}
+
+/*---------------------------------------------------
+ * Function:	iqddclcur
+ * 
+ * Purpose:	declares relevant cursor
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqddclcur(sqc)
+int sqc;
+{
+    switch(sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ declare usqlcursTHISNUMBER cursor for usqlobjTHISNUMBER;
+	    break;
+END
+    }
+
+    if (sqlca.sqlcode == 0)
+	cursors[sqc].is_open = declared;
+}
+
+/*---------------------------------------------------
+ * Function:	iqcopen
+ * 
+ * Purpose:	opens relevant cursor
+ * 
+ * Arguments:	cursor index and parameters
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqcopen(sqc, parameters)
+int sqc;
+struct sqlda *parameters;
+{
+    switch (sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ open usqlcursTHISNUMBER using descriptor parameters;
+	    break;
+END
+    }
+
+    if (sqlca.sqlcode == 0)
+	cursors[sqc].is_open = opened;
+}
+
+/*---------------------------------------------------
+ * Function:	iqnftch
+ * 
+ * Purpose:	fetches from open cursor
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqnftch(sqc)
+int sqc;
+{
+    struct sqlda *udesc;
+
+    udesc = cursors[sqc].udesc;
+
+    switch (sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ fetch usqlcursTHISNUMBER using descriptor udesc;
+	    break;
+END
+    }
+}
+/*---------------------------------------------------
+ * Function:	iqexecute
+ * 
+ * Purpose:	executes statement
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqexecute(sqc)
+int sqc;
+{
+    struct sqlda *udesc;
+
+    udesc = cursors[sqc].udesc;
+
+    switch (sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ execute usqlobjTHISNUMBER using descriptor udesc;
+	    break;
+END
+    }
+}
+/*---------------------------------------------------
+ * Function:	iqclose
+ * 
+ * Purpose:	closes cursor
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqclose(sqc)
+int sqc;
+{
+    switch (sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ close usqlcursTHISNUMBER;
+	    break;
+END
+    }
+}
+/*---------------------------------------------------
+ * Function:	iqfree
+ * 
+ * Purpose:	frees closed cursor
+ * 
+ * Arguments:	cursor index
+ * 
+ * Returns:	void
+ * 
+ *---------------------------------------------------*/
+
+static void iqfree(sqc)
+int sqc;
+{
+    switch (sqc)
+    {
+INTERVAL
+	case THISNUMBER:
+	    $ free usqlobjTHISNUMBER;
+	    break;
+END
+    }
+    bzero(&cursors[sqc], sizeof(cursor));
+}

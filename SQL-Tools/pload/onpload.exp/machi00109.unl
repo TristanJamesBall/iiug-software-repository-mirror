@@ -1,0 +1,6 @@
+Intel|LSB|2|4|4|4|8|
+Sparcstation|MSB|2|4|4|4|8|
+Sequent|LSB|2|4|4|4|8|
+RS6000|MSB|2|4|4|4|8|
+HP/9000|MSB|2|4|4|4|8|
+Motorola 68000|MSB|2|4|4|4|8|

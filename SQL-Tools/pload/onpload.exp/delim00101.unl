@@ -1,0 +1,33 @@
+00|000|Null Character| |
+01|001|soh|Ctrl-A|
+02|002|stx|Ctrl-B|
+03|003|etx|Ctrl-C|
+04|004|eot|Ctrl-D|
+05|005|enq|Ctrl-E|
+06|006|ack|Ctrl-F|
+07|007|bell|Ctrl-G|
+08|010|back space|Ctrl-H|
+09|011|tab|Ctrl-I|
+0a|012|newline|Ctrl-J|
+0b|013|vertical tab|Ctrl-K|
+0c|014|form feed|Ctrl-L|
+0d|015|carriage return|Ctrl-M|
+0e|016|so|Ctrl-N|
+0f|017|si|Ctrl-O|
+10|020|dle|Ctrl-P|
+11|021|dc1|Ctrl-Q|
+12|022|dc2|Ctrl-R|
+13|023|dc3|Ctrl-S|
+14|024|dc4|Ctrl-T|
+15|025|nak|Ctrl-U|
+16|026|syn|Ctrl-V|
+17|027|etb|Ctrl-W|
+18|030|can|Ctrl-X|
+19|031|em|Ctrl-Y|
+1a|032|sub|Ctrl-Z|
+1b|033|Escape|Ctrl-[|
+1c|034|fs| |
+1d|035|gs|Ctrl-]|
+1e|036|rs| |
+1f|037|us|Ctrl-?|
+20|040|space| |

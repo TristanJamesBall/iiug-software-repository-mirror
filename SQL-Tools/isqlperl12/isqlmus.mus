@@ -1,0 +1,491 @@
+# ifndef lint
+static char info[] = "$Id: isqlmus.mus,v 1.13 1993/12/08 16:11:00 bill Exp $";
+# endif
+/*---------------------------------------------------
+ * 
+ * Module:	isqlmus
+ * 
+ * Purpose:	mus i/f to isqlperl
+ * 
+ * Author:	William Hails
+ * 
+ * Date:	Sun Sep  5 13:14:20 BST 1993
+ * 
+ * Log:		$Log: isqlmus.mus,v $
+ * Revision 1.13  1993/12/08  16:11:00  bill
+ * added $isql_database, $isql_transactions, $isql_ansi, $isql_online
+ * and &isql_statement().
+ * fied minor bug if get_rgetmsg didn't find an error string, and
+ * made HAS_V410PLUS effective only if !TURBO
+ *
+ * Revision 1.12  1993/11/23  18:29:56  bill
+ * rgetmsg formats isql_code with a "\t" rather than a ": " to comply with
+ * the format in the errmsgs.txt file
+ *
+ * Revision 1.11  1993/11/18  18:42:15  bill
+ * now allows all the functions, and warns if unimplemented.
+ *
+ * Revision 1.10  1993/11/16  20:31:24  bill
+ * rearranged layout for ease of reading
+ *
+ * Revision 1.9  1993/11/16  18:18:24  bill
+ * delta prior to merge of one-offs with statement-id calls
+ *
+ * Revision 1.8  1993/10/28  15:47:32  bill
+ * passed through lint, cleared up a few minor problems
+ *
+ * Revision 1.7  1993/10/28  11:43:37  bill
+ * 1.2 alpha release
+ *
+ * Revision 1.6  1993/10/15  11:02:01  bill
+ * ready for 1.2 release
+ *
+ * Revision 1.5  1993/10/06  18:36:50  bill
+ * handles rgetmsg for $isql_code and isql_msg
+ * also tidied up some gcc complaints and has conditions on HAS_V4PLUS
+ *
+ * Revision 1.4  1993/09/15  09:48:28  bill
+ * renamed isql_code fn to isql_ca, and added isql_maxcursors var r/o
+ *
+ * Revision 1.3  1993/09/14  18:14:17  bill
+ * added isql_code function
+ *
+ * Revision 1.2  1993/09/05  22:18:50  bill
+ * added license
+ *
+ * Revision 1.1  1993/09/05  19:46:26  bill
+ * Initial revision
+ *
+ * 
+ *---------------------------------------------------*/
+/*
+     This file is part of the isqlperl system.
+   
+     (c) Copyright 1993 by William Hails
+         All rights reserved.
+   
+       This program is free software; you can redistribute it and/or modify
+       it under the terms of the GNU General Public License as published by
+       the Free Software Foundation.
+   
+       This program is distributed in the hope that it will be useful, 
+       but WITHOUT ANY WARRANTY; without even the implied warranty of 
+       MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+       GNU General Public License for more details.
+   
+       You should have received a copy of the GNU General Public License
+       along with this program; if not, write to the Free Software
+       Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+   
+     You can email me as bill@tardis.co.uk or write to William Hails, CLI
+     Connect Ltd., 19, Quarry Street, Guildford, Surrey, GU1 3UY. England.
+*/
+
+/* syntax error if more than one defined */
+static char * isql_engine =
+#ifdef ONLINE
+"ONLINE"
+#endif
+#ifdef TURBO
+"TURBO"
+#endif
+#ifdef SE
+"SE"
+#endif
+;
+
+static char attrib[80];
+
+enum uservars {
+    UV_isql_code,
+    UV_isql_attrib,
+    UV_isql_autoclose,
+    UV_isql_database,
+    UV_isql_transactions,
+    UV_isql_ansi,
+    UV_isql_online,
+};
+
+enum usersubs {
+    US_isql_execute,
+    US_isql_open,
+    US_isql_fetch,
+    US_isql_titles,
+    US_isql_close,
+    US_isql_ca,
+    US_isql_shutdown,
+    US_isql_msg,
+    US_isql_databases,
+    US_isql_type,
+    US_isql_columns,
+    US_isql_statement,
+};
+
+static int usersub();
+static int userval();
+static int userset();
+
+static int autoclose;
+static char *isql_database;
+static int isql_transactions, isql_ansi, isql_online;
+
+#define MAXDATABASES 256
+#define MAXDBSPACE 3840		/* 256 * (14 + 1) */
+
+/*---------------------------------------------------
+ * Function:	init_sql
+ * 
+ * Purpose:	initialises vars and subroutines
+ * 
+ * Arguments:	nothing
+ * 
+ * Returns:	nothing
+ * 
+ *---------------------------------------------------*/
+
+init_isql()
+{
+    struct ufuncs uf;
+    char *filename = "isqlperl.c";
+
+    uf.uf_set = userset;
+    uf.uf_val = userval;
+
+#define MAGICNAME(name, ix) uf.uf_index = ix; magicname(name, &uf, sizeof uf)
+
+    MAGICNAME("isql_code", UV_isql_code);
+    MAGICNAME("isql_attrib", UV_isql_attrib);
+    MAGICNAME("isql_autoclose", UV_isql_autoclose);
+    MAGICNAME("isql_database", UV_isql_database);
+    MAGICNAME("isql_transactions", UV_isql_transactions);
+    MAGICNAME("isql_ansi", UV_isql_ansi);
+    MAGICNAME("isql_online", UV_isql_online);
+
+#define MAGICSUB(name, ix) make_usub(name, ix, usersub, filename)
+
+    MAGICSUB("isql_execute",	US_isql_execute);
+    MAGICSUB("isql_open",	US_isql_open);
+    MAGICSUB("isql_fetch",	US_isql_fetch);
+    MAGICSUB("isql_titles",	US_isql_titles);
+    MAGICSUB("isql_close",	US_isql_close);
+    MAGICSUB("isql_ca",		US_isql_ca);
+    MAGICSUB("isql_msg",	US_isql_msg);
+    MAGICSUB("isql_shutdown",	US_isql_shutdown);
+    MAGICSUB("isql_databases",	US_isql_databases);
+    MAGICSUB("isql_type",	US_isql_type);
+    MAGICSUB("isql_columns",	US_isql_columns);
+    MAGICSUB("isql_statement",	US_isql_statement);
+
+    sprintf(attrib, "1.2 %s %d", isql_engine, isql_maxcursors());
+}
+
+#if !defined(TURBO) && defined(HAS_V410PLUS)
+/*---------------------------------------------------
+ * Function:	get_rgetmsg
+ * 
+ * Purpose:	produces sensible result from rgetmsg
+ * 
+ * Arguments:	error code
+ * 
+ * Returns:	pointer to string
+ * 
+ *---------------------------------------------------*/
+
+static char *get_rgetmsg(sqlcode)
+long sqlcode;
+{
+    static char lbuf[512];
+    static char rbuf[512];
+    int buflen;
+    char *lbufp;
+
+    lbuf[0] = '\0';
+
+    if (!sqlcode)
+	return lbuf;
+
+    sprintf(lbuf, "%d\t", sqlcode);
+    buflen = strlen(lbuf);
+    lbufp = lbuf + buflen;
+
+    if (sqlcode == 100)
+	strcpy(lbufp, "no more rows");
+    else if (rgetmsg(sqlcode, lbufp, 512 - buflen)) /* probably no .iem files */
+	lbuf[buflen - 1] = '\0';
+    else
+    {
+	buflen = strlen(lbuf);
+	lbuf[buflen - 1] = '\0';	/* ditch \n */
+    }
+
+    if (sqlca.sqlerrm[0])
+	sprintf(rbuf, lbuf, sqlca.sqlerrm);
+    else
+	strcpy(rbuf, lbuf);
+
+    return rbuf;
+}
+#endif
+
+/*---------------------------------------------------
+ * Function:	usersub
+ * 
+ * Purpose:	locates and calls sub
+ * 
+ * Arguments:	sub index
+ *		stack pointer
+ *		number of arguments
+ * 
+ * Returns:	stack pointer
+ * 
+ *---------------------------------------------------*/
+
+static int usersub(ix, sp, items)
+int ix;
+register int sp;
+register int items;
+{
+#if !defined(TURBO) && defined(HAS_V410PLUS)
+    char *lbuf;
+    long sqlcode;
+#endif
+    STR **st = stack->ary_array + sp;
+
+    switch (ix)
+    {
+	case US_isql_execute:
+	    if (items < 1)
+		fatal("Usage: &isql_execute($stmnt/$id, @parameters");
+	    else
+	    {
+		int retval;
+
+		if (st[1]->str_nok)	/* prepared numeric id */
+		    retval = isql_put(sp, items);
+		else
+		    retval = isql_execute(sp, items);
+		str_numset(st[0], (double) retval);
+	    }
+	    return sp;
+
+	case US_isql_open:
+	    if (items < 1)
+		fatal("Usage: &isql_open($stmnt, @parameters)");
+	    else
+	    {
+		int retval;
+		char *slctstmnt = str_get(st[1]);
+		retval = isql_open(slctstmnt, sp, items);
+		str_numset(st[0], (double) retval);
+	    }
+	    return sp;
+
+	case US_isql_columns:
+	    if (items != 1)
+		fatal("Usage: &isql_columns($id)");
+	    else
+	    {
+		int id = (int) str_gnum(st[1]);
+		sp = isql_columns(sp, id);
+	    }
+	    return sp;
+
+	case US_isql_fetch:
+	    if (items < 1)
+		fatal("Usage: &isql_fetch($stmnt_or_id, @parameters)");
+	    else
+	    {
+		if (st[1]->str_nok)
+		{
+		    int cursorid = (int) str_gnum(st[1]);
+		    sp = isql_fetch(sp, cursorid);
+		}
+		else
+		{
+		    char *slctstmnt = str_get(st[1]);
+		    sp = isql_select(slctstmnt, sp, items);
+		}
+	    }
+	    return sp;
+
+	case US_isql_titles:
+	    if (items != 1)
+		fatal("Usage: &isql_titles($id)");
+	    else
+	    {
+		int cursorid = (int) str_gnum(st[1]);
+		sp = isql_titles(sp, cursorid);
+	    }
+	    return sp;
+
+CASE int isql_close
+I	int	id
+END
+
+	case US_isql_ca:
+	    if (items)
+		fatal("Usage: &isql_ca()");
+	    else
+		return (isql_ca(sp));
+
+CASE int isql_shutdown
+END
+
+	case US_isql_msg:
+#if !defined(TURBO) && defined(HAS_V410PLUS)
+	    if (items == 0)
+		sqlcode = (int) sqlca.sqlcode;
+	    else if (items == 1)
+		sqlcode = (int) str_gnum(st[1]);
+	    else
+		fatal("Usage: &isql_msg([$code])");
+
+	    lbuf = get_rgetmsg(sqlcode);
+	    str_set(st[0], lbuf);
+#else
+	    WARN("&isql_msg() not fully implemented");
+	    str_set(st[0], "");
+#endif
+	    break;
+
+	case US_isql_databases:
+#ifdef NOGETDBS
+	    WARN("&isql_databases() not fully implemented");
+	    return sp - 1;	/* empty list */
+#else
+	    if (items != 0)
+		fatal("Usage: &isql_databases()");
+	    else
+	    {
+		char *dbnamespace[MAXDATABASES];
+		char area[MAXDBSPACE];
+		int numbases=0;
+		int code=sqgetdbs(&numbases, dbnamespace, MAXDATABASES,
+					     area, MAXDBSPACE);
+		if (code==0 && numbases >0)
+		{
+		    if (curcsv->wantarray)
+		    {
+			int i;
+			astore(stack, sp + numbases, Nullstr);
+			st = stack->ary_array + sp;
+
+			for (i = 0; i < numbases; ++i)
+			    st[i] = str_2mortal(str_make(dbnamespace[i],
+						strlen(dbnamespace[i])));
+
+			return sp + numbases - 1;
+		    }
+		    else
+		    {
+			str_numset(st[0], (double) numbases);
+			return sp;
+		    }
+		}
+		else
+		    return sp - 1;	/* empty list */
+	    }
+#endif
+	    break;
+
+CASE char* isql_type
+I	int	id
+END
+
+CASE char* isql_statement
+I	int	id
+END
+
+	default:
+	    fatal("Unimplemented user-defined subroutine");
+    }
+    return (sp);
+}
+/*---------------------------------------------------
+ * Function:	userval
+ * 
+ * Purpose:	get uvars
+ * 
+ * Arguments:	index and value to return into
+ * 
+ * Returns:	0
+ * 
+ *---------------------------------------------------*/
+
+static int userval(ix, str)
+int ix;
+STR *str;
+{
+#if !defined(TURBO) && defined(HAS_V410PLUS)
+    char *lbuf;
+#endif
+    static int isql_maxcursors();
+
+    switch (ix)
+    {
+	case UV_isql_code:
+	    str_numset(str, (double) sqlca.sqlcode);
+#if !defined(TURBO) && defined(HAS_V410PLUS)
+	    lbuf = get_rgetmsg(sqlca.sqlcode);
+	    str_set(str, lbuf);
+	    str->str_nok = 1;	/* where have I seen this before? */
+#endif
+	    break;
+
+	case UV_isql_autoclose:
+	    str_numset(str, (double) autoclose);
+	    break;
+
+	case UV_isql_attrib:
+	    str_set(str, attrib);
+	    break;
+
+	case UV_isql_database:
+	    if (isql_database)
+		str_set(str, isql_database);
+	    else
+		str_set(str, "");
+	    break;
+
+	case UV_isql_transactions:
+	    str_numset(str, (double) isql_transactions);
+	    break;
+
+	case UV_isql_ansi:
+	    str_numset(str, (double) isql_ansi);
+	    break;
+
+	case UV_isql_online:
+	    str_numset(str, (double) isql_online);
+	    break;
+    }
+
+    return(0);
+}
+/*---------------------------------------------------
+ * Function:	userset
+ * 
+ * Purpose:	set uvars
+ * 
+ * Arguments:	index and value to set from
+ * 
+ * Returns:	0
+ * 
+ *---------------------------------------------------*/
+
+static int userset(ix, str)
+int ix;
+STR *str;
+{
+    switch (ix)
+    {
+	case UV_isql_autoclose:
+	    autoclose = (int) str_gnum(str);
+	    break;
+
+	case UV_isql_code:
+	    sqlca.sqlcode = (short) str_gnum(str);
+	    break;
+    }
+    return(0);
+}

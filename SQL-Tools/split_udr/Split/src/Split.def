@@ -1,0 +1,5 @@
+EXPORTS
+   StringSplit
+   ITerSplitString
+   _lv_substring
+   SS_Version

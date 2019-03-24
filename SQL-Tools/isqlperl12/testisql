@@ -1,0 +1,294 @@
+#!./isqlperl -w
+#
+# $Id: testisql,v 1.10 1993/12/08 16:30:02 bill Exp $
+#
+# demo script for isqlperl
+
+# insert your favourite database here
+$database = 'tagdb';
+
+# and your favourite table here
+$table = 'calls';
+
+# demonstrate $isql_autoclose
+++$isql_autoclose;
+
+# demonstrate $isql_attrib
+print "This is isqlperl $isql_attrib\n\n";
+($version, $engine, $macursors) = split(' ', $isql_attrib);
+print <<EOT;
+$version is the version
+$engine is the engine it was built for
+$macursors is the maximum number of concurrently open statements allowed
+
+EOT
+
+&pressret("to continue");
+
+# don't try to create databases on a potentially NFS mounted filesystem.
+# Terrible things, including having to reboot the local machine, may
+# happen if you try to do this. We must chdir *first*, before the first
+# sql command is invoked and starts the engine, so that the engines
+# CWD is /tmp also.
+
+chdir("/tmp") || die "/tmp: $!";
+
+print "about to open the $database database\n";
+
+# demonstrate immediate excution of a statement
+&isql_execute("database $database") || die $isql_code;
+
+print <<EOF;
+
+\$isql_database is $isql_database
+\$isql_transactions = $isql_transactions
+\$isql_ansi = $isql_ansi
+\$isql_online = $isql_online
+
+EOF
+
+$has_online = $isql_online;
+
+&pressret("to continue");
+
+print "about to open a cursor\n";
+
+# demonstrate opening a cursor
+$cid = &isql_open("select * from $table") || die $isql_code;
+
+print "just opened cursor for ", &isql_statement($cid), "\n";
+$type = &isql_type($cid);
+print "Cursor is type $type\n";
+
+# fetch the titles from the cursor
+@titles = &isql_titles($cid);
+
+# and the data types of each column
+@types = &isql_columns($cid);
+
+# demonstrate an immediate select
+(($nrows) = &isql_fetch("select count(*) from $table")) || die $isql_code;
+
+print "table $table has $nrows rows\n\n";
+for ($i = 0; $i < @titles; ++$i) {
+    printf "%-15s %s\n", $titles[$i], $types[$i];
+}
+
+print <<EOF;
+
+if you see "use of uninitalised variable ..."
+in the following it's because this script is running with -w set and I'm
+fetching and printing null (undefined) columns. Anyway
+EOF
+
+&pressret("and I'll fetch the rows");
+
+while (@row = &isql_fetch($cid)) {
+    for ($i = 0; $i < @titles; ++$i) {
+	printf "%15s: %s\n", $titles[$i], $row[$i];
+    }
+    print "\n";
+}
+
+printf "%d rows retrieved\n", (&isql_ca())[5];
+&pressret("to see the status after the fetch");
+
+($sqlcode, $sqlerrm, $sqlerrp,
+ $sqlerrd0, $sqlerrd1, $sqlerrd2, $sqlerrd3, $sqlerrd4, $sqlerrd5,
+ $sqlwarn0, $sqlwarn1, $sqlwarn2, $sqlwarn3,
+ $sqlwarn4, $sqlwarn5, $sqlwarn6, $sqlwarn7) = &isql_ca();
+
+print <<EORESULT;
+
+These codes are as documented in 4.10:
+
+error code                                          "$sqlcode"
+name of offending table, row etc.                   "$sqlerrm"
+unused?                                             "$sqlerrp"
+estimated number of rows returned                   "$sqlerrd0"
+serial value after insert or ISAM error             "$sqlerrd1"
+number of rows processed                            "$sqlerrd2"
+estimated cost                                      "$sqlerrd3"
+offset of error in sql statement                    "$sqlerrd4"
+rowid of last row after insert                      "$sqlerrd5"
+W if any other warnings                             "$sqlwarn0"
+W if truncation                                     "$sqlwarn1"
+W if null in aggregate or ansi db with transactions "$sqlwarn2"
+W if online database selected                       "$sqlwarn3"
+W if update or delete with no where clause          "$sqlwarn4"
+W if DBANSI env and Informix extension executed     "$sqlwarn5"
+unused                                              "$sqlwarn6"
+unused                                              "$sqlwarn7"
+
+EORESULT
+
+&pressret("to continue");
+
+print "closing the $database database\n\n";
+
+&isql_execute("close database") || die $isql_code;
+
+# demonstrate $isql_code
+print <<EOF;
+I'm now going to open a database which shouldnt exist (TMP$$)
+This is just to demonstrate the error handling, so ignore
+the error. If you don't see any error, then you've got a
+database called TMP$$, somehow.
+
+EOF
+
+&pressret("to see an error reported");
+
+&isql_execute("database TMP$$") || 
+    warn $isql_code, " ISAM ERROR: ", &isql_msg((&isql_ca())[4]), "\n";
+
+&ask("
+If I ask you for a name,
+is it OK for me to create a database to perform further tests");
+
+die "OK I won't bother.\nfinished, bye\n" unless $ans =~ /^y/i;
+
+@databases = &isql_databases();
+
+format DATABASES =
+~~^<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+   $databases
+.
+
+if (@databases) {
+    $databases = join(' ', @databases);
+    print "you have the following databases:\n";
+    open(DATABASES, ">&1") || die "$!";
+    select(DATABASES);
+    $~ = DATABASES;
+    write;
+    print "\n";
+    select(STDOUT);
+    close(DATABASES);
+}
+
+
+$no_isql_databases = <<EOF unless @databases;
+it looks as though your isql_databases function isn't implemented
+so I can't check to see if that database already exists
+EOF
+
+NOTGOTDBS: for (;;) {
+    $newdbs = &ask("what is the name of the database I should create");
+
+    unless ($newdbs =~ /^[a-z]\w*$/) {
+	print "sorry that's not a valid name\n";
+	next NOTGOTDBS;
+    }
+
+    unless (@databases) {
+	print $no_isql_databases;
+	$no_isql_databases = '';
+	&ask("Are you sure that that database name is OK");
+	next NOTGOTDBS unless $ans =~ /^y/i;
+    }
+
+    foreach $database (@databases) {
+	if ($newdbs =~ /^$database$/i) {
+	    print "database $newdbs already exists\n";
+	    next NOTGOTDBS;
+	}
+    }
+
+    last NOTGOTDBS;	# got one if got this far
+}
+
+&isql_execute("create database $newdbs") || die $isql_code;
+
+print "\ndatabase created\n\n";
+
+&isql_execute("database $newdbs") || die $isql_code;
+
+print "database selected\n\n";
+
+$tablespec = <<EOT;
+    create table testtab
+    (
+	aday date,
+	astring char(15),
+	aserial serial not null
+    )
+EOT
+
+print <<EOT;
+I'm now going to create the following table:
+$tablespec
+EOT
+
+&isql_execute($tablespec) || die $isql_code;
+
+print("table created\n\n");
+
+print "and put a unique index on the serial column\n";
+
+&isql_execute("create unique index t1 on testtab(aserial)") || die $isql_code;
+
+print("index created\n");
+
+print "Now I'm going to insert some data\n";
+
+%dates = (
+'Monday', '15-11-93',
+'Tuesday', '16-11-93',
+'Wednesday', '17-11-93',
+'Thursday', '18-11-93',
+'Friday', '19-11-93',
+);
+
+$insert = &isql_open(<<EOI) || die $isql_code;
+    insert into testtab(aday, astring, aserial)
+    values(?, ?, 0)
+EOI
+
+while (($day, $date) = each %dates) {
+    &isql_execute($insert, $date, $day) || die $isql_code;
+}
+
+&isql_close($insert);
+
+print "Data inserted\nNow I'll fetch it back\n";
+
+$cid = &isql_open("select * from testtab") || die $isql_code;
+@titles = &isql_titles($cid);
+
+&pressret("and I'll fetch the rows");
+
+while (@row = &isql_fetch($cid)) {
+    for ($i = 0; $i < @titles; ++$i) {
+	printf "%15s: %s\n", $titles[$i], $row[$i];
+    }
+    print "\n";
+}
+
+&isql_execute("close database") || die $isql_code;
+
+if (-d "$newdbs.dbs") {
+    print "Although you're configured as ONLINE\n" if $engine eq 'ONLINE';
+    print "The database has been created talking to a standard engine\n";
+    print "as /tmp/$newdbs.dbs\n"
+}
+
+&ask(print "Do you want me to drop the test database ($newdbs) now");
+die "OK, I'll leave it (CWD = /tmp)\n" unless $ans =~ /^y/i;
+
+&isql_execute("drop database $newdbs") || die $isql_code;
+
+print "you can ignore a -349 from this 'cos I closed the database first:\n";
+&isql_shutdown() || warn $isql_code;
+
+print "finished, bye\n";
+
+sub pressret {
+    print "hit return @_ : "; <STDIN>;
+}
+
+sub ask {
+    print "@_ ?";
+    chop($ans = <STDIN>);
+    $ans;
+}

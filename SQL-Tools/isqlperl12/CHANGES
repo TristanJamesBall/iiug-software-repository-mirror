@@ -1,0 +1,56 @@
+Changes from 1.1 to 1.2
+
+$isql_code evaluates to a string error message when evaluated in a
+string context, to a number in a numeric context.
+
+Support for Byte and Text (Blobs), on insert and select, but not on
+update :--(
+
+Paramaterised statements (`?'s in string statements). Undef values
+equate to nulls if supplied as separate parameters. Blobs are also
+passed in this way.
+
+New function &isql_titles($cid) returns an array of column names
+associated with the open cursor $cid or the number of fields in a
+scalar context.
+
+minor bug fix re. execute `sometimes' freeing a database statement.
+
+Added a man page.
+
+Changed error on ``too many open cursors'' from -104 (too many open files)
+to -276 (cursor not found).
+
+Added &isql_databases() - returns list of databases.
+
+New variable $isql_attrib replaces $isql_maxcursors.
+
+&isql_open() now accepts non-select statements and returns a
+statement id which can be executued using &isql_execute($id), with
+optional parameters (&isql_execute() still accepts string statements
+to execute immediately, after parameter substitution).
+
+New function &isql_type($id) returns the type of a statement id created
+by &isql_open(), as a string. For example 'SELECT'.
+
+New function &isql_columns($id) returns a list of the data types associated
+with the $id.
+
+&isql_fetch() can now accept a string select statement - opens a cursor,
+fetches the first row, closes the cursor, and returns the row.
+
+New variable $isql_autoclose if set non-zero automatically closes select
+cursors on reaching last row.
+
+Renamed Winthrop Chans isql script to sql (apologies in advance) and
+extended it somewhat to demo 1.2 features (and to be more useful).
+
+added &isql_statement($cid) - returns associated statement.
+
+added $isql_database - current database name.
+      $isql_transactions - true if database has transactions.
+      $isql_ansi - true if database is mode ANSI
+      $isql_online - true if database is OnLine
+
+Added a super-fast :-) finderr.pl library module to replace the
+rather slow informix supplied script.

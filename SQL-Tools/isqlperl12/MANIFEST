@@ -1,0 +1,17 @@
+CHANGES
+LICENSE
+MANIFEST
+Makefile
+README
+sql
+finderr.pl
+finderr
+isqlmus.mus
+isqlperl.h
+isqlperl.pec
+pec2ec
+mkstype
+testisql
+usersub.c
+isqlperl.man
+isqlperl.doc

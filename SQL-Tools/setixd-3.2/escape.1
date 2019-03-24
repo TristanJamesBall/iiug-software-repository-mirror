@@ -1,0 +1,25 @@
+.\" @(#)$Id: escape.1,v 1.2 1996/09/24 18:27:15 johnl Exp $
+'\" @(#)Manual page: ESCAPE -- Help handle argument lists for remote shell
+.ds fC "Version: $Revision: 1.2 $ ($Date: 1996/09/24 18:27:15 $)
+.TH ESCAPE 1S "Sphinx Unix Tools"
+.SH NAME
+escape \(em print arguments with spaces preserved for eval and remote shell 
+.SH SYNOPSIS
+\fBescape\fP [arg ...]
+.SH DESCRIPTION
+\fBEscape\fP prints its argument list in such a form that it can be passed to
+eval or a remote shell and the arguments will be interpreted correctly.
+It does so in a bloody minded way; every argument is embedded in single quotes,
+and each single quote in the argument is recoded as single quote,
+backslash, single quote, single quote.
+(The first single quote terminates the current quoted string; the backslash
+followed by a single quote is a single quote, and the last single quote starts
+a new single quoted string.)
+.SH "SEE ALSO"
+\fBeval\fP, \fBsh\fP, \fBrsh\fP
+.SH AUTHOR
+Jonathan Leffler
+.br
+Sphinx Ltd.
+.br
+23rd August 1989

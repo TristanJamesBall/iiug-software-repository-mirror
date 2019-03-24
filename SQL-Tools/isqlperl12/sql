@@ -1,0 +1,216 @@
+#!/usr/local/bin/isqlperl
+
+# 
+# $Id: sql,v 1.7 1993/12/08 19:31:20 bill Exp $
+#
+# A cheap cheesy interactive script for isqlperl (Informix Perl)
+# - Winthrop Chan - Sep 8, 1993
+#
+# Hacked around a bit by bill@tardis.co.uk to show off isqlperl 1.2
+
+
+($progname = $0) =~ s#.*/##;
+
+($version) = split(' ', $isql_attrib);
+die "sorry, must be isqlperl v1.2 or greater\n" unless $version >= 1.2;
+
+$introtext = <<EOF;
+Interactive RDSQL interpreter v1.1
+written in Perl w/Informix extensions (isqlperl)
+Contact Winthrop Chan (wchan@plx.com / wchan@netcom.com)
+or Bill Hails (bill@tardis.co.uk) for help
+-----------------------------------------------------------------
+Type "quit;" or Ctrl-D to leave the RDSQL interpreter
+Type "help;" for help
+Terminate all commands with a semi-colon.
+
+EOF
+
+print $introtext;
+
+$helptext = $introtext . <<EOF;
+apart from the standard sql commands, the interpreter also supports the
+following extensions:
+
+HELP - prints this text
+
+INFO {databases|tables|columns for <tablename>} - displays requested info
+
+ERROR <number> - displays the full error text from the on-line manual
+                 (if available)
+
+! <shell command> - runs the specified operating system command.
+
+EOF
+
+++$isql_autoclose;
+
+if ($database = shift) {
+    &isql_execute("database $database") || &dowarn();
+}
+
+sub setflag {
+    $pipeflag = 1;
+    $SIG{PIPE} = 'setflag';
+}
+
+$SIG{PIPE} = 'setflag';
+
+sub dowarn {
+    print "$isql_code\n\n";
+    print "more info (y/n)? : ";
+    if (<STDIN> =~ /y/i) {
+	require('finderr.pl');
+	local($errtxt, $errmsg, $errpat);
+	$errmsg = "$isql_code";
+	$errtxt = &finderr($errmsg);
+	($errpat = "$errmsg") =~ s/(\W)/\\$1/g;
+	$errtxt =~ s/[^\n]*/$errmsg/ unless $errtxt =~ /^$errpat/;
+	open(MORE, "| more") || die "can't pipe to more: $!";
+	print MORE $errtxt;
+	close(MORE);
+	$pipeflag = 0;
+    }
+}
+
+# main loop
+
+for(;;) {
+    $cmd = '';
+    if ($isql_database) {
+	$prompt = "$progname:$isql_database>";
+	if ($prompt ne $oldprompt) {
+	    print "$isql_database: ";
+	    print "", ($isql_transactions ? '' : 'no'), " transactions, ";
+	    print "", ($isql_ansi ? '' : 'not '), "mode ANSII, ";
+	    print "", ($isql_online ? '' : 'not '), "OnLine\n";
+	    # and set the oldprompt
+	    $oldprompt = $prompt;
+	}
+    } else {
+	$prompt = "$progname>";
+    }
+    do {
+	print "$prompt ";
+	do { print "\n"; exit(0); } if (!defined($next = <STDIN>));
+	chop($next);
+	if ($next =~ /^\s*!/) {
+	    system(substr($next, index($next, '!') + 1));
+	} else {
+	    $cmd .= " $next";
+	}
+	$prompt = '>' if $cmd =~ /\w/;
+    } until $cmd =~ /;\s*$/;
+
+    $cmd =~ s/^\s*(\S.*\S)\s*;\s*$/$1/;	# normalise
+
+    print "cmd: \"$cmd\"\n" if ($debug);	# Print off command
+
+    exit(0) if ($cmd =~ /^quit$/);	# If command is "quit" then leave
+
+    if ($cmd =~ s/^info\s+//i) {
+
+	if ($cmd =~ /^databases$/i) {
+	    @databases = &isql_databases();
+	    if (@databases) {
+		open(MORE, "|more") || die "can't pipe to more";
+	    DATABASELOOP:
+		foreach (@databases) {
+		    print MORE "$_\n";
+		    if ($pipeflag) {
+			last DATABASELOOP;
+		    }
+		}
+		close(MORE);
+		$pipeflag = 0;
+	    }
+
+	} elsif ($cmd =~ /^tables$/i) {
+	    $cid = &isql_open(<<EOSQL);
+		select tabname from systables
+		where tabid > 99
+EOSQL
+	    if ($cid) {
+		open(MORE, "|more") || die "can't pipe to more";
+	    TABLELOOP:
+		while (($tabname) = &isql_fetch($cid)) {
+		    print MORE "$tabname\n";
+		    if ($pipeflag) {
+			&isql_close($cid);
+			last TABLELOOP;
+		    }
+		}
+		close(MORE);
+		$pipeflag = 0;
+		&dowarn() if $isql_code && $isql_code != 100;
+	    } else {
+		&dowarn();
+	    }
+
+	} elsif ($cmd =~ /^columns\s+for\s+(\w+)$/i) {
+	    $cid = &isql_open("select * from $1");
+	    if ($cid) {
+		open(MORE, "|more") || die "can't pipe to more";
+		@titles = &isql_titles($cid);
+		@columns = &isql_columns($cid);
+	    COLUMNLOOP:
+		for ($i = 0; $i < @titles; ++$i) {
+		    printf MORE "%-19s%s\n", $titles[$i], $columns[$i];
+		    if ($pipeflag) {
+			&isql_close($cid);
+			last COLUMNLOOP;
+		    }
+		}
+		close(MORE);
+		$pipeflag = 0;
+	    } else {
+		&dowarn();
+	    }
+	} else {
+	    $isql_code = -201;	# syntax error
+	    &dowarn();
+	}
+    } elsif ($cmd =~ s/^error\s+//i) {
+	if ($cmd =~ /^(-?\d+)/) {
+	    $isql_code = $1;
+	    &dowarn();
+	} else {
+	    $isql_code = -201;
+	    &dowarn();
+	}
+    } elsif ($cmd =~ /^help$/i) {
+	open(MORE, "|more") || die "can't pipe to more";
+	print MORE $helptext;
+	close(MORE);
+	$pipeflag = 0;
+    } elsif ($id = &isql_open($cmd)) {
+	$sttmnttype = &isql_type($id);
+	if ($sttmnttype eq 'SELECT') {
+	    open(MORE, "|more") || die "can't pipe to more";
+
+	    @titles = &isql_titles($id);
+
+	PRINTLOOP:
+	    while (@row = &isql_fetch($id)) {
+		for ($i = 0; $i < @row; ++$i) {
+		    printf MORE "%-19s%s\n", $titles[$i], $row[$i];
+
+		    if ($pipeflag) {
+			&isql_close($id);
+			last PRINTLOOP;
+		    }
+		}
+		print MORE "\n";
+	    }
+
+	    close(MORE);
+	    $pipeflag = 0;
+	    &dowarn() if $isql_code && $isql_code != 100;
+	} else {
+	    &isql_execute($id) || &dowarn();
+	    &isql_close($id);
+	}
+    } else {
+	&dowarn();
+    }
+}

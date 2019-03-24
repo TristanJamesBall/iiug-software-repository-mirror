@@ -1,0 +1,15 @@
+:	"@(#)$Id: dbenv.sh,v 2.9 1999/06/14 20:31:03 jleffler Exp $"
+#
+#	Printout INFORMIX database environment
+
+informix1="DB[^=]|DELIMIDENT=|SQL|ONCONFIG|TBCONFIG|INFOR"
+informix2="ARC_|CLIENT_LOCALE=|GL_|GLS8BITSYS|CC8BITLEVEL|ESQL|FET_BUF_SIZE="
+informix3="INF_ROLE_SEP=|NODEFDAC=|ONCONFIG|OPTCOMPIND|PDQ|PSORT"
+informix4="PLCONFIG|SERVER_LOCALE|FGL|C4GL|NE_"
+informix5="TCL_LIBRARY|TK_LIBRARY"
+informix="$informix1|$informix2|$informix3|$informix4|$informix5"
+system="COLLCHAR=|LANG=|LC_|LD_LIBRARY_PATH=|PATH="
+
+env |
+egrep "^($informix|$system)" |
+sort

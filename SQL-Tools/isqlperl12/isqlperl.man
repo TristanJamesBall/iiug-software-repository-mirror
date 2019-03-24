@@ -1,0 +1,680 @@
+.\" $Id: isqlperl.man,v 1.11 1993/12/06 16:00:29 bill Exp $
+.\"
+.\"  This file is part of the isqlperl system.
+.\"
+.\"  (c) Copyright 1993 by William Hails
+.\"      All rights reserved.
+.\"
+.\"    This program is free software; you can redistribute it and/or modify
+.\"    it under the terms of the GNU General Public License as published by
+.\"    the Free Software Foundation.
+.\"
+.\"    This program is distributed in the hope that it will be useful, 
+.\"    but WITHOUT ANY WARRANTY; without even the implied warranty of 
+.\"    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+.\"    GNU General Public License for more details.
+.\"
+.\"    You should have received a copy of the GNU General Public License
+.\"    along with this program; if not, write to the Free Software
+.\"    Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+.\"
+.\"  You can email me as bill@tardis.co.uk or write to William Hails, CLI
+.\"  Connect Ltd., 19, Quarry Street, Guildford, Surrey, GU1 3UY. England.
+.TH ISQLPERL 1 "$Date: 1993/12/06 16:00:29 $" "Version 1.2"
+
+.SH NAME
+.B isqlperl
+\- Perl interface to Informix Databases
+
+.SH SYNOPSIS
+.nf
+\fI$status\fB = &isql_execute(\fI$sttmnt_or_id\fB, \fI@params\fB);
+\fI$id\fB = &isql_open(\fI$statement\fB, \fI@params\fB);
+\fI@titles\fB = &isql_titles(\fI$id\^\fB);
+\fI$sttmnt\fB = &isql_statement(\fI$id\^\fB);
+\fI$type\fB = &isql_type(\fI$id\^\fB);
+\fI@types\fB = &isql_columns(\fI$id\^\fB);
+\fI@row\fB = &isql_fetch(\fI$sttmnt_or_id\fR, \fI@params\fB);
+\fI$status\fB = &isql_close(\fI$id\^\fB);
+\fI$status\fB = &isql_shutdown(\|);
+\fI@databases\fB = &isql_databases(\|);
+\fI$errmsg\fB = &isql_msg(\fR[\fI$code\fR]\fB);
+\fI@sqlca\fB = &isql_ca(\|);
+\fB$isql_code;
+\fB$isql_autoclose;
+\fB$isql_attrib;
+\fB$isql_database;
+\fB$isql_transactions;
+\fB$isql_ansi;
+\fB$isql_online;
+\fR
+.fi
+
+.de EG \" example
+.IP
+.RS
+.RS
+.nf
+..
+
+.de EE \" end example
+.fi
+.RE
+.RE
+..
+
+.SH DESCRIPTION
+.B Isqlperl
+is a collection of usub extensions to perl, allowing direct access to
+.I Informix
+databases from within a perl script. Here's how it works.
+
+.TP
+\fI$status\fB = &isql_execute(\fI$sttmnt_or_id\fB, \fI@params\fB);\fR
+performs the sql command
+.IR $sttmnt_or_id ,
+which can be either an \s-2SQL\s+2 statement, or a numeric statement id
+returned from a call to
+.BR &isql_open(\|) .
+It returns the logical not of the resulting sqlca.sqlcode, so you can
+say:
+.EG
+\fB&isql_execute(\fI$cmd\^\fB) |\|\|| die "$isql_code"\fR;
+.EE
+.IP
+It can be used to run any \s-2SQL\s+2 command which is not a naked
+select statement.
+.IP
+If the statement, or the string from which the id was prepared,
+contains variable place holders (question marks) the values should be
+supplied by the optional parameters. For example:
+.EG
+\fB&isql_execute(<<EOI, \fI$blob\fB, \fIundef\|\fB) |\|\|| die "$isql_code";
+    \fIinsert into $table($blobcolname, $nullcolname)
+    values(?, ?)
+\fBEOI\fR
+.EE
+.IP
+Using parameters is the only way to pass the \s-2ONLINE\s+2
+.B Blob
+data types to a statement.  It can be also useful for supplying
+\s-2NULL\s+2s: an undefined
+.I $param
+is equivalent to a \s-2NULL\s+2.
+.IP
+Executing a statement directly does not temporarily consume a statement
+id.
+
+.TP
+\fI$id\fB = &isql_open(\fI$statement\fB, \fI@params\fB);\fR
+prepares the
+.I $statement
+for execution, and if it is a select statement, opens a cursor to it.
+Then it returns a numeric statement id
+.I $id
+in the range 1 .\|.\|. \s-2MAXCURSORS\s+2 which can be used to refer to
+the prepared statement or open cursor.
+.B &isql_open(\|)
+returns 0 if the prepare or open failed. You can have up to
+\s-2MAXCURSORS\s+2 statement ids open at any one time, and that number
+is configured when
+.B isqlperl
+is built.
+
+.IP
+The optional parameters are used to fill in place holders in the
+.I where
+clause while opening a select statement.  They are ignored if the
+statement being opened is not a select statement, but the statement is
+still allowed to have place holders whose values are to be supplied by
+.BR &isql_execute(\|) .
+.IP
+If the statement is to be run a number of times it is considerably more
+efficient to prepare a statement using
+.B &isql_open(\|)
+and to execute the resulting
+.IR $id .
+because it avoids the overhead of preparing the statement before, and
+closing it after, each execution. For example:
+.EG
+\fI$insert\fB = &isql_open(<<EOI) |\|\|\|| die "$isql_code";\fI
+    insert into table1(key, val)
+    values(?, ?)
+\fBEOI
+
+while ((\fI$key\fB, \fI$val\^\fB) = each \fI%myassoc\fB) {
+    &isql_execute(\fI$insert\fB, \fI$key\fB, \fI$val\^\fB) |\|\|\|| die "$isql_code";
+}
+
+&isql_close(\fI$id\^\fB);\fR
+.EE
+
+.TP
+\fI$sttmnt\fB = &isql_statement(\fI$id\^\fB);\fR
+Returns the statement (string) that the
+.I id
+is associated with. Returns the empty string and sets
+.B $isql_code
+if the
+.I id
+is not valid.
+
+.TP
+\fI@row\fB = &isql_fetch(\fI$sttmnt_or_id\fR, \fI@params\fB);\fR
+Returns the next row from the prepared select statement identified by
+the statement id
+.IR $id ,
+as a list.  Returns the empty list if the fetch failed. Note that all
+values, even numeric ones, are returned as strings, but \s-2NULL\s+2s
+are returned as undef (\s-2NULL\s+2s are not values.) In a scalar
+context, does the fetch but only returns the number of fields. For
+example:
+
+.EG
+\fI$cid\fB = &isql_open("\fIselect * from $table\fB") |\|\|\|| die "$isql_code";
+
+while(\fI@row\fB = &isql_fetch(\fI$cid\^\fB)\|) {
+    \fR# do some work with \fI@row\fR
+    .\|.\|.
+\fB}\fR
+.EE
+
+.IP
+If given a string rather than a numeric id,
+.B &isql_fetch(\|)
+will treat the string as a select statement, open it using any supplied
+.I @params
+to fill in place holders in the where clause, fetch the first row, and
+close the statement again. This is purely a convenience for singleton
+select statements, for example:
+
+.EG
+\fI$nrows\fB = (&isql_fetch("\fIselect count(*) from $table\fB"))[0];\fR
+.EE
+
+.IP
+In this case the status of the fetch is saved and made available after
+the close in
+.B $isql_code
+and
+.BR &isql_ca(\|) .
+
+.TP
+\fI@titles\fB = &isql_titles(\fI$id\^\fB);\fR
+Returns a list of titles for the columns being fetched by the prepared
+statement
+.IR $id .
+This only really works for select statements, where it returns the
+column names being fetched, and insert statements, where it returns
+the column names being inserted for which there are place holders.
+For all other statement types it returns a list of the word \s-2UNKNOWN\s+2,
+repeated as many times as there are place holders in the statement.
+
+.IP
+In a scalar context it returns the number of columns.
+
+.TP
+\fI$type\fB = &isql_type(\fI$id\^\fB);\fR
+provides a harmless way to enquire of the type and status of a
+statement id.  It will always return a string value. The possibilities
+are determined automatically by the version and type of \s-2ESQL/C\s+2
+that
+.B isqlperl
+was built with, but the following is a list of the possible types for a
+4.10 \s-2ONLINE\s+2 configuration.
+.RS
+.RS
+.TP 20
+\s-2ALTER\s+2
+An alter table statement.
+.TP 20
+\s-2ALTIDX\s+2
+An alter index statement.
+.TP 20
+\s-2BEGWORK\s+2
+A begin work statement.
+.TP 20
+\s-2CHKTAB\s+2
+A check table statement.
+.TP 20 
+\s-2CLSDB\s+2
+A close database statement.
+.TP 20 
+\s-2COMMIT\s+2
+A commit work statement.
+.TP 20 
+\s-2CREADB\s+2
+A create database statement.
+.TP 20 
+\s-2CREASYN\s+2
+A create synonym statement.
+.TP 20 
+\s-2CREAUD\s+2
+A create audit statement.
+.TP 20 
+\s-2CREIDX\s+2
+A create index statement.
+.TP 20 
+\s-2CRETAB\s+2
+A create table statement.
+.TP 20 
+\s-2CREVIEW\s+2
+A create view statement.
+.TP 20 
+\s-2CTEMP\s+2
+A create temp table statement.
+.TP 20 
+\s-2DATABASE\s+2
+A database statement
+.TP 20 
+\s-2DELALL\s+2
+A delete from table statement with no where clause.
+.TP 20 
+\s-2DELETE\s+2
+A delete from table statement.
+.TP 20 
+\s-2DROPDB\s+2
+A drop database statement.
+.TP 20 
+\s-2DROPSYN\s+2
+A drop synonym statement.
+.TP 20 
+\s-2DROPVIEW\s+2
+A drop view statement.
+.TP 20 
+\s-2DRPAUD\s+2
+A drop audit statement.
+.TP 20 
+\s-2DRPIDX\s+2
+A drop index statement.
+.TP 20 
+\s-2DRPTAB\s+2
+A drop table statement.
+.TP 20 
+\s-2EXPLAIN\s+2
+A set explain statement.
+.TP 20 
+\s-2GRANT\s+2
+A grant statement.
+.TP 20 
+\s-2INSERT\s+2
+An insert into table statement.
+.TP 20 
+\s-2ISOLATE\s+2
+A set isolation statement (\s-2ONLINE\s+2 only).
+.TP 20 
+\s-2LOCK\s+2
+A lock table statement.
+.TP 20 
+\s-2OPTIM\s+2
+Undocumented, as far as I can see.
+.TP 20 
+\s-2RECTAB\s+2
+A recover table statement.
+.TP 20 
+\s-2RENCOL\s+2
+A rename column statement.
+.TP 20 
+\s-2RENTAB\s+2
+A rename table statement.
+.TP 20 
+\s-2REPTAB\s+2
+A repair table statement.
+.TP 20 
+\s-2REVOKE\s+2
+A revoke statement.
+.TP 20 
+\s-2RFORWARD\s+2
+A rollforward database statement.
+.TP 20 
+\s-2ROLLBACK\s+2
+A rollback work statement.
+.TP 20 
+\s-2SCHEMA\s+2
+Undocumented, as far as I can see.
+.TP 20 
+\s-2SELECT\s+2
+A select cursor.
+.TP 20 
+\s-2SELINTO\s+2
+A select into temp statement.
+.TP 20 
+\s-2SETLOG\s+2
+A set log statement (\s-2ONLINE\s+2 only).
+.TP 20 
+\s-2STARTDB\s+2
+A start database statement.
+.TP 20 
+\s-2STATS\s+2
+An update statistics statement.
+.TP 20 
+\s-2STPAUD\s+2
+A stop audit statement.
+.TP 20 
+\s-2STRAUD\s+2
+A start audit statement.
+.TP 20 
+\s-2UNLOCK\s+2
+An unlock table statement.
+.TP 20 
+\s-2UPDALL\s+2
+An update table statement with no where clause.
+.TP 20 
+\s-2UPDATE\s+2
+An update table statement.
+.TP 20 
+\s-2WAITFOR\s+2
+A set lock mode statement.
+.RE
+.RE
+.IP
+Apart from statement types, the following strings may be returned:
+.RS
+.RS
+.TP 20
+\s-2CLOSED\s+2
+The statement id is in the range 1 .\|.\|. \s-2MAXCURSORS\s+2 but is not open.
+.TP 20 
+\s-2INVALID\s+2
+The id was not in the range 1 .\|.\|. \s-2MAXCURSORS\s+2.
+.TP 20 
+\s-2UNRECOGNISED\s+2
+The id is valid and open, but the statement type is not recognised.
+This could be a mismatch between the version and type of \s-2ESQL/C\s+2
+that
+.B isqlperl
+was built with and the engine it is running against, otherwise
+it should be considered a bug and reported.
+.RE
+.RE
+
+.TP
+\fI@types\fB = &isql_columns(\fI$id\fB\^);\fR
+returns a list of the types of the columns being returned by a select
+cursor, or expected as parameters to a prepared insert statement.
+Each element of the returned list will be one of the following strings:
+.RS
+.RS
+.TP 20
+\s-2CHAR\s+2(\fIn\fR)
+where
+.I n
+is the length of the \s-2CHAR\s+2 data type.
+.TP 20
+\s-2SMALLINT\s+2
+.TP 20
+\s-2INTEGER\s+2
+.TP 20
+\s-2FLOAT\s+2
+.TP 20
+\s-2SMALLFLOAT\s+2
+.TP 20
+\s-2DECIMAL\s+2
+.TP 20
+\s-2SERIAL\s+2
+.TP 20
+\s-2DATE\s+2
+.TP 20
+\s-2MONEY\s+2
+.TP 20
+\s-2INTERVAL\s+2 \fIfirst\fR \s-2TO\s+2 \fIlast\fR
+where
+.I first
+and
+.I last
+are the \s-2INTERVAL\s+2 qualifiers (not available for \s-2TURBO\s+2).
+.TP 20
+\s-2DATETIME\s+2 \fIfirst\fR \s-2TO\s+2 \fIlast\fR
+where
+.I first
+and
+.I last
+are the \s-2DATETIME\s+2 qualifiers (not available for \s-2TURBO\s+2).
+.TP 20
+\s-2VARCHAR\s+2(\fImin\fR, \fImax\fR)
+where
+.I min
+and
+.I max
+are the minimum and maximum sizes of the \s-2VARCHAR\s+2 field (\s-2ONLINE\s+2 only).
+.TP 20
+\s-2TEXT\s+2
+(\s-2ONLINE\s+2 only).
+.TP 20
+\s-2BYTE\s+2
+(\s-2ONLINE\s+2 only).
+.TP 20
+\s-2UNRECOGNISED\s+2
+An unrecognised data type. If you see this, it is possible that the
+.B isqlperl
+you are running was wrongly configured, for example configured
+for \s-2SE\s+2 but running an \s-2ONLINE\s+2 engine.
+.RE
+.RE
+.IP
+If the
+statement is neither a select nor an insert statement, the list elements
+will all be copies of the text \s-2CHAR(0)\s+2, one for each parameter
+in the statement.
+
+.TP
+\fI$status\fB = &isql_close(\fI$id\fB\^);\fR
+Closes the open statement identified by
+.IR $id ,
+returns the logical not of
+the resulting sqlca.sqlcode.
+.IP
+If
+.B $isql_autoclose
+(see below) is set non-zero, then failing to fetch from an id identifying
+a select statement will close the statement for you. However you must
+still remember to close all non-select statement ids when you have finished
+with them, if you don't want to run out of statement ids.
+
+.TP
+\fI$status\fB = &isql_shutdown(\|);\fR
+Closes any open statements, closes the database if any, and shuts down the
+engine. Useful if you only briefly need to look at a database and are
+concerned about resources. You can use
+.B &isql_execute(\|)
+again later to
+open another database, and you do not
+.I have
+to call
+.B &isql_shutdown(\|)
+at
+any point.
+
+.TP
+\fI@databases\fB = &isql_databases(\|);\fR
+returns a list of all databases currently accessible. There is a limit of
+256 databases which can be returned by this function, if you have more than
+that, some will not be returned. Note that just because a database is on
+the list, does not mean that you have connect privileges to it.
+
+
+.TP
+\fI$errmsg\fB = &isql_msg(\fR[\fI$code\fR]\fB);\fR
+Returns an error message equivalent to the argument
+.IR $code ,
+.B $isql_code
+by default. Although mostly made redundant by
+.B $isql_code
+it is still
+useful to print ISAM error codes:
+.EG
+\fBprint &isql_msg(\|(&isql_ca(\|)\|)[4]), "\en" if $isql_code;\fR
+.EE
+.IP
+or perhaps to browse the error messages on a dull day.
+
+.TP
+\fI@sqlca\fB = &isql_ca(\|);\fR
+Returns the whole sqlca structure as a 17 element array, broken down as
+follows:
+.EG
+[0]  sqlca.sqlcode (number)
+[1]  sqlca.sqlerrm (string)
+[2]  sqlca.sqlerrp (string)
+[3]  sqlca.sqlerrd[0] (number)
+[4]  sqlca.sqlerrd[1] (number)
+[5]  sqlca.sqlerrd[2] (number)
+[6]  sqlca.sqlerrd[3] (number)
+[7]  sqlca.sqlerrd[4] (number)
+[8]  sqlca.sqlerrd[5] (number)
+[9]  sqlca.sqlwarn.sqlwarn0 (string - 1 char)
+[10] sqlca.sqlwarn.sqlwarn1 (string - 1 char)
+[11] sqlca.sqlwarn.sqlwarn2 (string - 1 char)
+[12] sqlca.sqlwarn.sqlwarn3 (string - 1 char)
+[13] sqlca.sqlwarn.sqlwarn4 (string - 1 char)
+[14] sqlca.sqlwarn.sqlwarn5 (string - 1 char)
+[15] sqlca.sqlwarn.sqlwarn6 (string - 1 char)
+[16] sqlca.sqlwarn.sqlwarn7 (string - 1 char)
+.EE
+.IP
+see the testisql script included in the distribution for an
+example/explanation.
+
+.TP
+.B $isql_code
+The current value of
+.BR sqlca.sqlcode ,
+can be numerically assigned to (maybe it should be read only.) In a
+numeric context
+.B $isql_code
+contains the error code and in a string
+context it contains the equivalent error message (the same behavior as
+.BR $! .)
+
+.TP
+.B $isql_autoclose
+If set non-zero, then reaching the last row with
+.B &isql_fetch(\|)
+(or indeed any other error during the fetch) will close the select
+statement id for you. The status of the last fetch will still
+be available in
+.BR $isql_code .
+You will certainly want to do this, but allowing the
+behavior to be controlled in this way stops any existing
+.B isqlperl
+1.1 scripts from breaking.
+
+.TP
+.B $isql_attrib
+A string containing the version number of
+.BR isqlperl ,
+the engine
+it was configured for, and the value of
+\s-2MAXCURSORS\s+2
+that
+.B isqlperl
+was configured with.
+For example
+.EG
+"\s-21.2 ONLINE 30\s+2"
+.EE
+.IP
+The engine will be one of \s-2ONLINE\s+2, \s-2SE\s+2 or \s-2TURBO\s+2.
+This variable is read-only.
+
+.TP
+\fB$isql_database;\fR
+Contains the name of the currently selected database, or the empty string
+if there is not currently a database. Read-only.
+
+.TP
+\fB$isql_transactions;\fR
+Contains 1 if there is a current database and it has transaction logging,
+0 otherwise. Read-only.
+
+.TP
+\fB$isql_ansi;\fR
+Contains 1 if there is a current database and it is \s-2MODE ANSI\s+2,
+0 otherwise. Read-only.
+.TP
+\fB$isql_online;\fR
+Contains 1 if there is a current database and it is an OnLine database,
+0 otherwise. Note that an
+.B isqlperl
+configured for \s-2ONLINE\s+2 can still talk to a standard engine.
+This variable is also read-only.
+
+.SH ENVIRONMENT
+The
+.I Informix
+Environment variables
+behave as expected, particularly
+\s-2DBDATE\s+2
+can be used to specify both the input and output date format.
+If you are setting these environment variables from within an
+.B isqlperl
+script it would be as well to do so before executing the first
+\s-2SQL\s+2
+statement, since they probably won't have effect once the engine has
+started running.
+
+.SH DIAGNOSTICS
+An invalid statement id (not open, or out of range) results in the (fake)
+.B $isql_code
+of \-276 (Cursor not found) if passed to any of the functions which accept
+one, with the exception of
+.B &isql_type(\|)
+which returns the string "\s-2INVALID\s+2" or "\s-2CLOSED\s+2".
+.B &isql_fetch(\|)
+will produce the same error if passed a valid statement id for a non-select
+statement, as will
+.B &isql_execute(\|)
+if passed a select statement. I admit this is not always a totally
+intuitive error code, but at least it's consistent (and shouldn't
+be produced from any other situation.)
+
+.SH CAVEATS
+If there is a next release of
+.B isqlperl
+(no promises), then
+.B $isql_autoclose
+will initially be 1 and all select statement ids will automatically
+close on reaching the last row by default.
+.PP
+.B $isql_maxcursors
+in the 1.1 release has disappeared. The information is still obtainable
+from
+.BR $isql_attrib .
+.PP
+Beware of a little problem with
+.B perl
+(version 4.0xx) itself, namely that simply interpolating an undefined
+variable in a string causes it to be defined to the empty string, i.e.
+after:
+.EG
+\fBprint "\fI$undef\|\fB\en";\fR
+.EE
+.PP
+the undefined variable
+.I $undef
+has the value "". So if you need to test for undefined values, do
+so before printing them out.
+.PP
+Executing a \s-2COMMIT WORK\s+2 statement is defined by
+.I Informix
+to close all open cursors.
+.B isqlperl
+will generate a warning if a \s-2COMMIT WORK\s+2 statement
+is executed while cursors are still open and the
+.B \-w
+flag is set,
+In any case it will close all open cursors before attempting to execute
+the \s-2COMMIT WORK\s+2 statement.
+.PP
+Executing a \s-2DATABASE\s+2 or \s-2CLOSE DATABASE\s+2 statement while
+any cursors are open will probably cause you problems, at least with
+some versions of \s-2ISQL\s+2, and you should make
+sure your statement ids are all closed first.
+
+.SH WISHLIST
+Some way of determining the data types of non-select, non-insert statement
+parameters, in order to allow the \s-2UPDATE\s+2 of \s-2BLOB\s+2 data
+types.
+
+.SH BUGS
+All bug reports should be sent to Bill Hails (bill@tardis.co.uk).

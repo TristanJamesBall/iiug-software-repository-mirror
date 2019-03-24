@@ -1,0 +1,41 @@
+#!/usr/local/bin/perl
+#
+# $Id: mkstype,v 1.3 1993/11/23 16:59:01 bill Exp $
+#
+#  This file is part of the isqlperl system.
+#
+#  (c) Copyright 1993 by William Hails
+#      All rights reserved.
+#
+#    This program is free software; you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation.
+#
+#    This program is distributed in the hope that it will be useful, 
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of 
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+#
+#    You should have received a copy of the GNU General Public License
+#    along with this program; if not, write to the Free Software
+#    Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+#
+#  You can email me as bill@tardis.co.uk or write to William Hails, CLI
+#  Connect Ltd., 19, Quarry Street, Guildford, Surrey, GU1 3UY. England.
+#
+#
+# make a case statement from a header file ($INFORMIXDIR/incl/sqlstype.h
+# hopefully) to avoid version incompatibilities.
+
+($progname = $0) =~ s#.*/##;
+
+print <<EOF;
+/* Generated automatically by $progname from @ARGV
+ * PLEASE DO NOT EDIT!
+ */
+
+EOF
+
+while (<>) {
+    /^#\s*define\s+SQ_(\w+)/ && print qq#case SQ_$1: return("$1");\n#;
+}

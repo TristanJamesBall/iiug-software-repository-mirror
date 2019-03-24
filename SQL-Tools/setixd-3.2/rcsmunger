@@ -1,0 +1,7 @@
+#!/usr/bin/perl -wp
+#
+#	@(#)$Id: rcsmunger.pl,v 1.4 1998/10/30 07:10:43 jleffler Exp $
+#
+#	Remove the keywords around the values of RCS keywords
+
+s/\$([A-Z][a-z]+|RCSfile): ([^\$]+) \$/$2/go;

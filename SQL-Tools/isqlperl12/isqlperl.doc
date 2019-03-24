@@ -1,0 +1,726 @@
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+NAME
+     isqlperl - Perl interface to Informix Databases
+
+
+SYNOPSIS
+     $status = &isql_execute($sttmnt_or_id, @params);
+     $id = &isql_open($statement, @params);
+     @titles = &isql_titles($id);
+     $sttmnt = &isql_statement($id);
+     $type = &isql_type($id);
+     @types = &isql_columns($id);
+     @row = &isql_fetch($sttmnt_or_id, @params);
+     $status = &isql_close($id);
+     $status = &isql_shutdown();
+     @databases = &isql_databases();
+     $errmsg = &isql_msg([$code]);
+     @sqlca = &isql_ca();
+     $isql_code;
+     $isql_autoclose;
+     $isql_attrib;
+     $isql_database;
+     $isql_transactions;
+     $isql_ansi;
+     $isql_online;
+
+
+
+
+
+DESCRIPTION
+     Isqlperl is a collection of usub extensions to perl,  allow-
+     ing  direct  access to Informix databases from within a perl
+     script. Here's how it works.
+
+
+     $status = &isql_execute($sttmnt_or_id, @params);
+          performs the sql command $sttmnt_or_id,  which  can  be
+          either  an  SQL  statement,  or  a numeric statement id
+          returned from a call to &isql_open().  It  returns  the
+          logical  not of the resulting sqlca.sqlcode, so you can
+          say:
+
+
+               &isql_execute($cmd) || die "$isql_code";
+
+          It can be used to run any SQL command which  is  not  a
+          naked select statement.
+
+          If the statement, or the string from which the  id  was
+          prepared,  contains  variable  place  holders (question
+          marks) the values should be supplied  by  the  optional
+          parameters. For example:
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           1
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+
+               &isql_execute(<<EOI, $blob, undef) || die "$isql_code";
+                   insert into $table($blobcolname, $nullcolname)
+                   values(?, ?)
+               EOI
+
+          Using parameters is the only way  to  pass  the  ONLINE
+          Blob  data types to a statement.  It can be also useful
+          for supplying NULLs: an undefined $param is  equivalent
+          to a NULL.
+
+          Executing a statement  directly  does  not  temporarily
+          consume a statement id.
+
+
+     $id = &isql_open($statement, @params);
+          prepares the $statement for execution, and if it  is  a
+          select  statement,  opens  a  cursor  to  it.   Then it
+          returns a numeric statement id $id in the range  1  ...
+          MAXCURSORS  which  can be used to refer to the prepared
+          statement or open cursor.  &isql_open()  returns  0  if
+          the  prepare or open failed. You can have up to MAXCUR-
+          SORS statement ids open  at  any  one  time,  and  that
+          number is configured when isqlperl is built.
+
+
+          The optional parameters are used to fill in place hold-
+          ers  in  the where clause while opening a select state-
+          ment.  They are ignored if the statement  being  opened
+          is  not  a select statement, but the statement is still
+          allowed to have place holders whose values  are  to  be
+          supplied by &isql_execute().
+
+          If the statement is to be run a number of times  it  is
+          considerably  more  efficient  to  prepare  a statement
+          using &isql_open() and to execute  the  resulting  $id.
+          because  it avoids the overhead of preparing the state-
+          ment before, and closing it after, each execution.  For
+          example:
+
+
+               $insert = &isql_open(<<EOI) || die "$isql_code";
+                   insert into table1(key, val)
+                   values(?, ?)
+               EOI
+
+               while (($key, $val) = each %myassoc) {
+                   &isql_execute($insert, $key, $val) || die "$isql_code";
+               }
+
+               &isql_close($id);
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           2
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+     $sttmnt = &isql_statement($id);
+          Returns the statement (string) that the id  is  associ-
+          ated with. Returns the empty string and sets $isql_code
+          if the id is not valid.
+
+
+     @row = &isql_fetch($sttmnt_or_id, @params);
+          Returns the next row from the prepared select statement
+          identified by the statement id $id, as a list.  Returns
+          the empty list if  the  fetch  failed.  Note  that  all
+          values, even numeric ones, are returned as strings, but
+          NULLs are returned as undef (NULLs are not values.)  In
+          a  scalar  context, does the fetch but only returns the
+          number of fields. For example:
+
+
+
+               $cid = &isql_open("select * from $table") || die "$isql_code";
+
+               while(@row = &isql_fetch($cid)) {
+                   # do some work with @row
+                   ...
+               }
+
+
+          If  given  a  string  rather   than   a   numeric   id,
+          &isql_fetch()  will treat the string as a select state-
+          ment, open it using any supplied  @params  to  fill  in
+          place holders in the where clause, fetch the first row,
+          and close the statement again. This is  purely  a  con-
+          venience for singleton select statements, for example:
+
+
+
+               $nrows = (&isql_fetch("select count(*) from $table"))[0];
+
+
+          In this case the status of the fetch is saved and  made
+          available after the close in $isql_code and &isql_ca().
+
+
+     @titles = &isql_titles($id);
+          Returns a list of titles for the columns being  fetched
+          by  the prepared statement $id.  This only really works
+          for select statements,  where  it  returns  the  column
+          names  being  fetched,  and insert statements, where it
+          returns the column names being inserted for which there
+          are  place  holders.   For all other statement types it
+          returns a list of the word UNKNOWN,  repeated  as  many
+          times as there are place holders in the statement.
+
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           3
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+          In a scalar context it returns the number of columns.
+
+
+     $type = &isql_type($id);
+          provides a harmless way to  enquire  of  the  type  and
+          status  of  a  statement  id.   It will always return a
+          string value. The possibilities are determined automat-
+          ically  by the version and type of ESQL/C that isqlperl
+          was built with, but the following is a list of the pos-
+          sible types for a 4.10 ONLINE configuration.
+
+               ALTER               An alter table statement.
+
+               ALTIDX              An alter index statement.
+
+               BEGWORK             A begin work statement.
+
+               CHKTAB              A check table statement.
+
+               CLSDB               A close database statement.
+
+               COMMIT              A commit work statement.
+
+               CREADB              A create database statement.
+
+               CREASYN             A create synonym statement.
+
+               CREAUD              A create audit statement.
+
+               CREIDX              A create index statement.
+
+               CRETAB              A create table statement.
+
+               CREVIEW             A create view statement.
+
+               CTEMP               A create temp table statement.
+
+               DATABASE            A database statement
+
+               DELALL              A delete from table  statement
+                                   with no where clause.
+
+               DELETE              A delete from table statement.
+
+               DROPDB              A drop database statement.
+
+               DROPSYN             A drop synonym statement.
+
+               DROPVIEW            A drop view statement.
+
+               DRPAUD              A drop audit statement.
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           4
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+               DRPIDX              A drop index statement.
+
+               DRPTAB              A drop table statement.
+
+               EXPLAIN             A set explain statement.
+
+               GRANT               A grant statement.
+
+               INSERT              An insert  into  table  state-
+                                   ment.
+
+               ISOLATE             A  set   isolation   statement
+                                   (ONLINE only).
+
+               LOCK                A lock table statement.
+
+               OPTIM               Undocumented, as far as I  can
+                                   see.
+
+               RECTAB              A recover table statement.
+
+               RENCOL              A rename column statement.
+
+               RENTAB              A rename table statement.
+
+               REPTAB              A repair table statement.
+
+               REVOKE              A revoke statement.
+
+               RFORWARD            A rollforward database  state-
+                                   ment.
+
+               ROLLBACK            A rollback work statement.
+
+               SCHEMA              Undocumented, as far as I  can
+                                   see.
+
+               SELECT              A select cursor.
+
+               SELINTO             A select into temp statement.
+
+               SETLOG              A set  log  statement  (ONLINE
+                                   only).
+
+               STARTDB             A start database statement.
+
+               STATS               An  update  statistics  state-
+                                   ment.
+
+               STPAUD              A stop audit statement.
+
+               STRAUD              A start audit statement.
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           5
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+               UNLOCK              An unlock table statement.
+
+               UPDALL              An update table statement with
+                                   no where clause.
+
+               UPDATE              An update table statement.
+
+               WAITFOR             A set lock mode statement.
+
+          Apart from statement types, the following  strings  may
+          be returned:
+
+               CLOSED              The statement  id  is  in  the
+                                   range  1 ... MAXCURSORS but is
+                                   not open.
+
+               INVALID             The id was not in the range  1
+                                   ... MAXCURSORS.
+
+               UNRECOGNISED        The id is valid and open,  but
+                                   the   statement  type  is  not
+                                   recognised.  This could  be  a
+                                   mismatch  between  the version
+                                   and  type   of   ESQL/C   that
+                                   isqlperl  was  built  with and
+                                   the  engine  it   is   running
+                                   against,  otherwise  it should
+                                   be  considered   a   bug   and
+                                   reported.
+
+
+     @types = &isql_columns($id);
+          returns a list  of  the  types  of  the  columns  being
+          returned  by a select cursor, or expected as parameters
+          to a prepared insert statement.  Each  element  of  the
+          returned list will be one of the following strings:
+
+               CHAR(n)             where n is the length  of  the
+                                   CHAR data type.
+
+               SMALLINT
+
+               INTEGER
+
+               FLOAT
+
+               SMALLFLOAT
+
+               DECIMAL
+
+               SERIAL
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           6
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+               DATE
+
+               MONEY
+
+               INTERVAL first TO last
+                                   where first and last  are  the
+                                   INTERVAL    qualifiers    (not
+                                   available for TURBO).
+
+               DATETIME first TO last
+                                   where first and last  are  the
+                                   DATETIME    qualifiers    (not
+                                   available for TURBO).
+
+               VARCHAR(min, max)   where  min  and  max  are  the
+                                   minimum  and  maximum sizes of
+                                   the  VARCHAR   field   (ONLINE
+                                   only).
+
+               TEXT                (ONLINE only).
+
+               BYTE                (ONLINE only).
+
+               UNRECOGNISED        An unrecognised data type.  If
+                                   you  see  this, it is possible
+                                   that the isqlperl you are run-
+                                   ning  was  wrongly configured,
+                                   for example configured for  SE
+                                   but running an ONLINE engine.
+
+          If the statement is neither  a  select  nor  an  insert
+          statement,  the list elements will all be copies of the
+          text CHAR(0), one for each parameter in the statement.
+
+
+     $status = &isql_close($id);
+          Closes the open statement identified  by  $id,  returns
+          the logical not of the resulting sqlca.sqlcode.
+
+          If $isql_autoclose (see below) is  set  non-zero,  then
+          failing to fetch from an id identifying a select state-
+          ment will close the statement for you. However you must
+          still  remember  to  close all non-select statement ids
+          when you have finished with them, if you don't want  to
+          run out of statement ids.
+
+
+     $status = &isql_shutdown();
+          Closes any open statements, closes the database if any,
+          and  shuts  down the engine. Useful if you only briefly
+          need to look at a  database  and  are  concerned  about
+          resources.  You  can use &isql_execute() again later to
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           7
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+          open another database, and you  do  not  have  to  call
+          &isql_shutdown() at any point.
+
+
+     @databases = &isql_databases();
+          returns a list of all databases  currently  accessible.
+          There is a limit of 256 databases which can be returned
+          by this function, if you have more than that, some will
+          not  be  returned. Note that just because a database is
+          on the list,  does  not  mean  that  you  have  connect
+          privileges to it.
+
+
+
+     $errmsg = &isql_msg([$code]);
+          Returns an error message  equivalent  to  the  argument
+          $code,  $isql_code  by  default.  Although  mostly made
+          redundant by $isql_code it is  still  useful  to  print
+          ISAM error codes:
+
+
+               print &isql_msg((&isql_ca())[4]), "\n" if $isql_code;
+
+          or perhaps to browse the error messages on a dull day.
+
+
+     @sqlca = &isql_ca();
+          Returns the whole  sqlca  structure  as  a  17  element
+          array, broken down as follows:
+
+
+               [0]  sqlca.sqlcode (number)
+               [1]  sqlca.sqlerrm (string)
+               [2]  sqlca.sqlerrp (string)
+               [3]  sqlca.sqlerrd[0] (number)
+               [4]  sqlca.sqlerrd[1] (number)
+               [5]  sqlca.sqlerrd[2] (number)
+               [6]  sqlca.sqlerrd[3] (number)
+               [7]  sqlca.sqlerrd[4] (number)
+               [8]  sqlca.sqlerrd[5] (number)
+               [9]  sqlca.sqlwarn.sqlwarn0 (string - 1 char)
+               [10] sqlca.sqlwarn.sqlwarn1 (string - 1 char)
+               [11] sqlca.sqlwarn.sqlwarn2 (string - 1 char)
+               [12] sqlca.sqlwarn.sqlwarn3 (string - 1 char)
+               [13] sqlca.sqlwarn.sqlwarn4 (string - 1 char)
+               [14] sqlca.sqlwarn.sqlwarn5 (string - 1 char)
+               [15] sqlca.sqlwarn.sqlwarn6 (string - 1 char)
+               [16] sqlca.sqlwarn.sqlwarn7 (string - 1 char)
+
+          see the testisql script included  in  the  distribution
+          for an example/explanation.
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           8
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+     $isql_code
+          The current value of sqlca.sqlcode, can be  numerically
+          assigned  to  (maybe  it  should  be  read  only.) In a
+          numeric context $isql_code contains the error code  and
+          in  a  string  context it contains the equivalent error
+          message (the same behavior as $!.)
+
+
+     $isql_autoclose
+          If set  non-zero,  then  reaching  the  last  row  with
+          &isql_fetch()  (or  indeed  any  other error during the
+          fetch) will close the select statement id for you.  The
+          status  of  the  last  fetch will still be available in
+          $isql_code.  You will certainly want to  do  this,  but
+          allowing  the  behavior  to  be  controlled in this way
+          stops any existing isqlperl 1.1 scripts from breaking.
+
+
+     $isql_attrib
+          A string containing the version number of isqlperl, the
+          engine  it was configured for, and the value of MAXCUR-
+          SORS that isqlperl was configured with.  For example
+
+
+               "1.2 ONLINE 30"
+
+          The engine will be one of ONLINE, SE  or  TURBO.   This
+          variable is read-only.
+
+
+     $isql_database;
+          Contains the name of the currently  selected  database,
+          or  the  empty string if there is not currently a data-
+          base. Read-only.
+
+
+     $isql_transactions;
+          Contains 1 if there is a current database  and  it  has
+          transaction logging, 0 otherwise. Read-only.
+
+
+     $isql_ansi;
+          Contains 1 if there is a current  database  and  it  is
+          MODE ANSI, 0 otherwise. Read-only.
+
+     $isql_online;
+          Contains 1 if there is a current database and it is  an
+          OnLine  database,  0  otherwise.  Note that an isqlperl
+          configured for ONLINE can  still  talk  to  a  standard
+          engine.  This variable is also read-only.
+
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $           9
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+ENVIRONMENT
+     The Informix Environment variables behave as expected,  par-
+     ticularly  DBDATE  can be used to specify both the input and
+     output date format.  If you are  setting  these  environment
+     variables from within an isqlperl script it would be as well
+     to do so before executing the  first  SQL  statement,  since
+     they  probably won't have effect once the engine has started
+     running.
+
+
+DIAGNOSTICS
+     An invalid statement id (not open, or out of range)  results
+     in  the  (fake)  $isql_code  of  -276  (Cursor not found) if
+     passed to any of the functions which accept  one,  with  the
+     exception of &isql_type() which returns the string "INVALID"
+     or "CLOSED".  &isql_fetch() will produce the same  error  if
+     passed  a  valid statement id for a non-select statement, as
+     will &isql_execute() if passed a select statement.  I  admit
+     this  is  not  always a totally intuitive error code, but at
+     least it's consistent (and shouldn't be  produced  from  any
+     other situation.)
+
+
+CAVEATS
+     If there is a next release of isqlperl (no  promises),  then
+     $isql_autoclose will initially be 1 and all select statement
+     ids will automatically close on reaching  the  last  row  by
+     default.
+
+     $isql_maxcursors in the 1.1  release  has  disappeared.  The
+     information is still obtainable from $isql_attrib.
+
+     Beware of a little problem with perl (version 4.0xx) itself,
+     namely  that simply interpolating an undefined variable in a
+     string causes it to be defined to  the  empty  string,  i.e.
+     after:
+
+
+               print "$undef\n";
+
+     the undefined variable $undef has the value "".  So  if  you
+     need  to  test  for  undefined values, do so before printing
+     them out.
+
+     Executing a COMMIT WORK statement is defined by Informix  to
+     close all open cursors.  isqlperl will generate a warning if
+     a COMMIT WORK statement is executed while cursors are  still
+     open  and  the -w flag is set, In any case it will close all
+     open cursors before attempting to execute  the  COMMIT  WORK
+     statement.
+
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $          10
+
+
+
+
+
+
+ISQLPERL(1)              USER COMMANDS                ISQLPERL(1)
+
+
+
+     Executing a DATABASE or CLOSE DATABASE statement  while  any
+     cursors  are open will probably cause you problems, at least
+     with some versions of ISQL, and you should  make  sure  your
+     statement ids are all closed first.
+
+
+WISHLIST
+     Some way of determining the data types of  non-select,  non-
+     insert statement parameters, in order to allow the UPDATE of
+     BLOB data types.
+
+
+BUGS
+     All   bug   reports   should   be   sent   to   Bill   Hails
+     (bill@tardis.co.uk).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Version 1.2 Last change: $Date: 1993/12/06 16:00:29 $          11
+
+
+
