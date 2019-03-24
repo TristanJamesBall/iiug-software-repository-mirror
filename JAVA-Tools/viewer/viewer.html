@@ -1,0 +1,49 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<html>
+	<head>
+		<title>DataViewer</title>
+	</head>
+	<body bgcolor="white">
+		<center>
+		<h1>Database Query Viewer</h1><p>
+		<applet code="VApplet" width="500" height="400" 
+			archive="viewer.jar">
+			<param name="SERVLETLOCATION" value="/servlet/viewer">
+			<param name="SERVLETPORT" value="8080">
+			<h1>Your browser does not support Java applets and 
+			needs to be upgraded.</h1><br>
+		</applet>
+		</center>
+		<h2>Help:</h2><br>
+		<ul>
+			<li>Select the <b>Database</b> you would like to run the 
+			query against.</li>
+			<li>Select the <b>SQL Query</b> query to re-run, or for a 
+			new query, select <b>New query</b>.</li>
+			<li>If you have selected an existing query, then you 
+			will see the name and text of the query in the boxes. 
+			If you have selected <b>New Query</b>, then you need to 
+			name the query. The query will be saved in the 
+			database with the name you selected for it. You can 
+			also modify an existing query. Clicking <b>Save</b> will 
+			save this modified query into the database, overwriting
+			the existing query.</li>
+			<li>Click the <b>Save</b> button to save the query into the
+			database. Note that if you selected an existing query
+			from the <b>Query Name</b> list and modified it, clicking
+			<b>Save</b> will overwrite the original query. If you 
+			dont want to save the query, dont click <b>Save</b>. If
+			you want to save this new modified query in addition to 
+			the the original query, then change the name of the 
+			query to something else.</li>
+			<li>Click the <b>Run</b> button to run the query against
+			the database selected from the database list. The 
+			query result appears in the <b>Result</b> box at the 
+			bottom of the panel.</li>
+			<li>Click the <b>Reset</b> button to clear the <b>Query
+			Name</b> and the <b>SQL Query</b> areas and the 
+			<b>Results</b> area to start working on a new query.</li>
+		</ul><p>
+		<a href=http://bppws1.bankamerica.com>Back to BPP Home</a><p>
+	</body>
+</html>

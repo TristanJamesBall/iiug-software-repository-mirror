@@ -1,0 +1,54 @@
+import org.hibernate.Hibernate;
+import org.hibernate.dialect.InformixDialect;
+import org.hibernate.dialect.function.SQLFunctionTemplate;
+import org.hibernate.type.BooleanType;
+import org.hibernate.type.StringType;
+
+import java.sql.Types;
+
+public class InformixDynamicServerDialect extends InformixDialect {
+    public InformixDynamicServerDialect() {
+        super();
+
+
+        registerColumnType(Types.DOUBLE, "float");
+        registerColumnType(Types.FLOAT, "smallfloat");
+
+        registerFunction("second", new SQLFunctionTemplate(Hibernate.INTEGER, "second(?1)"));
+        registerFunction("minute", new SQLFunctionTemplate(Hibernate.INTEGER, "minute(?1)"));
+        registerFunction("hour", new SQLFunctionTemplate(Hibernate.INTEGER, "hour(?1)"));
+        registerFunction("day", new SQLFunctionTemplate(Hibernate.INTEGER, "day(?1)"));
+        registerFunction("month", new SQLFunctionTemplate(Hibernate.INTEGER, "month(?1)"));
+        registerFunction("year", new SQLFunctionTemplate(Hibernate.INTEGER, "year(?1)"));
+        registerFunction("stdev", new SQLFunctionTemplate(Hibernate.DOUBLE, "stdev(?1)"));
+
+        // Map the hibernate types
+        registerHibernateType(Types.CHAR, StringType.class.getName());
+        registerHibernateType(Types.BOOLEAN, BooleanType.class.getName());
+    }
+
+    public String toBooleanValueString(boolean bool) {
+        return bool ? "'T'" : "'F'";
+    }
+
+    // To allow the use of offset in select queries
+    public boolean useMaxForLimit() {
+        return false;
+    }
+
+    // To allow the use of offset in select queries
+    public boolean supportsLimitOffset() {
+        return true;
+    }
+
+    // To allow the use of offset in select queries
+    public String getLimitString(String querySelect, int offset, int limit) {
+        StringBuffer limitString = new StringBuffer(20);
+        limitString.append((offset > 0) ? " skip " + offset : "");
+        limitString.append((limit > 0) ? " first " + limit : "");
+        return new StringBuffer(querySelect.length() + 8).append(querySelect).insert(
+                querySelect.toLowerCase().indexOf("select") + 6,
+                limitString.toString()).toString();
+    }
+}
+
