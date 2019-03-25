@@ -1,0 +1,51 @@
+altos   termcap entries for using Informix on Altos terminals
+
+
+This file is a collection of termcap entries submitted by Informix users
+and/or grabbed off of the Net.  They have been accumulated here without
+testing or editing, so of course "your mileage may vary."
+
+The entries in this file support the following terminals, windows and
+environments (listed in the order in which they appear in this file):
+
+  o Altos IV (also a Wyse 50)
+
+
+Send any termcap or terminfo entries to be added to this collection to
+walt@mathcs.emory.edu or {...,gatech,rutgers,uunet}!emory!walt.
+
+==============================================================================
+
+From: Dave Snyder <dave.snyder@snide.com>
+Date: Mon, 8 Feb 1993 22:21:54 -0500 (EST)
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+altos4|Altos IV (also a Wyse 50):\
+        :cd=\EY:ce=\ET:cl=\E+:\
+        :up=^K:do=^J:nd=^L:bc=^H:cm=\E=%+ %+ :ho=^^:\
+        :al=\EE:dl=\ER:ic=\EQ:dc=\EW:im=\Eq:ei=\Er:\
+        :se=\E(:so=\E):sg#0:\
+        :co#80:li#24:am:bs:mi:pt:ta=2^I:sr=\Ej:\
+        :is=\Eu:if=/usr/lib/tabset/std:\
+        :ku=^K:kd=^J:kr=^L:kl=^H:kh=^^:kb=^H:cr=^M:\
+        :NS=\EK:PS=\EJ:\
+        :GS=\EH^B:GE=\EH^C\
+        :GV=\EH6:GH=\EH\072:GU=\EH=:GD=\EH0:G1=\EH3:G2=\EH2:G3=\EH1:G4=\EH5:\
+        :k0=^A@\r:k1=^AA\r:k2=^AB\r:k3=^AC\r:\
+        :k4=^AD\r:k5=^AE\r:k6=^AF\r:k7=^AG\r:\
+        :k8=^AH\r:\
+        :l0=^A`\r:l1=^Aa\r:l2=^Ab\r:l3=^Ac\r:\
+        :l4=^Ad\r:l5=^Ae\r:l6=^Af\r:l7=^Ag\r:\
+        :l8=^Ah\r:\
+        :gs=\EH^B:ge=\EH^C:\:gb=rqsuzv:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+==============================================================================

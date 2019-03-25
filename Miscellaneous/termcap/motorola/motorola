@@ -1,0 +1,73 @@
+motorola   termcap entries for using Informix on Motorola terminals
+
+
+This file is a collection of termcap entries submitted by Informix users
+and/or grabbed off of the Net.  They have been accumulated here without
+testing or editing, so of course "your mileage may vary."
+
+The entries in this file support the following terminals, windows and
+environments (listed in the order in which they appear in this file):
+
+  o Motorola TM228 Monochrome Terminal
+
+  o Motorola TM229 Color Terminal
+
+
+Send any termcap or terminfo entries to be added to this collection to
+walt@mathcs.emory.edu or {...,gatech,rutgers,uunet}!emory!walt.
+
+==============================================================================
+
+From: Dave Snyder <dave.snyder@snide.com>
+Date: Mon, 8 Feb 1993 22:21:54 -0500 (EST)
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+tm228|tm228i|tm228g|tm228gi|Mot:\
+        :te=\E7\E[?25l\E[99;H\E[m\E[2K\E[1;24r\E8\E[?25h\E[?7h\E G:\
+        :xo:cr=^M:sf=^J:bl=^G:\
+        :ti=\E>\E[4l\E[?1;?4;?5;?6;?7;?18l\E[?8;?25h\E F:\
+        :so=\E[7m:se=\E[27m:ul=\E[4m:ue=\E[24m:\
+        :vb=\E[?5h\200\200\200\200\200\200\200\200\200\200\E[?5l:\
+        :co#80:li#24:cm=\E[%i%d;%dH:\
+        :ho=\E[H:up=\E[A:do=^J:nd=\E[C:le=^H:\
+        :cd=\E[J:ce=\E[K:cl=\E[H\E[J:\
+        :dl=\E[1M:al=\E[1L:dc=\E[1P:im=\E[4h:ei=\E[4l:mi:\
+        :sr=\EM:kb=\177:ku=\E[A:kd=\E[B:kr=\E[C:kl=\E[D:\
+        :gs=\E(0:ge=\E(B:gb=lmkjqx:\
+        :k0=\E[11~:k1=\E[12~:k2=\E[13~:k3=\E[14~:k4=\E[15~:k5=\E[17~:\
+        :k6=\E[18~:k7=\E[19~:k8=\E[20~:k9=\E[21~:kA=\E[23~:kB=\E[24~:\
+        :kC=\EOa~:kD=\EOb~:kE=\EOc~:kF=\EOd~:kG=\EOe~:kH=\EOf~:\
+        :kI=\EOg~:kJ=\EOh~:kK=\EOi~:kL=\EOj~:kM=\EOk~:kN=\EOo~:\
+        :kO=\E[25~:kP=\E[26~:kQ=\E[28~:kR=\E[29~:kS=\E[31~:kT=\E[32~:\
+        :kU=\E[33~:kV=\E[34~:kW=\EOz~:kX=\EOZ~:\
+        :ZA=\E[;%?%p1%{3}%>%t0%e%p1%{0}%>%t1%e0%;%?%p2%t;7%e;27%;%?%p3%t;5%e;25%;%?%p4%t;4%e;24%;m:
+
+tm229|tm229i|tm229g|tm229gi|Mot9:\
+        :te=\E7\E[?25l\E[99;H\E[m\E[2K\E[1;24r\E8\E[?25h\E[?7h\E G:\
+        :xo:cr=^M:sf=^J:bl=^G:\
+        :ti=\E>\E[4l\E[?1;?4;?5;?6;?7;?18l\E[?8;?25h\E F:\
+        :so=\E[7m:se=\E[27m:ul=\E[4m:ue=\E[24m:\
+        :co#80:li#24:cm=\E[%i%d;%dH:\
+        :ho=\E[H:up=\E[A:do=^J:nd=\E[C:le=^H:\
+        :cd=\E[J:ce=\E[K:cl=\E[H\E[J:\
+        :dl=\E[1M:al=\E[1L:dc=\E[1P:im=\E[4h:ei=\E[4l:mi:\
+        :sr=\EM:kb=\177:ku=\E[A:kd=\E[B:kr=\E[C:kl=\E[D:\
+        :gs=\E(0:ge=\E(B:gb=lmkjqx:\
+        :k0=\E[11~:k1=\E[12~:k2=\E[13~:k3=\E[14~:k4=\E[15~:k5=\E[17~:\
+        :k6=\E[18~:k7=\E[19~:k8=\E[20~:k9=\E[21~:kA=\E23~:kB=\E[24~:\
+        :kC=\EOa~:kD=\EOb~:kE=\EOc~:kF=\EOd~:kG=\EOe~:kH=\EOf~:\
+        :kI=\EOg~:kJ=\EOh~:kK=\EOi~:kL=\EOj~:kM=\EOk~:kN=\EOo~:\
+        :kO=\E[25~:kP=\E[26~:kQ=\E[28~:kR=\E[29~:kS=\E31~:kT=\E[32~:\
+        :kU=\E[33~:kV=\E[34~:kW=\EOz~:kX=\EOZ~:\
+        :ZA=\E[0;%?%p1%{0}%=%t%{7}%e%p1%{1}%=%t%{3}%e%p1%{2}%=%t%{5}%e%p1%{3}%=%t%{1}%e%p1%{4}%=%t%{6}%e%p1%{5}%=%t%{2}%e%p1%{6}%=%t%{4}%e%p1%{7}%=%t%{0}%;%?%p2%t30;%{40}%+%2d%e40;%{30}%+%2d%;%?%p3%t;5%;%?%p4%t;4%;m:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+==============================================================================

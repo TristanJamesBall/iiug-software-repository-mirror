@@ -1,0 +1,325 @@
+wyse   termcap entries for using Informix on Wyse terminals
+
+
+This file is a collection of termcap entries submitted by Informix users
+and/or grabbed off of the Net.  They have been accumulated here without
+testing or editing, so of course "your mileage may vary."
+
+The entries in this file support the following terminals, windows and
+environments (listed in the order in which they appear in this file):
+
+  o WYSE60 with graphics and informix controls defined
+
+  o Wyse350 color terminal
+
+  o Wyse-60, Wyse-120, Wyse-150, and Wyse-160 terminals emulating VT100's.
+
+  o Wyse-60 in "Wyse-60" mode
+
+  o Wyse VT100 emulation or Procomm VT102
+
+  o Altos IV (also a Wyse 50)
+
+  o Wyse 50
+
+  o Wyse 30
+
+
+Send any termcap or terminfo entries to be added to this collection to
+walt@mathcs.emory.edu or {...,gatech,rutgers,uunet}!emory!walt.
+
+==============================================================================
+
+From: wengland@stephsf.com (Bill England)
+Date: 2 Jun 92 20:09:33 GMT
+
+WI|wy60inf|wyse60inf|WYSE60 with graphics and informix controls defined.:\
+        :ms:bs:\
+        :co#80:li#24:\
+        :sg#0:\
+        :cl=100\E*:\
+        :cm=\Ea%i%dR%dC:\
+        :nd=\f:up=^K:\
+        :so=\EG4:se=\EG0:us=\EG8:ue=\EG0:\
+        :is=\E`\072\Ee(\EO\Ee6\Ec41\E~4\Ec21\Ed/\EZ1+\E[A\177\EZ1,\E[B\177\EZ1-\E[D\177\EZ1.\E[C\177\EZ1\\\E[F\177\EZ1q\E[L\177\Ec72:\
+        :ti=\EZ1+\E[A\177\EZ1,\E[B\177\EZ1-\E[D\177\EZ1.\E[C\177\EZ1\\\E[F\177\EZ1q\E[L\177:\
+        :cs=9\E[%i%d;%dr:\
+        :al=4\EE:dl=5\ER:\
+        :kb=\b:ku=\E[A:kd=\E[B:kr=\E[C:kl=\E[D:kh=^~:\
+        :k0=^AI\r:k1=^A@\r:k2=^AA\r:k3=^AB\r:k4=^AC\r: \
+        :k5=^AD\r:k6=^AE\r:k7=^AF\r:k8=^AG\r:\
+        :k9=^AH\r:kA=^AI\r:kB=^AJ\r:kC=^AK\r:\
+        :gs=\EH^B:ge=\EH^C:\:gb=rqsuzv:\
+        :ZG#0:\
+        :ZA=\EG%'0'%?%p1%{7}%=%t%{1}%|%e%p1%{3}%>%p1%{7}%<%&%t%{64}%|%;%;%?%p2%t%{4}%|%;%?%p3%t%{2}%|%;%?%p4%t%{8}%|%;%c:
+
+-- 
+ +-  Bill England,  wengland@stephsf.COM -----------------------------------+
+ |   * *      H -> He +24MeV                                                |
+ |  * * * ... Oooo, we're having so much fun making itty bitty suns *       |
+ |__ * * ___________________________________________________________________|
+
+------------------------------------------------------------------------------
+
+From: bob@worms-emh2.army.mil ("Robert F. Kane")
+Date: 3 Jun 92 13:48:07 GMT
+
+#
+# Wyse350 color terminal
+#
+ZZ|wy350|wyse350|Wyse technology model WY350:\
+        :is=\E%?:vs=\E%?:\
+        :co#80:li#24:bs:am:\
+        :al=\EE:dl=\ER:do=^J:nd=^L:up=^K:\
+        :cr=^M:nl=^J:do=^J:bl=^G:ta=^I:\
+        :im=\Eq:ei=\Er:dc=\EW:ho=\E{:cl=\E+:\
+        :ce=\ET:\
+        :us=\EGt:ue=\EG0:ug#1:\
+        :so=\EG4:se=\EG0:sg#1:\
+        :kh=^^:ku=^K:kd=^J:kr=^L:kl=^H:kb=\177:\
+        :cm=\E=%+ %+ :\
+        :hs:ts=\Ef:\fs=^M:\
+        :k0=^A@^M:k1=^AA^M:k2=^AB^M:k3=^AC^M:k4=^AD^M:\
+        :k5=^AE^M:k6=^AF^M:k7=^AG^M:k8=^AH^M:k9=^AI^M:\
+        :kA=^AJ^M:kB=^AK^M:kC=^AL^M:kD=^AM^M:kE=^AN^M:\
+        :kF=^AO^M:\
+        :kG=^A`^M:kH=^Aa^M:kI=^Ab^M:kJ=^Ac^M:kK=^Ad^M:\
+        :kL=^Ae^M:kM=^Af^M:kN=^Ag^M:kO=^Ah^M:kP=^Ai^M:\
+        :kQ=^Aj^M:kR=^Ak^M:kS=^Al^M:kT=^Am^M:kU=^An^M:\
+        :kV=^Ao^M:\
+        :l0=F1:l1=F2:l2=F3:l3=F4:l4=F5:\
+        :l5=F6:l6=F7:l7=F8:l8=F9:l9=F9:\
+        :gs=\EH^B:ge=\EH^C:gb=2135\0726:\
+        :ZB:ZG#1:ZA=%?%p1%{0}%=%t%'0'%e%p1%{1}%=%t%'<'%e%p1%{2}%=%t%'t'%e%p1%{3}%=%t%'4'%e%p1%{4}%=%t%'x'%e%p1%{5}%=%t%'8'%e%p1%{6}%=%t%'p'%e%p1%{7}%=%t%'1'%;%?%p2%t%Sz%'4'%;%;%?%p3%t%{2}%+%;\EG%c:
+
+# ZA=
+#       %?%p1%{0}%=%t%'0'       # encode color number
+#       %e%p1%{1}%=%t%'<'
+#       %e%p1%{2}%=%t%'t'
+#       %e%p1%{3}%=%t%'4'
+#       %e%p1%{4}%=%t%'x'
+#       %e%p1%{5}%=%t%'8'
+#       %e%p1%{6}%=%t%'p'
+#       %e%p1%{7}%=%t%'1'
+#       %;
+#       %?%p2%t%Sz%'4'%;%;
+#       %?%p3%t%{2}%+%;
+
+-- 
+Bob Kane                   Internet: bob@worms-emh2.army.mil (IP 134.235.9.2)
+TechDyn Systems               Voice: (049) 6241-75936   (WORMS, GERMANY)
+CMR 421, BOX 706                Fax: (049) 6241-500154
+APO AE 09056
+
+------------------------------------------------------------------------------
+
+From: dave@cdin-1.compu.com
+Date: 15 Jul 92 13:58:05 GMT
+
+Quoting John Baker, Lex-Blue Grass Army Depot...
+>
+> I'm using the termcap file supplied by Informix (version 4.0).  We are
+> using Wyse-75 terminals set to emulate vt100.  The Unix TERM is set to
+> vt100.  INFORMIXTERM was not set, so according to the manual it will use
+> termcap.
+>
+> Everything works just fine except that I can't get blinking or underlining
+> to work.  When I code "color = underline"  or "blink" in a .per screen form,
+> the display always comes out in reverse video.  I also get only reverse video
+> when I code "display .... attribute (underline)" or "attribute (blink)."
+>
+John, we use wyse-60, wyse-120, wyse-150, and wyse-160 terminals here all
+emulating a vt100.  This is the termcap entry we use that works flawlessly.
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+wysevt|procomm|Wyse VT100 emulation or Procomm VT102:\
+        :am:co#80:li#24:cl=50\E[;H\E[2J:bs:cm=5\E[%i%d;%dH:nd=2\E[C:up=2\E[A:\
+        :ce=3\E[K:cd=50\E[J:so=2\E[7m:se=2\E[m:us=2\E[4m:ue=2\E[m:\
+        :is=\E>\E[?1l\E[?3l\E[?4l\E[?5l\E[?7h\E[?8h:\
+        :if=/usr/lib/tabset/vt100:ku=\E[A:kd=\E[B:kr=\E[C:kl=\E[D:\
+        :kh=\E[H:k0=\EOP:k1=\EOQ:k2=\EOR:k3=\EOS:pt:xn:sr=5\EM:\
+        :k4=\EOt:k5=\EOu:k6=\EOv:k7=\EOl:\
+        :k8=\EOw:k9=\EOx:kA=\E[23~:kB=\E[24~:\
+        :ks=\E\075:ke=\E\076:\
+        :mb=\E[5m:md=\E[1m:me=\E[0m:\
+        :GS=\E(0:GE=\E(B:\
+        :GV=x:GH=q:G1=k:G2=l:G3=m:G4=j:GU=v:\
+        :GD=w:GC=n:GL=u:GR=t:\
+        :CL=\EOP:CR=\EOQ:WL=\EOR:WR=\EOS:\
+        :UK=\E[A:DK=\E[B:LK=\E[D:RK=\E[C:\
+        :PN=\E[5i:PS=\E[4i:\
+        :cs=%i\E[%2;%2r:\
+        :gs=\E(0:ge=\E(B:gb=lmkjqx:\
+        :ZG#0:ZA=%'0'%?%p1%{0}%=%t%{0}%+%e%p1%{1}%=%t%{1}%+%e%p1%{2}%=%t%{1}%+%e%p1%{3}%=%t%{1}%+%e%p1%{4}%=%t%{2}%+%e%p1%{5}%=%t%{2}%+%e%p1%{6}%=%t%{2}%+%e%p1%{7}%=%t%{8}%+%;\E[%cm%;%?%p2%t\E[7m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+Just wedge this into the file pointed to by the variable TERMCAP and set your
+TERM=wysevt.  You'll also note that this supports procomm in vt102 mode.
+One last thing... make sure that your terminal has it's function keys
+programmed to echo the escape sequences in the above file (k0 thru kB).
+
+DAS
+-- 
+David A. Snyder @ CompuData Inc. - Philadelphia, PA
+
+UUCP:  ..!uunet!cdin-1!dave   INTERNET:  dave@compu.com
+
+------------------------------------------------------------------------------
+
+From: dave.snyder@snide.com (Dave Snyder)
+Date: 30 Jan 1993 11:53:03 -0500
+
+Quoting Corinne Gregory...
+}
+}        I'm looking for a reliable (stress "reliable") termcap for Wyse60
+} for use with Informix applications.  Nothing really fancy needed, just the
+} usual Function keys/Informix graphics.
+}
+Believe me, you won't get anything fancy with a Wyse60 terminal :-)  Anyway,
+I wrote this for the Mustard Seed project.  They've been using it for 9
+months now with no problems.  Here goes...
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+wy60|Wyse WY-60 with 80 column/24 line screen in wy60 mode:\
+        :is=\E`\072\Ee(\EO\Ee6\Ec41\E~4\Ec21\Ed/\EZ1+\177\EZ1,\177\EZ1-\177\EZ1.\177\EZ1\\\177\EZ1q\177:\
+        :if=/usr/lib/tabset/std:pt:\
+        :CF=\E`0:CO=\E`1:\
+        :G1=3:G2=2:G3=1:G4=5:\
+        :GC=8:GD=0:GE=\EH^C:GF=7:GG#0:GH=\072:\
+        :GU==:GV=6:GR=4:GS=\EH^B:GL=9:\
+        :PU=\EJ:PD=\EK:mb=\EG2:me=\EG0:\
+        :al=4\EE:am:bs:bt=\EI:cd=100\EY:ce=\ET:cl=100\E+:\
+        :cm=\Ea%i%dR%dC:co#80:dc=11\EW:dl=5\ER:ei=\Er:im=\Eq:\
+        :k0=^A@\r:k1=^AA\r:k2=^AB\r:k3=^AC\r:k4=^AD\r:k5=^AE\r:\
+        :k6=^AF\r:k7=^AG\r:k8=^AH\r:k9=^AI\r:kA=^AJ\r:kB=^AK\r:\
+        :kd=^J:kh=^~:kl=^H:kr=^L:ku=^K:\
+        :li#24:mi:nd=^L:se=\EG0:so=\EG4:sg#0:ug#0:ue=\EG0:ul:up=^K:us=\EG8:\
+        :PN=\Ed#:PS=^T:hs:ts=\Ez(:fs=^M:\
+        :gs=\EH^B:ge=\EH^C:\:gb=rqsuzv:\
+        :ZG#0:\
+        :ZA=\EG%'0'%?%p1%{7}%=%t%{1}%|%e%p1%{3}%>%p1%{7}%<%&%t%{64}%|%;%;%?%p2%t%{4}%|%;%?%p3%t%{2}%|%;%?%p4%t%{8}%|%;%c:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+BTW, remember to do a "tput init" when you first login on the Wyse60 terminals.
+The "tput init" sets important tab stops.
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+------------------------------------------------------------------------------
+
+From: Dave Snyder <dave.snyder@snide.com>
+Date: Mon, 8 Feb 1993 22:21:54 -0500 (EST)
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+altos4|Altos IV (also a Wyse 50):\
+        :cd=\EY:ce=\ET:cl=\E+:\
+        :up=^K:do=^J:nd=^L:bc=^H:cm=\E=%+ %+ :ho=^^:\
+        :al=\EE:dl=\ER:ic=\EQ:dc=\EW:im=\Eq:ei=\Er:\
+        :se=\E(:so=\E):sg#0:\
+        :co#80:li#24:am:bs:mi:pt:ta=2^I:sr=\Ej:\
+        :is=\Eu:if=/usr/lib/tabset/std:\
+        :ku=^K:kd=^J:kr=^L:kl=^H:kh=^^:kb=^H:cr=^M:\
+        :NS=\EK:PS=\EJ:\
+        :GS=\EH^B:GE=\EH^C\
+        :GV=\EH6:GH=\EH\072:GU=\EH=:GD=\EH0:G1=\EH3:G2=\EH2:G3=\EH1:G4=\EH5:\
+        :k0=^A@\r:k1=^AA\r:k2=^AB\r:k3=^AC\r:\
+        :k4=^AD\r:k5=^AE\r:k6=^AF\r:k7=^AG\r:\
+        :k8=^AH\r:\
+        :l0=^A`\r:l1=^Aa\r:l2=^Ab\r:l3=^Ac\r:\
+        :l4=^Ad\r:l5=^Ae\r:l6=^Af\r:l7=^Ag\r:\
+        :l8=^Ah\r:\
+        :gs=\EH^B:ge=\EH^C:\:gb=rqsuzv:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+------------------------------------------------------------------------------
+
+From: rob@dssmktg.com (Robert Minter)
+Date: 15 Mar 1994 21:53:16 -0500
+
+wy50|wyse50:\
+        :al=\EE:am:bs:cd=\EY:co#80:ce=\ET:cl=\E(^Z:cm=\E=%+\ %+\ :dc=\EW:\
+        :sg#0:dl=\ER:im=:li#24:mi:nd=^l:se=\E(:so=\E):\
+        :bl=^G:bt=\EI:us=:ue=:up=^K:ma=j^Jk^P^K^Pl\ :kn#11:\
+        :do=^J:ic=\EQ:in:pt:Po=^R:Pe=^T:gs=\EH^B:ge=\EH^C:gb=2135z6:\
+        :kr=^L:kl=^H:ku=^K:kd=^J:kh=\E{:PU=\EK:PD=\EJ:IN=\EQ:EN=\EW:\
+        :g1=3:g2=2:g3=1:g4=5:gh=\072:gv=6:gr=4:gu==:gl=9:\
+        :gd=0:gc=8:cf=\E`0:cn=\E`1:\
+        :MA=\E(:MB=\E):MC=:MD=:ME=:MF=:us=s:ue=u:\
+        :GS=\EH^B:GE=\EH^C:G1=3:G2=2:G3=1:G4=5:GH=\072:GV=6:GR=4:GL=9:GU==:\
+        :GD=0:GC=8:CF=\E`0:CN=\E`1:\
+        :k0=^A@^M:k1=^AA^M:k2=^AB^M:k3=^AC^M:k4=^AD^M:k5=^AE^M:k6=^AF^M:\
+        :k7=^AG^M:k8=^AH^M:k9=^AI^M:kA=^AJ^M:kB=^AK^M:kC=^AL^M:kD=^AM^M:\
+        :kE=^AN^M:kF=^AO^M:kb=^H:\
+        :sf=^J:cr=^M:ta=\t:\
+        :ms:mi:ws#80:ve=\E`1:vi=\E`0:\
+        :ho=\E{:ko=le,do,nd,up,dc,dl,cd,ce,ho,ic,al:\
+        :19=^A0^M:
+
+-- 
+         Robert Minter             |Data Systems Support|         \\\_///
+Programmer, Software Development   |     Orange, CA     |         ( _ _ )
+internet:  rob@dssmktg.com         | Tel: 714.771.0454  |        (|  ^  |)
+bangpath:  uunet.uu.net!dssmktg!rob| Fax: 714.771.3028  |          \`-'/
+        Computer programmers do it byte by byte !!                  \_/
+
+------------------------------------------------------------------------------
+
+From: keithr@winternet.com (Keith Root)
+ via: cse@wetware.com (Scott Ellard)
+Date: 20 May 1994 15:51:35 GMT
+
+Scott Ellard (cse@wetware.com) wrote:
+: Would someone with a working wyse30 termcap (graphics/function keys)
+: forward a copy of it to me please. I will make sure it gets into the
+: informix archives.
+
+: Thanks.
+: Scott Ellard
+
+this works for me
+
+#
+#       Author: Dan Weaver              dan@wyse.com
+#
+#
+w0|wy30|wyse30|Wyse 30:\
+        :5i:am:bw:hs:mi:xo:bs:pt:\
+        :co#80:li#24:sg#1:ug#1:kn#9:\
+        :ae=\EG0\EH^C:al=2\EE:as=\EG0\EH^B:bt=\EI:cd=80\EY:\
+        :ce=\ET:cl=80\E+:cm=\E=%+ %+ :ct=\E0:dc=10\EW:dl=1\ER:\
+        :ds=\EF\r:ei=\Er:fs=\r:ho=^^:im=\Eq:ip=2:\
+        :is=\E'\E(\E\^3\E`9^N^T:k1=^A@\r:k2=^AA\r:k3=^AB\r:\
+        :k4=^AC\r:k5=^AD\r:k6=^AE\r:k7=^AF\r:k8=^AG\r:kb=\b:\
+        :kd=\n:kh=^^:kl=\b:kr=\f:ku=^K:nd=\f:se=\EG0:so=\EG4:\
+        :sr=3\Ej:st=\E1:ts=\EF:ue=\EG0:up=^K:us=\EG8:ve=\E`1:\
+        :pf=^T:po=^X:\
+        :vi=\E`0:ko=bt,le,do,nd,up,dc,dl,ho,al:
+w1|wy30-vb|wyse30-vb|wyse 30 Visable bell:\
+        :vb=\E`8\E`\072\E`9:\
+        :tc=wy30:
+#
+
+---------------------------------------------------------------------
+| Keith E. Root                  internet: keithr@winternet.com     |
+| National Business              phone   : 1-612-647-0143           |
+|    Data Systems, Inc.          fax     : 1-612-642-0913           |
+|           Clones are people two !                                 |
+---------------------------------------------------------------------
+
+==============================================================================

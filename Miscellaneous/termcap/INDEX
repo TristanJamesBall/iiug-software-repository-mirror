@@ -1,0 +1,79 @@
+INDEX   termcap entries for Informix
+
+
+The files in this directory contain a collection of termcap entries submitted
+by Informix users and/or grabbed off of the Net.  In most cases, these entries
+work correctly in the specific environment for which they were developed.
+However, they have been accumulated here without testing or editing, so of
+course "your mileage may vary."
+
+The entries have been divided into files based loosely on the actual and/or
+emulated equipment which they support.  This categorization is somewhat
+arbitrary, and is designed mainly to help decide if a new entry is already in
+the archive.
+
+There is some overlap of entries;  e. g., entries for Wyse terminals emluating
+DEC VT100's appear in both files "wyse" and "vt".  The overlap of possibly
+equivalent entries is not complete, however.  As an example, the entries in
+the file "ansi" don't appear in "vt", although truely ANSI-compatible entries
+would probably work on truely VT100-compatible terminals.  The files and the
+entries they contain are listed in the table below.
+
+If you find any entries that need corrections, or you have additional entries
+that you would like to submit, please send a copy to walt@mathcs.emory.edu,
+or {...,gatech,rutgers,uunet}!emory!walt.  Terminfo entries are also welcome.
+
+
+Filename                             Termcap Entries
+--------     -----------------------------------------------------------------
+
+altos        Altos IV (also a Wyse 50)
+
+ansi         Ansi with informix stuff for color
+             Ansi standard console
+
+att          AT&T 610 Business Terminal, also works with 615,605,620,4410, etc.
+             UnixPC, ATT 605 (non-color) and ATT 705 (non-color)
+
+hp           HP2392, HP2393, HP2397, HP700/92, HP2622 and HP150 terminals on
+                 HP9000/350 and HP9000/370 workstations
+             HP hpterm (color) and HP 700/44 (non-color)
+             HP2645, HP2645, HP2640B, HP 264x Series
+
+ibm          IBM RS 6000 Color 6091 Console
+             IBM 3151 and IBM 3163
+             IBM RS 6000 AIXTERM / IBM 6091
+             IBM aixterm (color) - also works for High Function Terminal (HFT)
+
+intergraph   Intergraph VT100 and VT220 series emulation
+
+motorola     Motorola TM228 Monochrome Terminal
+             Motorola TM229 Color Terminal
+
+sequent      xterm using color on Sequent 2000/200 under Dynix/ptx
+
+sun          Xterm terminal emulator (X window system) on SPARCs running Open
+                 Windows and generic X11R5 from MIT
+             vt100 running both Informix and Emacs under SunOS
+             Sun Microsystems Workstation/console (various configurations)
+
+vt           vt100 running both Informix and Emacs under SunOS
+             Wyse-60, Wyse-120, Wyse-150 and Wyse-160 terminals emulating VT100
+             Intergraph VT100 and VT220 series emulation
+             DEC VT320 and VT340
+
+wyse         WYSE60 with graphics and informix controls defined
+             Wyse30, Wyse50 and Wyse350 color terminal
+             Wyse-60, Wyse-120, Wyse-150 and Wyse-160 terminals emulating VT100
+             Wyse-60 in "Wyse-60" mode
+             Wyse VT100 emulation or Procomm VT102
+             Altos IV (also a Wyse 50)
+
+xterm        Xterm terminal emulator (X window system) on SPARCs running Open
+                 Windows and generic X11R5 from MIT
+             Xterm with informix defines for graphics and display attributes
+             Sun Microsystems Workstation/console "sun-cmd"
+             GENERIC xterm (non-color)
+             Sequent 2000/200 using color
+
+------------------------------------------------------------------------------

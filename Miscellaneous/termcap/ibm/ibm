@@ -1,0 +1,244 @@
+ibm   termcap entries for using Informix on IBM terminals/workstations
+
+
+This file is a collection of termcap entries submitted by Informix users
+and/or grabbed off of the Net.  They have been accumulated here without
+testing or editing, so of course "your mileage may vary."
+
+The entries in this file support the following terminals, windows and
+environments (listed in the order in which they appear in this file):
+
+  o IBM RS 6000 Color 6091 Console
+
+  o IBM 3151
+
+  o IBM 3151 in Scan mode
+
+  o IBM 3161
+
+  o IBM 3163
+
+  o IBM RS 6000 AIXTERM / IBM 6091
+
+  o IBM aixterm (color) - also works for IBM High Function Terminal (HFT)
+
+
+Send any termcap or terminfo entries to be added to this collection to
+walt@mathcs.emory.edu or {...,gatech,rutgers,uunet}!emory!walt.
+
+==============================================================================
+
+From: Dave Snyder <dave.snyder@snide.com>
+Date: Mon, 8 Feb 1993 22:21:54 -0500 (EST)
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+aixterm|hft|rs6000|IBM RS 6000 Color 6091 Console:\
+        :al=\E[L:am:bs:cd=\E[J:ce=\E[K:cl=\E[2J\E[H:cm=\E[%i%d;%dH:co#80:\
+        :dc=\E[P:dl=\E[M:dn=\E[B:ei=:ho=\E[H:ic=\E[@:im=:li#25:\
+        :gs=:ge=:gb=\311\310\273\274\315\272:\
+        :nd=\E[C:ms:pt:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:up=\E[A:\
+        :kb=^h:ku=\E[A:kd=\E[B:kl=\E[D:kr=\E[C:eo:\
+        :GS=\E[12m:GE=\E[10m:GV=\63:GH=D:\
+        :G1=?:G2=Z:G3=@:G4=Y:\
+        :GU=A:GD=B:GC=E:GL=C:GR=\64:RT=^J:\
+        :kf=\E[154q:kg=\E[150q:\
+        :kP=\E[150q:kN=\E[154q:\
+        :k0=\E[001q:k1=\E[002q:k2=\E[003q:k3=\E[004q:\
+        :k4=\E[005q:k5=\E[006q:k6=\E[007q:k7=\E[008q:\
+        :k8=\E[009q:k9=\E[010q:kA=\E[011q:kB=\E[012q:\
+        :ZA=\E[%?%p1%{0}%=%t0m\E[37%e%p1%{1}%=%t33%e%p1%{2}%=%t35%e%p1%{3}%=%t31%e%p1%{4}%=%t36%e%p1%{5}%=%t32%e%p1%{6}%=%t34%e%p1%{7}%=%t30%;m\E[40m%?%p2%t\E[7m%e\E[m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+
+
+I0|3151|i3151|ibm3151:\
+        :so=\E4\101:se=\E4\100:\
+        :us=\E4\102:ue=\E4\100:\
+        :ZG#0:ZA=\E4%{64}%?%p1%{0}%>%p1%{4}%<%&%t%{8}%|%;%?%p1%{7}%=%t%{16}%|%;%?%p2%t%{1}%|%;%?%p3%t%{4}%|%;%?%p4%t%{2}%|%;%c:\
+        :tc=3163:
+
+I2|3163|i3163|ibm3163:\
+        :cr=^M:do=^J:nl=^J:bl=^G:ct=\E\0401:st=\E0:\
+        :is=\E\0401:\
+        :hc:ff=^L:kh=\EH:bw:kb=^H:ta=^I:bt=\E2:\
+        :li#24:co#80:al=\EN:\
+        :am:cl=\EK:bs:im=:ei=:cm=\EY%+\40%+\40:\
+        :nd=\EC:up=\EA:ho=\EH:do=\EB:cd=\EJ:ce=\EI:\
+        :dl=\EO:in:ic=\EP:dc=\EQ:sf=\E\040M:sr=\E\041M:\
+        :so=\E4\101:se=\E4\100:\
+        :us=\E4\102:ue=\E4\100:\
+        :kd=\EB:kl=\ED:kr=\EC:ku=\EA:kh=\EH\
+        :GU=A:GD=B:GL=D:GR=C:GS=\E<A:GE=\E<\100:\
+        :GH=q:GV=x:G1=k:G2=l:G3=m:G4=j:\
+        :k0=\Ea^M:k1=\Eb^M:k2=\Ec^M:k3=\Ed^M:\
+        :k4=\Ee^M:k5=\Ef^M:k6=\Eg^M:k7=\Eh^M:\
+        :k8=\Ei^M:k9=\Ej^M:kA=\Ek^M:kB=\El^M:\
+        :gs=\E<A:ge=\E<\100:gb=}|z{qx:\
+        :ZG#0:ZA=\E4%{64}%?%p1%{0}%>%p1%{4}%<%&%t%{8}%|%e%p1%{7}%=%t%{16}%|%;%;%?%p2%t%{1}%|%;%?%p3%t%{4}%|%;%?%p4%t%{2}%|%;%c:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+------------------------------------------------------------------------------
+
+From: billd@informix.com (William Daul)
+Date: 30 Jun 93 23:39:09 GMT
+
+>Does anyone have a termcap entry for an IBM aixterm emulation?
+
+Tom,
+
+I found this in our records...can't promise you anything...but...
+
+
+                   TechInfo # 649
+
+Short Description:
+AIXTERM / IBM 6091 Termcap File
+
+Long Description:
+From: jiml@atlanta (Jim Lenahan)
+
+        The following is a termcap for the IBM 6091 Color Monitor,
+        used as a console on an RS 6000. It works in "standard"
+        character mode, as well as in an X window. Page Up/Down
+        Keys, Function Keys, Color, Underline, etc are all in there.
+        I have not been able to confirm that there is a blink option
+        for this terminal, so that attribute is not quite available (I
+        have it set to super stand out).
+
+aixterm|rs6000|IBM RS 6000 Color 6091 Console:\
+        :al=\E[L:am:bs:cd=\E[J:ce=\E[K:cl=\E[2J\E[H:cm=\E[%i%d;%dH:co#80:\
+        :dc=\E[P:dl=\E[M:dn=\E[B:ei=:ho=\E[H:ic=\E[@:im=:li#25:\
+        :gs=:ge=:gb=\311\310\273\274\315\272:\
+        :nd=\E[C:ms:pt:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:up=\E[A:\
+        :kb=^h:ku=\E[A:kd=\E[B:kl=\E[D:kr=\E[C:eo:\
+        :GS=\E[12m:GE=\E[10m:GV=\63:GH=D:\
+        :G1=?:G2=Z:G3=@:G4=Y:\
+        :GU=A:GD=B:GC=E:GL=C:GR=\64:RT=^J:\
+        :kf=\E[154q:kg=\E[150q:\
+        :kP=\E[150q:kN=\E[154q:\
+        :k0=\E[001q:k1=\E[002q:k2=\E[003q:k3=\E[004q:\
+        :k4=\E[005q:k5=\E[006q:k6=\E[007q:k7=\E[008q:\
+        :k8=\E[009q:k9=\E[010q:kA=\E[011q:kB=\E[012q:\
+        :ZA=\E[%?%p1%{0}%=%t0m\E[37%e%p1%{1}%=%t33%e%p1%{2}%=%t35%e%p1%{3}%=%t31%e%p1%{4}%=%t36%e%p1%{5}%=%t32%e%p1%{6}%=%t34%e%p1%{7}%=%t30%;m\E[40m%?%p2%t\E[7m%e\E[m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+#:ZA=\E[%?%p1%{0}%=%t0m\E[37
+#%e%p1%{1}%=%t33
+#%e%p1%{2}%=%t35
+#%e%p1%{3}%=%t31
+#%e%p1%{4}%=%t36
+#%e%p1%{5}%=%t32
+#%e%p1%{6}%=%t34
+#%e%p1%{7}%=%t30%;
+#m\E[40m
+#%?%p2%t\E[7m%e\E[m%;
+#%?%p3%t\E[5m%;
+#%?%p4%t\E[4m%;:
+
+-- 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+ William Daul             Advanced Support      INFORMIX SOFTWARE INC.
+ 4100 Bohannon Dr.        (415) 926-6488 - wk
+ Menlo Park, CA. 94025    uunet!infmx!billd  or  billd@informix.com
+
+------------------------------------------------------------------------------
+
+From: 4gen!psi!ravi@uunet.uu.net (Ravi Karve)
+Date: Wed, 30 Jun 93 12:07:00 -0400
+
+# IBM aixterm (color) (courtesy of tom@psi)
+# also works for IBM High Function Terminal (HFT)
+aixterm|aixterm-24|aixterm-24-80|IBM aixterm :\
+        :bs:am:ce=\E[K:cl=\E[H\E[J:\
+        :cm=%i\E[%d;%dH:co#80:li#24:\
+        :do=\E[B:nd=\E[C:up=\E[A:so=\E[7m:se=\E[m:\
+        :ku=\E[A:kd=\E[B:kr=\E[C:kl=\E[D:kh=\E[H:us=\E[4m:ue=\E[0m:\
+        :k0=\E[001q:k1=\E[002q:k2=\E[003q:k3=\E[004q:k4=\E[005q:\
+        :k5=\E[006q:k6=\E[007q:k7=\E[008q:k8=\E[009q:k9=\E[010q:\
+        :gs=:ge=:gb=\311\310\273\274\315\272:\
+        :ZA=\E[m\E[%?%p1%{0}%=%t97%e%p1%{1}%=%t33%e%p1%{2}%=%t95%e%p1%{3}%=%t31%e%p1%{4}%=%t36%e%p1%{5}%=%t32%e%p1%{6}%=%t94%e%p1%{7}%=%t30%;m\E[40m%?%p2%t\E[7m%e\E[m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+
+-- 
+Ravi Karve        UUNET:  4gen!psi!ravi@uunet.uu.net (Ravi Karve)
+Performance Software, Inc.
+1129 Bloomfield Ave
+Suite 112
+West Caldwell, NJ 07006 USA
+
+------------------------------------------------------------------------------
+
+From: alan@dssmktg.com (Alan Goodman)
+Date: 25 Sep 1994 22:38:05 -0400
+
+#
+# ibm3151-S
+#
+# This terminal definition file for the IBM 3161 Terminal includes
+# terminal control definitions used by informix applications.
+#
+3151-S|i3151-S|ibm3151-S|IBM 3151 Terminal in Scan mode:\
+	:am:cl=\EK:bs:cm=\EY%+\40%+\40:\
+	:li#24:co#80:nd=\EC:up=\EA:ho=\EH:do=\EB:ce=\EI:\
+	:cr=^M:kh=\EH:kb=^H:ta=^I:bt=\E2:\
+	:kd=\EB:kl=\ED:kr=\EC:ku=\EA:kh=\EH\
+	:so=\E4\101:se=\E4\100:\
+	:us=\E4\102:ue=\E4\100:\
+	:k0=\E[001q:k1=\E[002q:k2=\E[003q:k3=\E[004q:\
+	:k4=\E[005q:k5=\E[006q:k6=\E[007q:k7=\E[008q:\
+	:k8=\E[009q:k9=\E[010q:\
+	:gs=\E<A:ge=\E<\100:gb=\375\374\372\373\361\370:
+#
+# In 8 bit extended graphics mode set gs and ge to have no value.
+#
+#
+# ibm3151
+#
+# This terminal definition file for the IBM 3161 Terminal includes
+# terminal control definitions used by Informix applications.
+#
+3151|i3151|ibm3151|IBM 3151 Terminal:\
+	:am:cl=\EK:bs:cm=\EY%+\40%+\40:\
+	:li#24:co#80:nd=\EC:up=\EA:ho=\EH:do=\EB:ce=\EI:\
+	:cr=^M:kh=\EH:kb=^H:ta=^I:bt=\E2:\
+	:kd=\EB:kl=\ED:kr=\EC:ku=\EA:kh=\EH\
+	:so=\E4\101:se=\E4\100:\
+	:us=\E4\102:ue=\E4\100:\
+	:k0=\E[001q:k1=\E[002q:k2=\E[003q:k3=\E[004q:\
+	:k4=\E[005q:k5=\E[006q:k6=\E[007q:k7=\E[008q:\
+	:k8=\E[009q:k9=\E[010q:\
+	:gs=\E<A:ge=\E<\100:gb=\375\374\372\373\361\370:
+#
+# In 8 bit extended graphics mode set gs and ge to have no value.
+#
+#
+# ibm3161
+#
+# This terminal definition file for the IBM 3161 Terminal includes
+# terminal control definitions used by Informix applications.
+#
+3161|i3161|ibm3161|IBM 3161 Terminal:\
+	:am:cl=\EK:bs:cm=\EY%+\40%+\40:\
+	:li#24:co#80:nd=\EC:up=\EA:ho=\EH:do=\EB:ce=\EI:\
+	:cr=^M:kh=\EH:kb=^H:ta=^I:bt=\E2:\
+	:kd=\EB:kl=\ED:kr=\EC:ku=\EA:kh=\EH\
+	:so=\E4\101:se=\E4\100:\
+	:us=\E4\102:ue=\E4\100:\
+	:k0=\E[001q:k1=\E[002q:k2=\E[003q:k3=\E[004q:\
+	:k4=\E[005q:k5=\E[006q:k6=\E[007q:k7=\E[008q:\
+	:k8=\E[009q:k9=\E[010q:\
+	:gs=\E<A:ge=\E<\100:gb=\375\374\372\373\361\370:
+	:ZA=\E4%{64}%?%p1%{0}%>%p1%{4}%<%&%t%{8}%|%e%p1%{7}%=%t%{16}%|%;%;%?%p2%t%{1}%|%;%?%p3%t%{4}%|%;%?%p4%t%{2}%|%;%c:
+
+-- 
+------------------------------------------------------------------------------
+Alan Goodman                         |    Data Systems Support
+Sr.Programmer/Analyst                |    1228 Shelly Ct.
+internet : alan@dssmktg.com          |    Orange, CA  92668  USA
+bangpath: uunet.uu.net!dssmktg!alan  |    Voice 714-771-0454  Fax 714-771-3028
+------------------------------------------------------------------------------
+
+==============================================================================

@@ -1,0 +1,123 @@
+att   termcap entries for using Informix on AT&T terminals & PC's
+
+
+This file is a collection of termcap entries submitted by Informix users
+and/or grabbed off of the Net.  They have been accumulated here without
+testing or editing, so of course "your mileage may vary."
+
+The entries in this file support the following terminals, windows and
+environments (listed in the order in which they appear in this file):
+
+  o AT&T 610 Business Terminal, also works with 615,605,620,4410, etc.
+
+  o UnixPC
+
+  o ATT 705 (non-color)
+
+  o ATT 605 (non-color)
+
+
+Send any termcap or terminfo entries to be added to this collection to
+walt@mathcs.emory.edu or {...,gatech,rutgers,uunet}!emory!walt.
+
+==============================================================================
+
+From: Dave Snyder <dave.snyder@snide.com>
+Date: Mon, 8 Feb 1993 22:21:54 -0500 (EST)
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+b610|610|610bct|tty610:\
+        :md=\E[1m:me=\E[0m:\
+        :al=\E[L:cd=\E[J:ce=\E[K:cl=\E[1;1H\E[J:\
+        :cm=\E[%i%2;%2H:co#80:\
+        :dc=\E[P:dl=\E[M:ei=\E[4l:im=\E[4h:\
+        :gs=\E(0:ge=\E(B:gb=lmkjqx:\
+        :kd=\E[B:kh=\E[H:kl=\E[D:kr=\E[C:ku=\E[A:\
+        :li#24:nd=\E[C:se=\E[m:so=\E[7m:sr=\EM:\
+        :ue=\E[m:up=\E[A:us=\E[4m:\
+        :EE=\E[m:DS=\E[2m:FL=\E[%d;00q%-16s\E[0p:\
+        :is=\E[0m\E[1;1H\E[2J:\
+        :db:mi:pt:kn#8:\
+        :k1=\EOc:k2=\EOd:k3=\EOe:k4=\EOf:k5=\EOg:k6=\EOh:\
+        :k7=\EOi:k8=\EOj:BO=\E[1m:\
+        :ve=\E[?12l:vs=\E[?12h:ko=bt,nd,up,dc,dl,ho,im,al:\
+        :ZA=%'0'%?%p1%{0}%=%t%{0}%+%e%p1%{1}%=%t%{1}%+%e%p1%{2}%=%t%{1}%+%e%p1%{3}%=%t%{1}%+%e%p1%{4}%=%t%{2}%+%e%p1%{5}%=%t%{2}%+%e%p1%{6}%=%t%{2}%+%e%p1%{7}%=%t%{8}%+%;\E[%cm%;%?%p2%t\E[7m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+
+s4|PC7300|unixpc|pc7300|3b1|Safari 4:\
+        :md=\E[1m:me=\E[0m:\
+        :al=\E[1L:am:bs:\
+        :cd=\E[0J:ce=\E[0K:cl=\E[2J\E[H:cm=\E[%i%2;%2H:co#80:\
+        :dc=\E[1P:dl=\E[1M:do=\E[B:ei=:ho=\E[H:\
+        :ic=\E[1@:im=:kb=\10:kd=\E[B:kl=\E[D:kr=\E[C:ku=\E[A:li#24:\
+        :gs=^N:ge=^O:gb=lmkjqx:\
+        :k0=\EOc:k1=\EOd:k2=\EOe:k3=\EOf:k4=\EOg:k5=\EOh:k6=\EOi:k7=\EOj:\
+        :nd=\E[C:se=\E[m:so=\E[7m:ue=\E[m:up=\E[A:us=\E[4m:\
+        :EE=\E[m:BO=\E[1m:DS=\E[2m:XS=\E[9m:CV=\E[=C:CI=\E[=1C:\
+        :ZA=%'0'%?%p1%{0}%=%t%{0}%+%e%p1%{1}%=%t%{1}%+%e%p1%{2}%=%t%{1}%+%e%p1%{3}%=%t%{1}%+%e%p1%{4}%=%t%{2}%+%e%p1%{5}%=%t%{2}%+%e%p1%{6}%=%t%{2}%+%e%p1%{7}%=%t%{9}%+%;\E[%cm%;%?%p2%t\E[7m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+------------------------------------------------------------------------------
+
+From: 4gen!psi!ravi@uunet.uu.net (Ravi Karve)
+Date: Wed, 30 Jun 93 12:07:00 -0400
+
+# ATT 705 (non-color) (courtesy of tom@psi)
+705|705bct|ATT705|att705|AT&T 705 80 column 102 key keyboard @(#)705.ti 1.1:\
+        :am:es:hs:mi:ms:xn:xo:bs:pt:\
+        :co#80:li#24:kn#5:\
+        :AL=\E[%dL:DC=\E[%dP:DL=\E[%dM:DO=\E[%dB:IC=\E[%d@:\
+        :LE=\E[%dD:RI=\E[%dC:UP=\E[%dA:ae=^O:al=\E[L:as=^N:\
+        :bt=\E[Z:cd=\E[J:ce=\E[K:cl=\E[H\E[J:cm=\E[%i%d;%dH:\
+        :cs=\E[%i%d;%dr:dc=\E[P:dl=\E[M:ei=\E[4l:fs=\E8:\
+        :ho=\E[H:\
+        :i1=\E[8;0|\E[?3;4;5;13;15l\E[13;20l\E[?7h\E[12h\E(B\E)0:\
+        :im=\E[4h:is=\E[0m^O:kb=\b:\
+        :k0=\EOc:k1=\EOd:k2=\EOe:k3=\EOf:\
+        :k4=\EOg:k5=\EOh:k6=\EOi:k7=\EOj:\
+        :k8=\ENo:k9=\ENp:kA=\ENq:kB=\ENr:\
+        :kd=\E[B:kh=\E[H:kl=\E[D:kr=\E[C:ku=\E[A:nd=\E[C:\
+        :r2=\Ec\E[?3l:rc=\E8:sc=\E7:se=\E[m:so=\E[7m:sr=\EM:\
+        :ts=\E7\E[25;%i%dx:ue=\E[m:up=\E[A:us=\E[4m:\
+        :vb=200\E[?5h\E[?5l:ve=\E[?25h\E[?12l:vi=\E[?25l:\
+        :vs=\E[?12;25h:nl=\E[B:ko=bt,do,nd,up,ho:\
+        :gs=\E)0^N:ge=^O:\
+        :gb=l\mkjqx:
+
+# ATT 605 (non-color) (courtesy of tom@psi)
+605|605bct|ATT605|att605|AT&T 605 80 column 102 key keyboard @(#)605.ti 1.1:\
+        :am:es:hs:mi:ms:xn:xo:bs:pt:\
+        :co#80:li#24:kn#5:\
+        :AL=\E[%dL:DC=\E[%dP:DL=\E[%dM:DO=\E[%dB:IC=\E[%d@:\
+        :LE=\E[%dD:RI=\E[%dC:UP=\E[%dA:ae=^O:al=\E[L:as=^N:\
+        :bt=\E[Z:cd=\E[J:ce=\E[K:cl=\E[H\E[J:cm=\E[%i%d;%dH:\
+        :cs=\E[%i%d;%dr:dc=\E[P:dl=\E[M:ei=\E[4l:fs=\E8:\
+        :ho=\E[H:\
+        :i1=\E[8;0|\E[?3;4;5;13;15l\E[13;20l\E[?7h\E[12h\E(B\E)0:\
+        :im=\E[4h:is=\E[0m^O:kb=\b:\
+        :k0=\EOc:k1=\EOd:k2=\EOe:k3=\EOf:\
+        :k4=\EOg:k5=\EOh:k6=\EOi:k7=\EOj:\
+        :k8=\ENo:k9=\ENp:\
+        :kd=\E[B:kh=\E[H:kl=\E[D:kr=\E[C:ku=\E[A:nd=\E[C:\
+        :r2=\Ec\E[?3l:rc=\E8:sc=\E7:se=\E[m:so=\E[7m:sr=\EM:\
+        :ts=\E7\E[25;%i%dx:ue=\E[m:up=\E[A:us=\E[4m:\
+        :vb=200\E[?5h\E[?5l:ve=\E[?25h\E[?12l:vi=\E[?25l:\
+        :vs=\E[?12;25h:nl=\E[B:ko=bt,do,nd,up,ho:\
+        :gs=\E)0^N:ge=^O:\
+        :gb=l\mkjqx:
+
+-- 
+Ravi Karve        UUNET:  4gen!psi!ravi@uunet.uu.net (Ravi Karve)
+Performance Software, Inc.
+1129 Bloomfield Ave
+Suite 112
+West Caldwell, NJ 07006 USA
+
+==============================================================================

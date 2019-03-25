@@ -1,0 +1,127 @@
+ansi   termcap entries for using Informix on ANSI-compatible terminals
+
+
+This file is a collection of termcap entries submitted by Informix users
+and/or grabbed off of the Net.  They have been accumulated here without
+testing or editing, so of course "your mileage may vary."
+
+The entries in this file support the following terminals, windows and
+environments (listed in the order in which they appear in this file):
+
+  o Ansi with informix stuff for color
+
+  o Ansi standard console
+
+  o Ansi console
+
+
+Send any termcap or terminfo entries to be added to this collection to
+walt@mathcs.emory.edu or {...,gatech,rutgers,uunet}!emory!walt.
+
+==============================================================================
+
+From: lei@mediatech.COM (Charles Lei)
+Date: 3 Jun 92 17:48:04 GMT
+
+Here is an ansi color termcap that works on SCO Unix Consoles
+running on 386/486 VGA PCs for our FourGen based Informix
+application.
+
+When I try to use this termcap entry on color PCs hooked
+up to the system via serial lines all reverse video fields
+end up blinking (although the reverse colors work fine).
+This is seems to be a problem with our terminal emulator, Tiny
+Term by Century software.
+
+These termcaps will need to be modified if you need to do any
+VI'ing, as it is strictly used for color and graphics line draw
+capbilities...
+
+If you're a termcaps expert and can figure out how to enhance
+it, I would sure love a copy back...
+
+ansicolor|Ansi with informix stuff for color:\
+        :al=\E[L:am:bs:cd=\E[J:ce=\E[K:cl=\E[2J\E[H:cm=\E[%i%d;%dH:co#80:\
+        :dc=\E[P:dl=\E[M:do=\E[B:bt=\E[Z:ei=:ho=\E[H:ic=\E[@:im=:li#25:\
+        :nd=\E[C:pt:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:up=\E[A:\
+        :kb=^h:ku=\E[A:kd=\E[B:kl=\E[D:kr=\E[C:eo:sf=\E[S:sr=\E[T:\
+        :k0=\E[M:k1=\E[N:k2=\E[O:k3=\E[P:k4=\E[Q:k5=\E[R:\
+        :k6=\E[S:k7=\E[T:k8=\E[U:k9=\E[V:k10=\E[W:k11=\E[X\
+        :CW=\E[M:NU=\E[N:RF=\E[O:RC=\E[P:\
+        :WL=\E[S:WR=\E[T:CL=\E[U:CR=\E[V:\
+        :HM=\E[H:EN=\E[F:PU=\E[I:PD=\E[G:\
+        :ti=\E[7;7;8m\EQ0`\E[M`\EQ1`\E[N`\EQ2`\E[O`\EQ3`\E[P`\EQ4`\E[Q`\EQ5`\E[R`:\
+        :te=\E[2;15;0m\E[7;0;15m:\
+#       :gs=:ge=:gb=\311\310\273\274\315\272: \
+        :ZA=\E[2;%?%p1%{0}%=%t0%e%p1%{1}%=%t14%e%p1%{2}%=%t13%e%p1%{3}%=%t12%e%p1%{4}%=%t11%e%p1%{5}%=%t10%e%p1%{6}%=%t9%e%p1%{7}%=%t15;0m\E[%;;15m%?%p2%t\E[2;0;11m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+        :gs=\E[12m:ge=\E[10m:gb=IH;<M\072:\
+        :GS=\E[12m:GE=\E[10m:GV=\E[12m3:GH=D:\
+        :GC=E:GL=\E[12m4:GR=C:RT=^J:G1=?:G2=Z:G3=@:G4=Y:GU=A:GD=B:\
+
+-- 
+E-Mail:  lei@mediatech.com
+UUCP:    ..{uunet,4gen}!mtcdev!lei
+Voice:   (312) 828-9223 x.202
+
+------------------------------------------------------------------------------
+
+From: Dave Snyder <dave.snyder@snide.com>
+Date: Mon, 8 Feb 1993 22:21:54 -0500 (EST)
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+ansi|Ansi standard console:\
+        :al=\E[L:am:bs:cd=\E[J:ce=\E[K:cl=\E[2J\E[H:cm=\E[%i%d;%dH:co#80:\
+        :dc=\E[P:dl=\E[M:do=\E[B:bt=\E[Z:ei=:ho=\E[H:ic=\E[@:im=:li#24:\
+        :nd=\E[C:pt:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:up=\E[A:\
+        :k0=\E[M:k1=\E[N:k2=\E[O:k3=\E[P:k4=\E[Q:k5=\E[R:\
+        :k6=\E[S:k7=\E[T:k8=\E[U:k9=\E[V:kA=\E[W:kB=\E[X:\
+        :kb=^h:ku=\E[A:kd=\E[B:kl=\E[D:kr=\E[C:eo:sf=\E[S:sr=\E[T:\
+        :mb=\E[5m:md=\E[1m:me=\E[m:\
+        :GS=\E[12m:GE=\E[10m:GV=\63:GH=D:\
+        :GC=E:GL=\64:GR=C:RT=^J:G1=?:G2=Z:G3=@:G4=Y:G5=;:G6=I:G7=H:G8=<:\
+        :GU=A:GD=B:\
+        :CW=\E[M:NU=\E[N:RF=\E[O:RC=\E[P:\
+        :WL=\E[S:WR=\E[T:CL=\E[U:CR=\E[V:\
+        :HM=\E[H:EN=\E[F:PU=\E[I:PD=\E[G:\
+        :Gc=N:Gd=K:Gh=M:Gl=L:Gu=J:Gv=\072:\
+        :gs=:ge=:gb=\332\300\277\331\304\263:\
+        :ZA=\E[%?%p1%{0}%=%t0m\E[37%e%p1%{1}%=%t33%e%p1%{2}%=%t35%e%p1%{3}%=%t31%e%p1%{4}%=%t36%e%p1%{5}%=%t32%e%p1%{6}%=%t34%e%p1%{7}%=%t30%;m\E[40m%?%p2%t\E[7m%;%?%p3%t\E[5m%;%?%p4%t\E[4m%;:
+
+Here --------- Snip Here --------- Snip Here --------- Snip Here --------- Snip
+
+DAS
+-- 
+David Snyder @ Snide Computer Services - Folcroft, PA          Current Release
+                                                               is db4glgen-3.9
+UUCP:  ..!uunet!das13!dave   INTERNET:  dave.snyder@snide.com
+
+------------------------------------------------------------------------------
+
+From: rob@dssmktg.com (Robert Minter)
+Date: 15 Mar 1994 21:53:16 -0500
+
+ansi|Ansi standard crt:\
+    :al=\E[L:am:bs:cd=\E[J:ce=\E[K:cl=\E[2J\E[H:cm=\E[%i%d;%dH:co#80:\
+    :dc=\E[P:dl=\E[M:do=\E[B:bt=\E[Z:ei=:ho=\E[H:ic=\E[@:im=:li#25:\
+    :nd=\E[C:pt:so=\E[7m:se=\E[m:us=\E[4m:ue=\E[m:up=\E[A:\
+    :kb=^h:ku=\E[A:kd=\E[B:kl=\E[D:kr=\E[C:eo:sf=\E[S:sr=\E[T:\
+    :k0=\E[M:k1=\E[N:k2=\E[O:k3=\E[P:\
+    :k4=\E[Q:k5=\E[R:k6=\E[S:k7=\E[T:k8=\E[U:\
+    :k9=\E[V:kA=\E[W:kB=\E[X:\
+    :kY=\E[B:kZ=\E[A:\
+    :gb=\332\300\277\331\304\263:\
+    :G1=\277:G2=\332:G3=\300:G4=\331:\
+    :GC=\305:GV=\263:GH=\304:GD=\302:GU=\301:GL=\264:GR=\303:\
+    :CW=\E[M:NU=\E[N:RF=\E[O:RC=\E[P:\
+    :WL=\E[S:WR=\E[T:CL=\E[U:CR=\E[V:\
+    :HM=\E[H:EN=\E[F:PU=\E[I:PD=\E[G:
+
+-- 
+         Robert Minter             |Data Systems Support|         \\\_///
+Programmer, Software Development   |     Orange, CA     |         ( _ _ )
+internet:  rob@dssmktg.com         | Tel: 714.771.0454  |        (|  ^  |)
+bangpath:  uunet.uu.net!dssmktg!rob| Fax: 714.771.3028  |          \`-'/
+        Computer programmers do it byte by byte !!                  \_/
+
+==============================================================================

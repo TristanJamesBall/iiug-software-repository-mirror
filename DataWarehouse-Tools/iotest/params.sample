@@ -1,0 +1,10 @@
+#
+# NOTE: all sizes in kbytes, tests will run in parallel
+#
+# partition-name     test-type   size       offset        blocksize
+#
+/dev/rdsk/c3t3d0     R	         5120	    0		  4
+/dev/rdsk/c3t4d0     R	         5120	    0		  4
+/dev/rdsk/c6t10d0    R	         5120	    0		  4
+/dev/rdsk/c6t12d0    R	         5120	    0		  4
+

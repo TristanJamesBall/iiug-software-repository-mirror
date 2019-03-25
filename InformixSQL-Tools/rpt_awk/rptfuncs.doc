@@ -1,0 +1,315 @@
+rptfuncs.doc
+
+
+This file explains the use of the AWK functions found in "rptfuncs.awk", which
+simulate some of the report control features of the Informix 4GL and ACE report
+facilities.
+
+These functions are based on C routines that were originally written to provide
+programs containing Informix 3.30 ALL II calls with the same report control
+functionality found in ACE.  They have since been ported to Informix-4GL as
+well as to AWK.
+
+This code is provided without any warranties, but I would like to hear of any
+bugs or problems you run into.  Please send such reports to walt@rmy.emory.edu.
+
+
+USING THE FUNCTIONS
+
+These functions perform only line counting and automatic pagination.  They do
+not attempt to inspect the data being printed and provide control breaks,
+group processing or other report generation features.
+
+Each function is named similar to its 4GL counterpart.  The available functions
+are:
+
+    start_report          initialize report control & optionally print header
+    need                  account for lines about to be printed
+    skip_to_top_of_page   finish current page & move to top of next page
+    finish_page           finish current page & stop at bottom
+    finish_report         finish report by finishing current page if needed
+
+To use the report functions, you must supply the main body of the AWK report,
+plus two functions:  page_header() and page_trailer().
+
+To initialize the report control parameters, call start_report() before any
+report output is generated.  This is often done in a BEGIN{} section of the
+AWK program.
+
+As you are about to print each group of one or more report lines, call the
+function need() with the number of lines about to be printed.  This must be
+done for all output lines, even if they are printed one at a time.  If you want
+to keep a block of lines together on the same page, call need() with the total
+number of lines in the block before you print any of them as you would in 4GL
+or ACE.
+
+When all report output has been generated, call finish_report() to complete the
+last page.  This is usually done in an END{} section.
+
+
+FUNCTIONS YOU SUPPLY
+
+You must supply two report functions in addition to the other AWK code you
+write to generate the body of the report.
+
+The page_header() function is called by the report functions to print a page
+header whenever the report moves to the top of a new page.  The page_trailer()
+function is called to print a page trailer at the bottom of each page.
+
+These functions should not call need() prior to printing header or footer
+lines.  Each function should return the number of lines it printed.
+
+Neither function has to generate any output, but both must be present.  If
+either of these functions does not print anything, it should return a value
+of (0) to indicate that no lines were printed.
+
+Headers on different pages do not have to contain the same number of lines.
+This is also true for trailers.
+
+Each function is called with a single argument, which is the number of the
+current page.  That is, the functions are called by "page_header(pageno)" and
+"page_trailer(pageno)".
+
+
+RETURN VALUES
+
+The convention for function return values is that (0) indicates success.  A
+negative value means a fatal error has occurred, and the report should be
+stopped immediately.  Several functions return positive values in the course of
+normal operation.  These are also considered to indicate success, and are
+passed back through the calling sequence.
+
+
+GLOBAL VARIABLES
+
+The report functions maintain a number of global variables to control the
+format of the report:
+
+  rp_prtppg   desired number of header + body lines in report
+  rp_linppg   total lines per physical page, or (0) to use form-feeds
+  rp_lincnt   current line count (lines printed)
+  rp_pageno   current page number
+  rp_hdrflg   1 ==> need header before next report line
+  rp_status   status return
+  rp_date     current date MM/DD/YY
+  rp_time     current time HH:MM:SS
+
+The date and time are set once by the function start_report().  They are not
+changed automatically during the report run, though you may do so.
+
+
+FUNCTION REFERENCE
+
+This section lists the various report functions, along with their required
+arguments and return values.
+
+------------------------------------------------------------------------------
+
+
+Function:  page_header( pageno )
+
+
+  This is the function you supply to print a header at the top of each page.
+
+
+Arguments:
+
+  pageno    The number of the current page.  This value is kept in the global
+            variable rp_pageno.
+
+
+Return Value:
+
+  negative  Fatal error encountered.
+
+  other     Number of lines printed.
+
+
+Notes:
+
+  Do not call need() to account for lines printed in the header.
+
+------------------------------------------------------------------------------
+
+
+Function:  page_trailer( pageno )
+
+
+  This is the function you supply to print a trailer at the bottom of each
+  page.
+
+
+Arguments:
+
+  pageno    The number of the current page.  This value is kept in the global
+            variable rp_pageno.
+
+
+Return Value:
+
+  negative  Fatal error encountered.
+
+  other     Number of lines printed.
+
+
+Notes:
+
+  Do not call need() to account for lines printed in the trailer.
+
+------------------------------------------------------------------------------
+
+
+Function:  start_report( prtppg, linppg, hdrflg )
+
+
+  This function is called to initialize the report control parameters and
+  optionally print a page header.
+
+
+Arguments:
+
+  prtppg    The number of lines to be printed on each page, including the
+            header, but *not* including the trailer;  that is, this is the last
+            line of the body of the report.  The trailer, if any, will start on
+            line (prtppg+1).
+
+            This value is kept in the global variable rp_prtppg.
+
+  linppg    This is the total number of lines on a page;  that is, the physical
+            page size.  A very common value for this is 66 lines per page.
+
+            If this value is a positive integer, the report functions will move
+            to the next page by printing the required number of blank lines.
+            If this value is zero (0), the functions will move to the next page
+            by outputting a form-feed (ASCII 12) character.
+
+            This value is kept in the global variable rp_linppg.
+
+  hdrflg    This argument indicates whether you want to force a header
+            immediately when the report starts, or print a header only if there
+            is some report output.  A value of (1) forces a header, while a
+            value of (0) causes the report to wait.
+
+            If you specify (0) and no output is generated for the body of the
+            report (i. e., need() is never called), no output will be printed.
+
+
+Return Value:
+
+  0         Success.
+
+  negative  As returned from page_header() if a header is forced.
+
+
+Notes:
+
+  start_report() sets the value of the global variables rp_date and rp_time
+  by executing the system date command.
+
+------------------------------------------------------------------------------
+
+
+Function:  need( lines )
+
+
+  Calling this function reserves room on the current page for the specified
+  number of lines.  If there is not sufficient room on the current page, the
+  report functions automatically move to the next page.
+
+
+Arguments:
+
+  lines     The number of lines about to be printed.  Zero (0) is a legal
+            value.
+
+Return Value:
+
+  This function returns the number of lines printed on the current page,
+  *including* the number of lines supplied in the call.
+
+  To get the current line number without causing any other action, use
+  "need(0)".  Another way of obtaining the current line count is from the
+  global variable rp_lincnt.
+
+  Do not call this function from within page_header() or page_trailer().
+
+------------------------------------------------------------------------------
+
+
+Function:  skip_to_top_of_page()
+
+
+  This function causes the report to move to the top of the next page and
+  print a page header.  finish_page() is called to move to the bottom of the
+  current page, then page_header() is called to print a header on the next
+  page.
+
+
+Return Value:
+
+  0         Success.
+
+  negative  As returned from page_header() or page_trailer().
+
+------------------------------------------------------------------------------
+
+
+Function:  finish_page()
+
+
+  This function finishes the current page.
+
+
+Return Value:
+
+  0         Success.
+
+  negative  As returned from page_trailer().
+
+
+Notes:
+
+  When this function is called, it first issues enough blank lines to complete
+  the total number of header/body lines on the page supplied as the first
+  argument to start_report() and kept in rp_prtppg.
+
+  It then calls page_trailer() to print any page trailer, and adds the trailer
+  line count to the current line count.
+
+  The function then moves to the bottom of the current page.  If the physical
+  page size (kept in rp_linppg) is a positive line count, finish_page() will
+  print blank lines to complete the page if needed.  If the trailer exactly
+  finishes the page, no action will be taken.
+
+  If the physical page size is zero (0), then finish_page() will ouput a
+  form-feed character (ASCII 12).  This will happen whether the trailer exactly
+  fills the page or not.
+
+------------------------------------------------------------------------------
+
+
+Function:  finish_report()
+
+
+  This function is called to finish the report, usually from an END{} section
+  in the AWK program.
+
+
+Return Value:
+
+  0         Success.
+
+  negative  As returned from page_trailer().
+
+
+Notes:
+
+  In its present form, all finish_report() does is call finish_page().  This
+  function is supplied since most 4GL programmers are accustomed to executing a
+  FINISH REPORT statement to complete a report.
+
+------------------------------------------------------------------------------
+
+End of rptfuncs.doc    SCCS ID: @(#) rptfuncs.doc 1.2 2/17/94 13:32:57
+
+(c) Copyright 1994 by Walt Hultgren.  All rights reserved.
