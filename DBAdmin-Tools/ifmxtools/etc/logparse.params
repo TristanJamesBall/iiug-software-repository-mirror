@@ -1,0 +1,14 @@
+# this parameters define how the output is displayed
+# cat means standard output, more pipes to more, vi sends to a file etc....
+$DisplayCommand=cat
+
+
+# set UKDateStyle=1 to have dates input like dd/mm/yyyy
+# set UKDateStyle=0 to have dates input like mm/dd/yyyy
+$UKDateStyle=1
+
+# Set the time you define the beginning of "today"
+# if value after "17:59:59", today means yesteday
+# if value after "00:00:00", today means today
+$TodayStartsAt="06:00:00"
+$FullLineEssentialRegExp=sprintf"^Checkpoint|^Maximum server|^Logical Lo.*Complet|^Logical Log.*Start|loguniq.*, logpos "
