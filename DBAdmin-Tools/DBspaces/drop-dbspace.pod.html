@@ -1,0 +1,102 @@
+<?xml version="1.0" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<title></title>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<link rev="made" href="mailto:root@localhost" />
+</head>
+
+<body>
+
+
+
+<ul id="index">
+  <li><a href="#Program-Name">Program Name</a>
+    <ul>
+      <li><a href="#Abstract">Abstract</a></li>
+      <li><a href="#Synopsis">Synopsis</a></li>
+      <li><a href="#Options">Options</a></li>
+      <li><a href="#How-it-works">How it works</a></li>
+      <li><a href="#Example">Example</a></li>
+    </ul>
+  </li>
+</ul>
+
+<h1 id="Program-Name">Program Name</h1>
+
+<p>drop-dbspace (or drop-dbspace.pl if you have not created the symlink)</p>
+
+<h2 id="Abstract">Abstract</h2>
+
+<p>Drops the indicated DBspace, provided it is empty.</p>
+
+<h2 id="Synopsis">Synopsis</h2>
+
+<p>drop-dbspace [-X] -d &lt;dbspace&gt;</p>
+
+<p>Note that the -d option is required; otherwise how am I supposed to know which DBspace to drop?</p>
+
+<h2 id="Options">Options</h2>
+
+<ul>
+
+<li><p>-X (Optional) flag to tell me not to actually execute anything but to display equivalent shell commands to accomplish the the same operations.</p>
+
+</li>
+<li><p>-d &lt;dbspace&gt; Tell me which DBspace you wish to drop</p>
+
+</li>
+</ul>
+
+<h2 id="How-it-works">How it works</h2>
+
+<p>If the DBspace has multiple chunks, we will drop them form highest order to lowest using the drop-chunk utility. Only then do we operate on the first chunk of the dbspace directly. The program displays all shell-level commands that could be used to accomplish the same results.</p>
+
+<p>The operations on each chunk are:</p>
+
+<ul>
+
+<li><p>Run the onspaces command to drop the chunk or the DBspace</p>
+
+</li>
+<li><p>Remove the symbolic link of the chunk, the file name by which the engine addresses the chunk</p>
+
+</li>
+<li><p>Rename the &quot;raw file&quot; that had been referenced by that symlink. See perldoc drop-chunk to observe the renaming convention. But the bottom line is that if you wish you had not dropped a chunk or the DBspace, you can use the new name of the raw file to recreate the symlink and recover it from a backup taken before the drop.</p>
+
+</li>
+</ul>
+
+<p>It is not possible to lose data in these operations; the engine will not allow me to drop a chunk or DBspace containing data.</p>
+
+<h2 id="Example">Example</h2>
+
+<p>This example will use the -X option - I don&#39;t really want to drop this DBspace nor could I, since it contains data. The DBspace in the example has four chunks and is mirrored.</p>
+
+<pre><code> $ drop-dbspace.pl -X -d data_dbs
+ drop-chunk -X -d data_dbs -n 4 # Free up /ifmxdev/js_server.data_dbs.P.004 -&gt; /ifmxdevp/file.00013
+ 
+ 
+ drop-chunk -X -d data_dbs -n 3 # Free up /ifmxdev/js_server.data_dbs.P.003 -&gt; /ifmxdevp/file.00012
+ 
+ 
+ drop-chunk -X -d data_dbs -n 2 # Free up /ifmxdev/js_server.data_dbs.P.002 -&gt; /ifmxdevp/file.00011
+ 
+ 
+ onspaces -d data_dbs -y # Finally: Free up /ifmxdev/js_server.data_dbs.P.001 -&gt; /ifmxdevp/file.00006
+ 
+ rm /ifmxdev/js_server.data_dbs.P.001;
+ mv /ifmxdevp/file.00006 /ifmxdevp/file.00006.NEE-js_server.data_dbs.P.001
+ rm /ifmxdev/js_server.data_dbs.m.001;
+ mv /ifmxdevm/file.00006 /ifmxdevm/file.00006.NEE-js_server.data_dbs.m.001
+ DBspace data_dbs has been successfully (ahem) dropped.</code></pre>
+
+<p>If you wish to see how each drop operation operates, simply copy one of the above drop-chunk commands BUT DON&#39;T FORGET -X!</p>
+
+
+</body>
+
+</html>
+
+

@@ -1,0 +1,140 @@
+<?xml version="1.0" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<title></title>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<link rev="made" href="mailto:root@localhost" />
+</head>
+
+<body>
+
+
+
+<ul id="index">
+  <li><a href="#Program-Name">Program Name</a>
+    <ul>
+      <li><a href="#Author">Author</a></li>
+      <li><a href="#Abstract">Abstract</a></li>
+      <li><a href="#Dependencies">Dependencies</a></li>
+      <li><a href="#Synopsis-of-basic-options">Synopsis of basic options</a></li>
+      <li><a href="#Additional-options">Additional options</a></li>
+      <li><a href="#Example">Example</a>
+        <ul>
+          <li><a href="#Additional-notes">Additional notes</a></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ul>
+
+<h1 id="Program-Name">Program Name</h1>
+
+<p>new-dbspaces.pl (or just &quot;new-dbspace&quot; if you have set up the symlink for it)</p>
+
+<h2 id="Author">Author</h2>
+
+<pre><code> Jacob Salomon
+ jakesalomon@yahoo.com</code></pre>
+
+<h2 id="Abstract">Abstract</h2>
+
+<p>Creates a new DBspace in the current Informix server, subject to the options provided and default options.</p>
+
+<h2 id="Dependencies">Dependencies</h2>
+
+<ul>
+
+<li><p>DBI.pm: The general DataBase Interface used by all Perl programs that must access a commercial database. This is usually installed with the Perl core</p>
+
+</li>
+<li><p>DBD::Informix: Jonathan Leffler&#39;s Informix-specific package for Perl. Available at <a href="https://metacpan.org/pod/DBD::Informix">DBD::Informix </a></p>
+
+</li>
+<li><p>DBspaces.pm: The Perl module with the functions and methods used by all of the utilities in this package. Of course, it comes with this package. At this time available only on IIUG, not on CPAN.</p>
+
+</li>
+<li><p>UNLreport.pm: The Perl module that formats test output into neat columns for reports. This is available from CPAN at <a href="https://metacpan.org/pod/Data::UNLreport">Data::UNLreport.pm </a></p>
+
+</li>
+</ul>
+
+<h2 id="Synopsis-of-basic-options">Synopsis of basic options</h2>
+
+<p>new-dbspace [-X] -d &lt;dbspace&gt; [-p &lt;path&gt;] [-s &lt;size in kb&gt;] [{-M}, {-m &lt;path&gt;}]</p>
+
+<p>Note that the only required parameter is the name of the new DBspace</p>
+
+<ul>
+
+<li><p>-X Display equivalent shell commands for each step in the creation of the new DBspace but do not execute them. This is for debugging your command line; it&#39;s awkward to back out the creation of a new space. The default is to display the shell commands and execute Perl equivalents of those commands.</p>
+
+</li>
+<li><p>-d &lt;dbspace&gt; Specify the name of the new DBspace. If the DBspace exists already, we carp about it and exit.</p>
+
+</li>
+<li><p>-p &lt;path&gt; Specify the location - the file system - in which to create the first primary chunk of the new DBspace. This defaults to /ifmxdevp and, unless that file system is already full, there is no real reason to override this default.</p>
+
+</li>
+<li><p>-s &lt;size in kb&gt; Specify the size of the chunk, in KB. Defaults to 2GB minus the default size of a page for this machine/release. Check your local notes file ($INFORMIXDIR/SERVER/doc/ids_machine_notes_&lt;release&gt;.txt) for that information.</p>
+
+</li>
+<li><p>-m &lt;path&gt; Specify the location - the file system of the mirror chunk, if desired. This also has a default: /ifmxdevm. So if you want the mirror in the default location, you can use:</p>
+
+</li>
+<li><p>-M Just create the mirror chunk in the default mirror file system.</p>
+
+</li>
+</ul>
+
+<h2 id="Additional-options">Additional options</h2>
+
+<ul>
+
+<li><p>-k &lt;page size&gt; Specify the page size (in KB) for this DBspace. Default is usually 2 but for some hardware it may be 4. Check your local machine_notes file. (See the -s option)</p>
+
+</li>
+<li><p>-B Flag that this is a Blob space. It it strongly advised that you also suppy a page size parameter for the Blob space, in the form of:</p>
+
+</li>
+<li><p>-g &lt;page-multiple&gt; The size of a blob page in this blob space. This is not in K; it is data pages. For example, if yout default page dize is 4K and you specify -g 3 then every blob page in this blob space will be 12K; 3 X the size of a data page.</p>
+
+</li>
+<li><p>-t Specifies that this is a temp space.</p>
+
+</li>
+<li><p>-S Specifies that this a SmartBlobSpace (SBspace). It may be used with the -t option. But you cannot specify a blob page size for an SBspace.</p>
+
+</li>
+<li><p>-E Specifies that this is an EXTspace. We accept the syntax but really, this utility does not [yet] support EXTspaces. We will create a regular DBspace instead.</p>
+
+</li>
+</ul>
+
+<h2 id="Example">Example</h2>
+
+<p>$ new-dbspace -d fred_space -d /ifmxdevp -s 1000000 -M</p>
+
+<p>The output of this command will look like:</p>
+
+<pre><code> touch /ifmxdevp/file.00014
+ touch /ifmxdevm/file.00014
+ chmod 660 /ifmxdevp/file.00014
+ chmod 660 /ifmxdevm/file.00014
+ ln -s /ifmxdevp/file.00014 /ifmxdev/js_server.fred_space.P.001
+ ln -s /ifmxdevm/file.00014 /ifmxdev/js_server.fred_space.m.001
+ onspaces -c -d fred_space -k 2  -p /ifmxdev/js_server.fred_space.P.001 -o 0 -s 1000000 -m /ifmxdev/js_server.fred_space.m.001 0
+ Successfully created  new dbspace: fred_space</code></pre>
+
+<p>Notice the left-0 padding on the file number and the chunk number. Notice also the symlink name of the chunk file. The format is: /ifmxdev/&lt;server&gt;.&lt;dbspace&gt;.{P|m}.nnn</p>
+
+<h3 id="Additional-notes">Additional notes</h3>
+
+<p>The default directories for chunks symlinks, as well as the location of the &quot;raw&quot; files of the primary and mirror chunks, can all be monkeyed with using the file /ifmx-work/dbspace-defaults.cfg. So can the left-padding of zeroes on the chunk and file numbers. This will be better explained in the perldoc for the package DBspace.pm</p>
+
+
+</body>
+
+</html>
+
+

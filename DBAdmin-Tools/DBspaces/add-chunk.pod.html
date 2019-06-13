@@ -1,0 +1,128 @@
+<?xml version="1.0" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<title></title>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<link rev="made" href="mailto:root@localhost" />
+</head>
+
+<body>
+
+
+
+<ul id="index">
+  <li><a href="#Program-Name">Program Name</a>
+    <ul>
+      <li><a href="#Abstract">Abstract</a></li>
+      <li><a href="#Author">Author</a></li>
+      <li><a href="#Dependencies">Dependencies</a></li>
+      <li><a href="#Synopsys-of-operations">Synopsys of operations</a></li>
+      <li><a href="#Example">Example</a></li>
+    </ul>
+  </li>
+</ul>
+
+<h1 id="Program-Name">Program Name</h1>
+
+<p>add-chunk.pl (or just &quot;add-chunk&quot; if if you have set up the symlink for it)</p>
+
+<h2 id="Abstract">Abstract</h2>
+
+<p>Adds a chunk to an existing DBspace in the current informix instance (as determined by the INFORMIXSERVER environment variable)</p>
+
+<h2 id="Author">Author</h2>
+
+<pre><code> Jacob Salomon
+ jakesalomon@yahoo.com</code></pre>
+
+<h2 id="Dependencies">Dependencies</h2>
+
+<ul>
+
+<li><p>DBI.pm: The general DataBase Interface used by all Perl programs that must access a commercial database. This is usually installed with the Perl core</p>
+
+</li>
+<li><p>DBD::Informix: Jonathan Leffler&#39;s Informix-specific package for Perl. Available at <a href="http://metacpan.org/pod/DBD::Informix">DBD::Informix </a></p>
+
+</li>
+<li><p>DBspaces.pm: The Perl module with the functions and methods used by all of the utilities in this package. Of course, it comes with this package. At this time available only on IIUG, not on CPAN.</p>
+
+</li>
+<li><p>UNLreport.pm: The Perl module that formats test output into neat columns for reports. This is available from CPAN at <a href="http://metacpan.org/pod/Data::UNLreport">Data::UNLreport.pm </a></p>
+
+</li>
+</ul>
+
+<h2 id="Synopsys-of-operations">Synopsys of operations</h2>
+
+<p>add-chunk [-X] -d &lt;dbspace&gt; [-p &lt;path&gt;] [-s &lt;size&gt;] [-m &lt;path&gt;] [-c &lt;count&gt;]</p>
+
+<p>The DBspace parameter is required and it must exist.</p>
+
+<ul>
+
+<li><p>-X Displays shell commands equivalent to the steps that this program will perform. Used for debugging or just making sure of what will go where.</p>
+
+</li>
+<li><p>-d &lt;dbspace&gt; Names the DBspace to which we wish to add a chunk. Obviously, this is a required parameter; how can we know which DBspace you wish to agument?</p>
+
+</li>
+<li><p>-p &lt;path&gt; (Optional) This is the top level directory or file system of where to create the chunk &quot;raw&quot; file for the primary chunk (as opposed to the mirror chunk; see the -m option). The default is determined in the file $IFMX_WORK/defaults; if that file does not exist it will be /ifmxdevp. Note that the defaults file may specify a subdirectory as well. This is discussed in the perldoc output on DBspaces.pm</p>
+
+</li>
+<li><p>-s &lt;size&gt; (Optional but strongly recommended) This is the size of the new chunk in KB. If not provided it will be 2GB - the root page size of the server. So for a 2K root page size, the default will be 2097150 and for a 4K root page size (seldom used) this will be 2097148.</p>
+
+</li>
+<li><p>-m &lt;path&gt; (As optional as -p) This is the top level directory for the &quot;raw file&quot; of the mirror chunk. The default is /ifmxdevm, and is subject the the same subdirectory issues as is the primary chunk.</p>
+
+</li>
+<li><p>-c &lt;count&gt; (Optional) If you omit this, we will add one chunk (and its mirror) to the DBspace. But you can add any number of chunks in a single command using the -c option. apply to the mirror chunk as to the promary chunk.</p>
+
+</li>
+</ul>
+
+<h2 id="Example">Example</h2>
+
+<p>informix:/home/informix:$ add-chunk -d index_dbs -c 4</p>
+
+<pre><code> touch /ifmxdevp/file.00014
+ touch /ifmxdevm/file.00014
+ chmod 660 /ifmxdevp/file.00014
+ chmod 660 /ifmxdevm/file.00014
+ ln -s /ifmxdevp/file.00014 /ifmxdev/js_server.index_dbs.P.002
+ ln -s /ifmxdevm/file.00014 /ifmxdev/js_server.index_dbs.m.002
+ onspaces -a index_dbs -p /ifmxdev/js_server.index_dbs.P.002 -o 0 -s 2097144 -m /ifmxdev/js_server.index_dbs.m.002 0
+
+ touch /ifmxdevp/file.00015
+ touch /ifmxdevm/file.00015
+ chmod 660 /ifmxdevp/file.00015
+ chmod 660 /ifmxdevm/file.00015
+ ln -s /ifmxdevp/file.00015 /ifmxdev/js_server.index_dbs.P.003
+ ln -s /ifmxdevm/file.00015 /ifmxdev/js_server.index_dbs.m.003
+ onspaces -a index_dbs -p /ifmxdev/js_server.index_dbs.P.003 -o 0 -s 2097144 -m /ifmxdev/js_server.index_dbs.m.003 0
+
+ touch /ifmxdevp/file.00016
+ touch /ifmxdevm/file.00016
+ chmod 660 /ifmxdevp/file.00016
+ chmod 660 /ifmxdevm/file.00016
+ ln -s /ifmxdevp/file.00016 /ifmxdev/js_server.index_dbs.P.004
+ ln -s /ifmxdevm/file.00016 /ifmxdev/js_server.index_dbs.m.004
+ onspaces -a index_dbs -p /ifmxdev/js_server.index_dbs.P.004 -o 0 -s 2097144 -m /ifmxdev/js_server.index_dbs.m.004 0
+
+ touch /ifmxdevp/file.00017
+ touch /ifmxdevm/file.00017
+ chmod 660 /ifmxdevp/file.00017
+ chmod 660 /ifmxdevm/file.00017
+ ln -s /ifmxdevp/file.00017 /ifmxdev/js_server.index_dbs.P.005
+ ln -s /ifmxdevm/file.00017 /ifmxdev/js_server.index_dbs.m.005
+ onspaces -a index_dbs -p /ifmxdev/js_server.index_dbs.P.005 -o 0 -s 2097144 -m /ifmxdev/js_server.index_dbs.m.005 0
+
+ Added 4 of 4 chunks to dbspace index_dbs</code></pre>
+
+
+</body>
+
+</html>
+
+

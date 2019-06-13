@@ -1,0 +1,128 @@
+<?xml version="1.0" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<title></title>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<link rev="made" href="mailto:root@localhost" />
+</head>
+
+<body>
+
+
+
+<ul id="index">
+  <li><a href="#Program-name">Program name</a>
+    <ul>
+      <li><a href="#Abstract">Abstract</a></li>
+      <li><a href="#Author">Author</a></li>
+      <li><a href="#Dependencies">Dependencies</a></li>
+      <li><a href="#Synopsis-of-operations">Synopsis of operations</a></li>
+      <li><a href="#Explanation-and-Examples">Explanation and Examples</a>
+        <ul>
+          <li><a href="#Example">Example:</a></li>
+        </ul>
+      </li>
+      <li><a href="#One-more-note">One more note</a></li>
+    </ul>
+  </li>
+</ul>
+
+<h1 id="Program-name">Program name</h1>
+
+<p>drop-chunk (or drop-chunk.pl if you have not created appropriate symlink)</p>
+
+<h2 id="Abstract">Abstract</h2>
+
+<p>Drops the indicated chunk from a DBspace.</p>
+
+<h2 id="Author">Author</h2>
+
+<pre><code> Jacob Salomon
+ jakesalomon@yahoo.com</code></pre>
+
+<h2 id="Dependencies">Dependencies</h2>
+
+<ul>
+
+<li><p>DBI.pm: The general DataBase Interface used by all Perl programs that must access a commercial database. This is usually installed with the Perl core</p>
+
+</li>
+<li><p>DBD::Informix: Jonathan Leffler&#39;s Informix-specific package for Perl. Available at <a href="https://metacpan.org/pod/DBD::Informix">DBD::Informix </a></p>
+
+</li>
+<li><p>DBspaces.pm: The Perl module with the functions and methods used by all of the utilities in this package. Of course, it comes with this package. At this time available only on IIUG, not on CPAN.</p>
+
+</li>
+<li><p>UNLreport.pm: The Perl module that formats test output into neat columns for reports. This is available from CPAN at <a href="https://metacpan.org/pod/Data::UNLreport">Data::UNLreport.pm </a></p>
+
+</li>
+</ul>
+
+<h2 id="Synopsis-of-operations">Synopsis of operations</h2>
+
+<p>drop-chunk [-X] -d &lt;dbspace&gt; -n &lt;relative chunk number&gt;</p>
+
+<p>Note that the -d and -n options are both required</p>
+
+<ul>
+
+<li><p>-X (Optional) flag to tell me not to actually execute anything but to display equivalent shell commands to accomplish the the operation.</p>
+
+</li>
+<li><p>-d &lt;DBspace&gt; Specify the name of the DBspace to lose a chunk</p>
+
+</li>
+<li><p>-n &lt;Relative chunk number&gt; Specify which chunk of the DBspace to drop. Note that this number is not fixed. For example, if I drop chunk[3] for a 4 chunk DBspace, the former chunk[4] will become chunk[3].</p>
+
+</li>
+</ul>
+
+<h2 id="Explanation-and-Examples">Explanation and Examples</h2>
+
+<p>Question: So how do I see which chunk is in which position?</p>
+
+<p>Answer: By first running:</p>
+
+<pre><code> $ spaces -ch &lt;dbspace&gt;</code></pre>
+
+<h3 id="Example">Example:</h3>
+
+<pre><code> $ spaces --chunks data_dbs
+ DBspace  Type DNum Ord State  CNum PgSize NumPages FreePges %-Full ofs Chunk-File                        Raw-File
+ data_dbs ---M    6   1 PN----    6  16384    25000    22360  10.56   0 /ifmxdev/js_server.data_dbs.P.001 /ifmxdevp/file.00006
+ data_dbs ---M    6   1 MN----    6  16384    25000    22360  10.56   0 /ifmxdev/js_server.data_dbs.m.001 /ifmxdevm/file.00006
+ data_dbs ---M    6   2 PN----   11  16384     6250     6247   0.05   0 /ifmxdev/js_server.data_dbs.P.002 /ifmxdevp/file.00011
+ data_dbs ---M    6   2 MN----   11  16384     6250     6247   0.05   0 /ifmxdev/js_server.data_dbs.m.002 /ifmxdevm/file.00011
+ data_dbs ---M    6   3 PN----   12  16384     6250     6247   0.05   0 /ifmxdev/js_server.data_dbs.P.003 /ifmxdevp/file.00012
+ data_dbs ---M    6   3 MN----   12  16384     6250     6247   0.05   0 /ifmxdev/js_server.data_dbs.m.003 /ifmxdevm/file.00012
+ data_dbs ---M    6   4 PN----   13  16384     6250     6247   0.05   0 /ifmxdev/js_server.data_dbs.P.004 /ifmxdevp/file.00013
+ data_dbs ---M    6   4 MN----   13  16384     6250     6247   0.05   0 /ifmxdev/js_server.data_dbs.m.004 /ifmxdevm/file.00013</code></pre>
+
+<p>Note the column heading &quot;Ord&quot; - the chunk order number. Now suppose we wish to drop chunk[3]. For this example we will use the -X option because we want to see what actions will be taken.</p>
+
+<pre><code> $ drop-chunk -X -d data_dbs -n 3
+  
+ onspaces -d data_dbs -p /ifmxdev/js_server.data_dbs.P.003 -o 0 -y
+ rm /ifmxdev/js_server.data_dbs.P.003;
+ rm /ifmxdev/js_server.data_dbs.m.003;
+ mv /ifmxdevp/file.00012 /ifmxdevp/file.00012.NEE-js_server.data_dbs.P.003
+ mv /ifmxdevm/file.00012 /ifmxdevm/file.00012.NEE-js_server.data_dbs.m.003
+ Successfully (ahem) dropped chunk data_dbs[3] from server js_server</code></pre>
+
+<p>Notice also the (ahem) in the success message, a reassurance that nothing has been dropped or changed.</p>
+
+<p>As you can see, while the chunk has been dropped, we remove the symbolic link for that chunk but keep the raw file around, renaming it for the chunk that had previously referenced it. This way, if you realize you should not have done so, you can easily recreate the symlink and recover from a backup from before that drop.</p>
+
+<h2 id="One-more-note">One more note</h2>
+
+<p>You cannot use this utility to drop the first chunk of a DBspace; for that you must use the drop-dbspace utility. For information on that one, type</p>
+
+<pre><code> $ perldoc drop-dbspace</code></pre>
+
+
+</body>
+
+</html>
+
+

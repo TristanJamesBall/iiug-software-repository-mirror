@@ -1,0 +1,215 @@
+<?xml version="1.0" ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<title></title>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<link rev="made" href="mailto:root@localhost" />
+</head>
+
+<body>
+
+
+
+<ul id="index">
+  <li><a href="#Module-Name">Module Name</a>
+    <ul>
+      <li><a href="#Author">Author</a></li>
+      <li><a href="#Abstract">Abstract</a></li>
+      <li><a href="#Preface-and-Discussion">Preface and Discussion</a></li>
+      <li><a href="#Default-settings">Default settings</a></li>
+      <li><a href="#Discussion-about-object-oriented-ness-of-this-module">Discussion about object-oriented-ness of this module.</a></li>
+      <li><a href="#Configuration-of-these-defaults">Configuration of these defaults</a></li>
+      <li><a href="#Finally:-Methods-and-Functions">Finally: Methods and Functions</a></li>
+    </ul>
+  </li>
+</ul>
+
+<h1 id="Module-Name">Module Name</h1>
+
+<p>DBspaces.pm</p>
+
+<h2 id="Author">Author</h2>
+
+<pre><code> Jacob Salomon
+ jakesalomon@yahoo.com</code></pre>
+
+<h2 id="Abstract">Abstract</h2>
+
+<p>This module contains a large number of utility functions relating to the maintenance and monitoring of DBspaces and Chunks. These utilities are:</p>
+
+<ul>
+
+<li><p>new-dbspace: Creates a new DBspace (kinda obvious by name, eh?)</p>
+
+</li>
+<li><p>add-chunk: Adds a chunk to an existing DBspace</p>
+
+</li>
+<li><p>drop-chunk: Drops the indicated chunk from a DBspace (iff empty)</p>
+
+</li>
+<li><p>drop-dbspace: Drops the indicated DBspace</p>
+
+</li>
+<li><p>spaces: Displays information about the DBspaces and chunks</p>
+
+</li>
+<li><p>dup-spaces: Regenerates the onspaces commands that would rebuild this server</p>
+
+</li>
+<li><p>extents: Displays information on all extents of a table. This steps out of the DBspace/chunk business but it does use this module.</p>
+
+<p>Note that all these utilities also use UNLreport.pm but that&#39;s another issue. Also note that each of these utilities has its own perldoc page.</p>
+
+</li>
+</ul>
+
+<h2 id="Preface-and-Discussion">Preface and Discussion</h2>
+
+<p>This module and the first four utilities listed establish a naming convention and directory placement for the chunk files and the symbolic links that reference them. Recall that ideally, all chunk file names in a server are symbolic links to their &quot;device&quot; files.</p>
+
+<p>The reason I quoted &quot;device&quot; is that it actually creates flat files, creating symbolic links to those flat files. The well-known Informix preference for character device files is somewhat obsolete since release 11.5 or so. The data pages get flushed to the drive just as quickly as if they had been based on a raw character device.</p>
+
+<p>Another advantage of using flat file chunks is that they can be set to automatically extend as needed (if the DBspace is not mirrored). If you wish or a chunk to autoextend, please see <a href="https://www.ibm.com/support/knowledgecenter/SSGU8G_12.1.0/com.ibm.admin.doc/ids_admin_1368.htm/">this page in the IBM Knowledge Center</a> or Chapter 9 in the Administrator&#39;s Guide, the section titled <b>Marking a chunk as extendable</b>. (Just search for that string in the PDF of the Administrator&#39;s Guide.) Note that these utilities do not directly support for chunk auto-extension but neither do they interfere.</p>
+
+<h2 id="Default-settings">Default settings</h2>
+
+<p>The new-dbspace and add-chunk utilities operate with certain defaults. THese are for the location and layout of the chunk file names and the symbolic links that reference the chunk file. (Remember, the server knows them only by the symbolic link names.) These can be overridden by a configuration file but more on that later. In the Informix server in which these utilities were tested:</p>
+
+<ul>
+
+<li><p>All of the symlinks, both for primary and mirror chunks, are in the same directory, /ifmxdev.</p>
+
+</li>
+<li><p>All of the primary chunk &quot;raw&quot; files are in directory /ifmxdevp</p>
+
+</li>
+<li><p>All of the mirror chunk &quot;raw&quot; files are in directory /ifmxdevm</p>
+
+</li>
+<li><p>The format of a chunk symbolic link name includes a DBspace-relative chunk number, zero-padded to three places. Example: <code>js_server.data_dbs.P.003</code>; that is: <span style="white-space: nowrap;">{server name}.{dbspace}.{P or m}.{number}</span> In this setup, a DBspace can have up to 999 chunks without messing up the neat scheme. (Although over 100 chunks to a single DBspace sounds like a lot, I developed these utilities on a server where one DBspace had over 60.) Note that <i>P</i> stands for Primary and <i>m</i> for mirror.</p>
+
+</li>
+<li><p>The format of a &quot;raw&quot; file (I think I&#39;ll stop quoting that now) is simply file.&lt;number 0-padded to 5 places&gt;. For example: <code>file.00012</code>. Thus the complete picture of one chunk file looks like this: <span style="white-space: nowrap;">/ifmxdev/js_server.data_dbs.P.003 -</span> /ifmxdevp/file.00012&gt; while the mirror chunk&#39;s setup looks like <span style="white-space: nowrap;">/ifmxdev/js_server.data_dbs.m.003 -</span> /ifmxdevm/file.00012&gt;</p>
+
+</li>
+<li><p>The default chunk size is the original (2GB - 2K), the largest chunk you can have in a 2K-page server without <i>large chunks enabled</i>.</p>
+
+</li>
+</ul>
+
+<h2 id="Discussion-about-object-oriented-ness-of-this-module">Discussion about object-oriented-ness of this module.</h2>
+
+<p>This module was originally written as a repository for common functions needed by the utilities listed above. The notion of making it object oriented did not occur to the author until it had grown into a 500-pound gorilla.</p>
+
+<p>Should you peek into the code you will see the tell-tale &quot;bless&quot; command. There was some effort to retrofit this into the object-oriented model. This effort has been pretty much abandoned. As interesting as it would be, I doubt it would improve functionality enough to be worth the effort of retrofitting all the dependent utilities.</p>
+
+<h2 id="Configuration-of-these-defaults">Configuration of these defaults</h2>
+
+<p>When this module starts up, it will try to read a configuration file to set those defaults. If the the file is not found, there are defaults values already set up in the BEGIN block. The configuration file can override some or all of these defaults. In the environment where these were developed, the file is /ifmx-work/dbspace-defaults.cfg. If you prefer, you can set an environment variable, DBSPACE_DEFAULTS to the path of your choice. Here is that file in my environment:</p>
+
+<pre><code> $ cat /ifmx-work/dbspace-defaults.cfg
+ # dbspace_defaults.cfg
+ # Defaults for DBspace file location, chunk size and page size.
+ #
+ primary_path    /ifmxdevp
+ #primary_sub_path       # Leave this to hard-coded default
+ mirror_path     /ifmxdevm
+ #mirror_sub_path
+ chunk_path      /ifmxdev
+ #chunk_sub_path         # Also leave this to hard-coded default
+ chunk_decimals  3
+ raw_decimals    5
+ chunk_size      2000000
+ data_page_size  2       # That is 2K, of course. For -k option
+ blob_page_size  2       # For -g option on blob pages</code></pre>
+
+<h2 id="Finally:-Methods-and-Functions">Finally: Methods and Functions</h2>
+
+<p>Note that although this module exports many functions, only those more likely to be used by someone else have been documented here. I may expand the list as time goes on, if this module gets used by others.</p>
+
+<ul>
+
+<li><p>dbspace_defaults()</p>
+
+<p>Returns a reference to a hash keyed on the parameters described in dbspace-defaults.cfg, containing the current values for those parameters.</p>
+
+<p>Usage: $def_hash = dbspace_defaults();</p>
+
+</li>
+<li><p>dbspace_pages()</p>
+
+<p>This is the heart of this entire package. It returns a hash whose elements are a pair of array references. This is data distilled from the output of the <b>onstat -d</b> command.</p>
+
+<ul>
+
+<li><p>{dbspaces} An array reference whose elements are hashes of DBspaces information, distilled from the DBspaces section of onstat -d.</p>
+
+</li>
+<li><p>{chunks} An array reference whose elements are hashes of chunk information, distilled from the chunk section of that command.</p>
+
+</li>
+</ul>
+
+<p>The arrays are keyed on the DBspace number and chunk number, respectively. However, since there may be gaps caused by deleted DBspaces and chunks, there may be a number of dummy entries.</p>
+
+<p>In retrospect, these could have been hashes rather than arrays, with the DBpsace elements keyed by the name of the DBspace and the chunks keyed on chunk number but as hashes, not arrays. Let&#39;s consider this a back-burner wish-list item, if I get the opportunity for such a revision. But as mentioned above, it would take too long and too much effort to fix this and it works quite well as is.</p>
+
+<p>As mentioned above, this module is not quite object oriented. Hence, the components of the returned hash are not encapsulated. The code in the accompanying utilities calls dbspace_pages(), then assigns regular variables to reference the arrays, something like this:</p>
+
+<pre><code> my $dbspace_info = dbspace_pages();         # Get all vital stats
+ my ($dbspaces, $chunks) = @{$dbspace_info}{qw(dbspaces chunks)};</code></pre>
+
+<p>It then goes on to reference the arrays using the references $dbspaces and $chunks.</p>
+
+</li>
+<li><p>large_chunks_enabled():</p>
+
+<p>This quickie just returns a flag - 1 or 0 - to tell me if <i>expanded chunk capacity</i> is enabled. You must call dbspace_pages() before calling large_chunks_enabled(). Failure to do so will cause an abort.</p>
+
+</li>
+<li><p>order_chunks()</p>
+
+<p>Usage: $dbspace_info-&gt;order_chunks();</p>
+
+<p>Returns: Well, actually, nothing. But it does a couple of things to the {chunks} array in the dbspace_info structure:</p>
+
+<ul>
+
+<li><p>The chunks array is now sorted by (DBspace number, DBspace-relative chunk number)</p>
+
+</li>
+<li><p>It adds two fields to each item in the chunks array:</p>
+
+<ul>
+
+<li><p>{next_chunk} This is the actual chunk number (relative to the server) of the next chunk on this DBspace. This value is 0 for the last chunk of a DBspace.</p>
+
+</li>
+<li><p>{order_number} This is the order of the chunk within its DBspace. This is not a fixed number; if you were to delete chunk[2] of a DBspace, the former chunk[3] would be displayed as chunk[2] next time you run the spaces command.</p>
+
+</li>
+</ul>
+
+</li>
+</ul>
+
+</li>
+<li><p>expand_symlinks()</p>
+
+<p>Usage: $chunk_list_ref = $dbspace_info-&gt;expand_symlinks();</p>
+
+<p>This function chases down the symbolic link of each chunk file and adds that in a new field, {raw_file}, to each item in the {chunks} array of the $dbspace_info structure. If the chunk as a mirror, is also adds field {mraw_file} to the chunk&#39;s item.</p>
+
+<p><i>Note: It also adds {sym_chain} and {msym_chain}, a complete chase-down of the chain of symbolic links of each chunk. I am considering deprecating this feature.</i></p>
+
+</li>
+</ul>
+
+
+</body>
+
+</html>
+
+
