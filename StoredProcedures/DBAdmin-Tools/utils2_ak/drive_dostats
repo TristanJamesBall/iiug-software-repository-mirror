@@ -1,0 +1,259 @@
+#! /usr/bin/ksh
+# 
+# Distribute tables amoung N copies of dostats running in parallel.
+#
+# $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/drive_dostats,v 1.10 2010/12/07 18:07:06 art Exp art $
+# $Author: art $
+# $Id: drive_dostats,v 1.10 2010/12/07 18:07:06 art Exp art $
+#
+
+export ArgsOK=0
+
+function Usage {
+   if [[ ArgsOK -ne 1 ]]; then
+      echo " "
+      echo "Usage:"
+      echo "  $(basename $1) nprocs dbs [tablespec] [-x@excl] [-xexctbl] [dostats options]"
+      echo "                                   [-a] [-i@incl] [-iinctbl] "
+      echo " "
+      echo "  Driver script to run 'nprocs' copies of dostats each working on a subset of"
+      echo "  the requested tables."
+      echo " "
+      echo "  tablespec - a MATCHES style wildcard to select tables to include"
+      echo "  -a - Process smallest tables first."
+      echo "  -x@excl   - excl is a file containing tablenames to ignore"
+      echo "  -xexctbl  - exctbl is a tablename to ignore"
+      echo "       Multiple -x and -x@ options are accepted and can be mixed"
+      echo "  -i@incl   - incl is a file containing tablenames to process"
+      echo "  -iinctbl  - inctbl is a tablename to process"
+      echo "       Multiple -i and -i@ options are accepted and can be mixed"
+      echo "  dostats options - Most dostats options are passed on and are valid."
+      echo "            Some have no meaning and will fail."
+      echo "  Mixing -x/-x@ and -i/-i@ options only tables which appear in the include"
+      echo "  list but do not appear in the exclude list will be processed.  Mixing "
+      echo "  these options should be carefully considered and planned to avoid "
+      echo "  unexpected results. "
+      echo " "
+      ArgsOK=1
+      exit $2
+   fi
+}
+
+trap "Usage $0 1" EXIT 
+
+order="desc"
+
+if [[ $# -lt 2 ]]; then
+   Usage $0 1
+fi
+if [[ $2 = -* || $1 = -* ]]; then
+   Usage $0 1
+fi
+
+typeset -i nprocs
+nprocs=$1
+if [[ $nprocs -le 0 ]]; then 
+   Usage $0 1
+fi
+
+dbase=$2
+if [[ $# -ge 3 && $3 != -* ]]; then
+    tablespec="$3"
+    shift 3
+else
+    tablespec='*'
+    shift 2
+fi
+
+doCatalog=0
+TMPDIR=${TMPDIR:=/tmp}
+exclude="$TMPDIR/drive_dostats.excludes"
+cat /dev/null >$exclude
+excl=''
+include="$TMPDIR/drive_dostats.includes"
+cat /dev/null >$include
+incl=''
+xsingles=0
+isingles=0
+
+while [[ $# -gt 0 && $1 = -* ]]; do
+    # Pull out sort order option
+    if [[ $1 = -a ]]; then
+	order="asc";
+	shift;
+	continue;
+    fi
+
+    # Pull out exclude options
+    if [[ $1 = -x@* ]]; then
+	excl="$excl $( ksh -c "ls ${1##-??}" )";
+	shift 1;
+	continue;
+    elif [[ $1 = -x* ]]; then
+	echo "${1##-x}" >> $exclude;
+	xsingles=1;
+	shift 1;
+	continue;
+    fi
+
+    # Pull out include options
+    if [[ $1 = -i@* ]]; then
+	incl="$incl $( ksh -c "ls ${1##-??}" )";
+	shift 1;
+	continue;
+    elif [[ $1 = -i* ]]; then
+	echo "${1##-i}" >> $include;
+	isingles=1;
+	shift 1;
+	continue;
+    fi
+
+    if [[ $1 = -m ]]; then
+	echo "Including catalog tables"
+	doCatalog=1;
+    fi
+
+    # Any remaining args belong to dostats, append to the arg list.
+    if [[ $# -ge 2 &&  $2 != -* ]]; then
+	ARGS="$ARGS $1 $2"
+	shift 2;
+    else
+	ARGS="$ARGS $1";
+	shift 1;
+    fi
+done
+
+if [[ $xsingles -eq 1 ]]; then
+    # Individual excludes specified, add that file to the exclude files list.
+    excl="$excl $exclude"
+fi
+
+if [[ $isingles -eq 1 ]]; then
+    # Individual includes specified, add that file to the include files list.
+    incl="$incl $include"
+fi
+
+ArgsOK=1
+
+pid=$$
+tmpbase=$(basename $0)
+tmpbase=${TMPDIR:=/tmp}/${tmpbase%.*}.$$
+TMPUNLOAD=$tmpbase.unl
+
+typeset -i ix cnt
+
+echo "excl=$excl"
+echo "excludes=$excludes"
+# Eliminate system tables by taking a dump of 'real' tabnames to join later
+# Also filter out excludes now
+{
+	echo "create temp table dr_dostat_excl (tabname char(128)) with no log;"
+	for file in $excl; do
+		echo "file=$file" >&2
+		echo "load from \"$file\" insert into dr_dostat_excl;"
+	done
+	echo "create temp table dr_dostat_incl (tabname char(128)) with no log;"
+	for file in $incl; do
+		echo "Includes file = $file" >&2
+		echo "load from \"$file\" insert into dr_dostat_incl;"
+	done
+	echo "select count(*) from dr_dostat_excl;"
+	echo "unload to \"$TMPUNLOAD\" "
+	echo "select tabname "
+	echo "from systables "
+	echo "where tabtype = 'T' "
+	if [[ doCatalog -eq 0 ]]; then
+	    echo "and tabid > 99 ";
+	fi
+	echo "  and tabname matches \"$tablespec\" "
+	if [[ -n $excl ]]; then
+		echo "  and tabname NOT IN (SELECT tabname from dr_dostat_excl)"
+	fi
+	if [[ -n $incl ]]; then
+		echo "  and tabname IN (SELECT tabname from dr_dostat_incl)"
+	fi
+} | dbaccess -e $dbase -
+# exit 0
+
+# Recreate the list ordered by number of rows
+# A more refined version might make a calculation based on rowsize or ncols
+# and number of columns, but this is a good start.
+#
+dbaccess -e sysmaster - <<EOF
+create temp table dostats_tables (tabname char(128)) with no log;
+load from "$TMPUNLOAD"
+insert into dostats_tables;
+unload to "$TMPUNLOAD"
+select stn.tabname, sum(nrows)
+from systabnames stn, sysptnhdr sp, dostats_tables dt
+where stn.dbsname = "$dbase"
+  and stn.partnum = sp.partnum
+  and dt.tabname = stn.tabname
+group by 1
+order by 2 $order;
+EOF
+
+ix=0
+cnt=0
+if [[ ! -s $TMPUNLOAD ]]; then
+    echo "No tables found matching spec!"
+    ArgsOK=0
+    Usage $0 4
+fi
+
+while [[ $ix -lt $nprocs ]]; do
+    touch $tmpbase.$ix
+    LOG[$ix]=$tmpbase.$ix.log
+    ix=$(( ix + 1 ))
+done
+
+# OK, now divvy up the tables into $nprocs separate lists to pass into dostats
+which=0
+sweep=1
+IFS="|"
+exec <$TMPUNLOAD
+while read name rows junk ; do
+    which=$(( cnt % $nprocs ))
+    echo $name >>$tmpbase.$which
+    if [[ $sweep -eq 1 ]]; then
+        cnt=$(( cnt + 1 ))
+    else
+        cnt=$(( cnt - 1 ))
+    fi
+    if [[ $cnt -ge $nprocs ]]; then
+	cnt=$(( nprocs - 1 ))
+	sweep=0
+    elif [[ $cnt -lt 0 ]]; then
+	cnt=0
+	sweep=1
+    fi
+done
+
+echo "ARGS are: $ARGS"
+
+ix=0
+while [[ $ix -lt $nprocs ]]; do
+    echo "dostats -d $dbase -t none -i@$tmpbase.$ix $ARGS"
+    eval dostats -d $dbase -t none -i@$tmpbase.$ix $ARGS 2>${LOG[$ix]} 1>&2 &
+    ix=$(( ix + 1 ))
+done
+
+echo Waiting for $procs copies of dostats to complete
+wait
+
+echo "Recompiling stored routines..."
+echo "dostats $ARGS -d $dbase - p"
+dostats $ARGS -d $dbase -p >$tmpbase.procs.log 2>&1
+
+ix=0
+echo Dostats complete logfiles are:
+while [[ $ix -lt $nprocs ]]; do
+    rm -f $tmpbase.$ix
+    echo "        ${LOG[$ix]}"
+    ix=$(( ix + 1 ))
+done
+echo "        $tmpbase.procs.log"
+rm -f $TMPUNLOAD
+rm -f $exclude $include
+# EOF - drive_dostats
+

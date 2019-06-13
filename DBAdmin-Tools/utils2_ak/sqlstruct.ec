@@ -19,11 +19,14 @@
 
   RCS Header
   ----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/sqlstruct.ec,v 1.38 2015/03/10 15:10:39 art Exp $
+  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/sqlstruct.ec,v 1.39 2016/06/27 21:24:36 art Exp $
 
   RCS Log
   -------
   $Log: sqlstruct.ec,v $
+  Revision 1.39  2016/06/27 21:24:36  art
+  Updated copyright notice.
+
   Revision 1.38  2015/03/10 15:10:39  art
   Added -S - generate SQL schema and -T - generate SQL temp table schema.
 
@@ -160,7 +163,7 @@ EXEC SQL INCLUDE sqlstype;
 EXEC SQL INCLUDE datetime;
 EXEC SQL INCLUDE varchar;
 
-static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/sqlstruct.ec,v 1.38 2015/03/10 15:10:39 art Exp $";
+static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/sqlstruct.ec,v 1.39 2016/06/27 21:24:36 art Exp $";
 
 extern struct sqlca_s sqlca;
 
@@ -225,8 +228,8 @@ int main(int argc, char *argv[])
         switch(c) {
 	case 'V':
 	    fprintf( stderr,
-		     "sqlstruct.ec Revison: %s.  Copyright 1990-2013, Art S. Kagel\n",
-		     "$Revision: 1.38 $" );
+		     "sqlstruct.ec Revison: %s.  Copyright 1990-2016, Art S. Kagel\n",
+		     "$Revision: 1.39 $" );
 	    return 0;
 	    break;
 	case 'T':

@@ -14,18 +14,93 @@
 
   Creation Date: May 16, 1996
 
-  Version: $Id: dostats_ng.ec,v 1.48 2015/03/26 13:46:59 art Exp $
+  Version: $Id: dostats_ng.ec,v 1.69 2019/02/06 20:11:29 art Exp art $
 
   Usage:    dostats [-h hostname] -d databasename [-t tablename] [-f filename]
   See usage function for current usage.
 
   RCS Header
   ----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.48 2015/03/26 13:46:59 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.69 2019/02/06 20:11:29 art Exp art $
 
   RCS Log
   -------
   $Log: dostats_ng.ec,v $
+  Revision 1.69  2019/02/06 20:11:29  art
+  Typo.
+
+  Revision 1.68  2019/02/06 20:08:01  art
+  Improved some error handling.
+
+  Revision 1.67  2019/02/06 16:19:18  art
+  Fixed problem with handling routines that have OUT and INOUT parameters.
+  Thanks to Richard Fahey for pressing this issue.
+
+  Revision 1.66  2019/01/10 23:17:04  art
+  Fixed problems with long hostnames and unusual parameter types in handling
+  stored procedures. Thanks to Richard Fahey for pointing these out and
+  suggesting fixes.
+
+  Revision 1.65  2018/12/28 20:09:52  art
+  Expanded hostname to accept 32 characters (was 18). Thanks to Rick Fahey
+  for catching this old quirk.
+
+  Revision 1.64  2018/04/17 19:43:25  art
+  Fixed handling of timeseries parameters to procedures.
+
+  Revision 1.63  2018/04/17 18:59:19  art
+  Removed debug.
+
+  Revision 1.62  2018/04/17 18:55:26  art
+  Fixed processing of procedure args that are extended types.
+
+  Revision 1.61  2017/05/22 16:29:55  art
+  Added verbose message about isolation levels ignored for non-logged databases.
+
+  Revision 1.60  2017/05/22 16:23:23  art
+  Fixed so no ISOLATION setting in non-logged databases.
+
+  Revision 1.59  2017/04/20 19:59:12  art
+  Modified readlist() to strip carriage returns from Windows files for -i & -e.
+  Thanks to Randy Kennedy for illuminating this need.
+
+  Revision 1.58  2017/02/26 19:10:58  art
+  Fixed -Z to accept percentages < 1.0 for sampling by a percent of rows in addition to min row count.
+
+  Revision 1.57  2016/12/14 00:35:06  art
+  Fixed usage.
+
+  Revision 1.56  2016/12/13 20:12:05  art
+  Fixed issue with UTF8 locale databases.
+
+  Revision 1.55  2016/12/12 21:35:38  art
+  Kludge to ignore procedures named 'null'.
+
+  Revision 1.54  2016/09/26 21:18:37  art
+  Added new option --include-owner to get past weird procedure names that are a keyword.
+
+  Revision 1.53  2016/06/29 03:15:40  art
+  Fixed small table handling. Didn't like the way it was working.
+
+  Revision 1.52  2016/06/27 21:08:14  art
+  Added new options: --small-tables-high and --small-tables-threshold to
+  process tables with few rows using HIGH distributions only. The size
+  threshold is set by --small-tables-threshold or by --aus-thresholds and
+  the AUS_SMALL_TABLES record in sysadmin.ph_thresholds.
+
+  Revision 1.51  2016/06/27 19:30:09  art
+  Replaced sysactptnhdr with sysptnhdr. Turns out sysactptnhdr is not reliable as
+  it only contains tables that are active at the time it is queried. Also updated
+  the copyright notice.
+
+  Revision 1.50  2015/09/30 16:41:47  art
+  Added verbose tracking of the --distributions-high option.
+
+  Revision 1.49  2015/09/30 16:21:22  art
+  Added new option: --distributions-high. Allows the user to provide a
+  list of columns that must have HIGH distributions.  This overrides
+  the default distributions for those columns.
+
   Revision 1.48  2015/03/26 13:46:59  art
   Minor enhancements around --aus-thresholds.  Added verbose display for these
   settings.
@@ -224,6 +299,7 @@
 #include <errno.h>
 #if !defined(NOTIMINGS)
 #include <time.h>
+#include <sys/time.h>
 #endif
 #if defined(i386) || defined(linux) || defined(__hpux)
 #include <string.h>
@@ -246,7 +322,7 @@
 #define TRUE (!FALSE)
 #endif
 #define Version "7.00 - NG"
-#define Revision "$Revision: 1.48 $ - NG"
+#define Revision "$Revision: 1.69 $ - NG"
 
 EXEC SQL INCLUDE sqlhdr;
 EXEC SQL INCLUDE sqlca;
@@ -254,9 +330,11 @@ EXEC SQL INCLUDE sqltypes;
 EXEC SQL INCLUDE datetime;
 EXEC SQL INCLUDE locator;
 
-static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.48 2015/03/26 13:46:59 art Exp $";
+static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.69 2019/02/06 20:11:29 art Exp art $";
 
 static struct sqlca_s local_sqlca;
+
+int return_coltypes( int prcid, char *procstr );
 
 EXEC SQL BEGIN DECLARE SECTION;
 struct {
@@ -280,18 +358,23 @@ typedef struct S_BLOBBUFF {
     int bbsize, global_length, full_length;
 } blobbuff_t;
 
+typedef struct high_list_s {
+    char dbsname[129];
+    char tabname[129];
+    char colname[129];
+} high_list_t;
+
 rowcounts_t *rowcounts = (rowcounts_t *)NULL;
 string databasename[129], host[1000], connhost[1000], username[1000], passwd[1000];
 string *statement = (char *)NULL;
 string statement2[65536], waitstr_dostats[200];
-string tablename[129], columnnames[32768][129], procname[129], *dbstmt;
+string tablename[129], columnnames[3278][129], procname[129], *dbstmt;
 string specificname[129];
+high_list_t *force_high_cols;
 string procowner[33];
-lvarchar *arglist;
-char *arglist_ptr;
 short arg_ind, specific_ind;
 loc_t exprtext;
-int evalpos;
+int evalpos, procid;
 blobbuff_t tblobbuff, *blobbuff;
 int stmt_len = 0, dbstmt_len = 0;
 char tempstr[65600], pdqstmt_1[200], pdqstmt_2[200];
@@ -311,6 +394,8 @@ int haveDistAgingLimit = 0;
 int tablePDQ = 0;
 int procedurePDQ = 0;
 int QuotedIdents = 0;
+int aus_small_table = 0;
+int first = 1;
 double nrecs;
 int numparts;
 int major_vers, minor_vers;
@@ -323,7 +408,7 @@ bigint nrows;
 EXEC SQL END DECLARE SECTION;
 
 int conn = 0, processed = 0;
-FILE *outfile = NULL;
+FILE *outfile = NULL, *highfile = NULL;
 int dotable = 1, doindex = 1, docolumn = 1, domedium = 1, tabmedium = 1, dropdists = 0,
     is_se = 0, doprocs = 0, proconly = 0, ExpandReport = 0, display_time = 0,
     once = 0, verbose = 0, singledb = 0, dosystem = 0, doexplain = 0, doPDQ = 0,
@@ -332,6 +417,7 @@ int dumpargs = 0, display_local;
 char isolation_level[2] = "c";
 int secs, msecs;
 int proc_local = 0, wipe_table = 0;
+char dtparts[7][10];
 
 #if defined(NOTIMINGS)
 struct timeval { int left; };
@@ -394,7 +480,7 @@ inline int max( int a, int b)
 }
 #endif
 
-inline void strlower( char *target, char *source, int max )
+static inline void strlower( char *target, char *source, int max )
 {
     while (max-- && *source) {
         *target++ = tolower(*source++);
@@ -403,6 +489,35 @@ inline void strlower( char *target, char *source, int max )
 }
 #endif
 
+int listcomp( const void *left, const void *right )
+{
+    high_list_t *lft, *rht;
+    int res;
+
+    lft = (high_list_t *)left;
+    rht = (high_list_t *)right;
+    res = strcmp( lft->dbsname, rht->dbsname );
+    if (res < 0)
+	return -1;
+    else if (res > 0)
+	return 1;
+    else {
+	res = strcmp( lft->tabname, rht->tabname );
+	if (res < 0)
+	    return -1;
+	else if (res > 0)
+	    return 1;
+	else {
+	    res = strcmp( lft->colname, rht->colname );
+	    if (res < 0)
+		return -1;
+	    else if (res > 0)
+		return 1;
+	    else
+		return 0;
+	}
+    }
+}
 
 void dostats_shutdown( int sig )
 {
@@ -425,15 +540,15 @@ void dostats_shutdown( int sig )
 int main(int argc, char *argv[])
 {
     int i, c, errflag=0, dflag=0, tflag=0, hflag=0, pflag=0, mflag=0,
-	ANSIMode=0;
+	ANSIMode=0, InclOwner=0, Logging=0;
     char lasttbl[129], filename[1024], *h, *pdqenv, *dumb;
     static short columns[32768];
     int ncols, column, column2, leadsame, jj;
     int tableset = 0, indexset = 0, columnset = 0, mediumset = 0, samplesize = 0;
-    double resolution = 0.0, mresolution = 0.0, confidence = 0.0;
+    double resolution = 0.0, mresolution = 0.0, confidence = 0.0, samplefloat=0.0;
     int resset = 0,  mresset = 0, confset = 0, sampleset = 0, err = 0;
     int do_scheduling = 0, do_proconly = 0, do_procedure = 0, do_err_cnt = 0;
-    int run_locally = 0;
+    int run_locally = 0, have_high_list = 0, num_high = 0;
     char pwd[1025];
     FILE *schedfile = (FILE *)NULL;
     char sch_starttime[50], sch_lasttime[50], sch_frequency[50];
@@ -450,7 +565,9 @@ int main(int argc, char *argv[])
     int incl_len = 0, excl_len = 0, dbexcl_len = 0, qry_len = 0, xqry_len = 0;
     int sawlistincl = 0, sawlistexcl = 0, sawsubincl = 0, sawsubexcl = 0;
     int noexit = 0, error_ret = 1, use_aus_thresholds = 0, force_run = 0, auto_run = 0;
-    char *at, *pstemp_env;
+    char *at, *pstemp_env, high_list_file[1025];
+    long long rowcnt, l_rowcnt;
+    int small_tables_high = 0, small_tables_count = 0, have_small_threshold = 0;
     struct option longopts[] = {
 	{ "schedule", no_argument, (int *)NULL, 0x100 },
 	{ "first-time", required_argument, (int *)NULL, 0x101 },
@@ -470,6 +587,10 @@ int main(int argc, char *argv[])
 	{ "error-count", no_argument, (int *)NULL, 0x114 },
 	{ "execute-local", no_argument, (int *)NULL, 0x115 },
 	{ "display-local", no_argument, (int *)NULL, 0x116 },
+	{ "distributions-high", required_argument, (int *)NULL, 0x117 },
+	{ "small-tables-high", no_argument, (int *)NULL, 0x118 },
+	{ "small-tables-threshold", required_argument, (int *)NULL, 0x119 },
+	{ "include-owner", no_argument, (int *)NULL, 0x120 },
         { (char *)NULL, no_argument, (int *)NULL, -1 }
     };
     int longint;
@@ -535,6 +656,10 @@ int main(int argc, char *argv[])
 	case 0x116:
 	    display_local = 1;
 	    display_time = 1;
+	    break;
+	case 0x117:
+	    snprintf( high_list_file, sizeof high_list_file, "%s", optarg );
+	    have_high_list = 1;
 	    break;
 	case 0x107:
 	    display_time = 1;
@@ -762,8 +887,7 @@ int main(int argc, char *argv[])
 		errflag++;
 	    else{
 		hflag++;
-		strncat(host, optarg, 18);
-		host[19] = (char)0;
+		snprintf( host, sizeof host, "%s", optarg );
 	    }
 	    break;
 	case 'i':
@@ -848,6 +972,7 @@ int main(int argc, char *argv[])
 	    break;
 	case 'Z':
 	    samplesize = atoi( optarg );
+	    samplefloat = atof( optarg );
 	    sampleset = 1;
 	    break;
 	case 'C':
@@ -874,13 +999,23 @@ int main(int argc, char *argv[])
 	    waitlen = atoi( optarg );
 	    have_waitlen = 1;
 	    break;
+	case 0x118:
+	    small_tables_high = 1;
+	    break;
+	case 0x119:
+	    small_tables_count = atoi( optarg );
+	    have_small_threshold = 1;
+	    break;
+	case 0x120:
+	    InclOwner = 1;
+	    break;
 	case 'V':
 	    snprintf( revision, sizeof revision, "%s", Revision );
 	    printf( "\ndostats_ng: Features Version %s, Source %s!\n",
 		    Version,
 		    strtok( revision, "$" ) );
 	    fprintf( stderr,
-		     "\tCopyright 2009 - 2014 by Art S. Kagel.\n" );
+		     "\tCopyright 2009 - 2016 by Art S. Kagel.\n" );
 	    fprintf( stderr,
 		     "\tLicense for private usage (including use by "
 		     "commercial enterprise\n"
@@ -953,15 +1088,21 @@ int main(int argc, char *argv[])
 	sampleset = 0;
     }
 
-    if (sampleset && samplesize <= 0) {
+    if (sampleset && ((samplesize <= 0 && samplefloat <= 0.0) || samplefloat > 1.0)) {
 	fprintf( stderr,
-		 "Invalid minimum sample size (%d) is out of range (0 < MinSamp < nrows)!\n",
-		 samplesize );
+		 "Invalid minimum sample size (%d | %f) is out of range (0 < MinSamp < nrows)!\n"
+		 "  or (0.0 < SampPct < 1.0)!\n",
+		 samplesize,
+		 samplefloat );
 	usage( argv[0] );
 	exit(1);
-    } else if (sampleset)
-	snprintf( samplestring, sizeof samplestring, " SAMPLING SIZE %d ", samplesize );
-
+    } else if (sampleset) {
+        if (samplesize == 0 && samplefloat > 0.0 && samplefloat < 1.0)
+	    snprintf( samplestring, sizeof samplestring, " SAMPLING SIZE %6.2f ", samplefloat );
+	else
+	    snprintf( samplestring, sizeof samplestring, " SAMPLING SIZE %d ", samplesize );
+    }
+    
     if (resset && !doindex) {
 	fprintf( stderr,
 		 "HIGH Resolution option included but HIGH stats"
@@ -1142,6 +1283,13 @@ int main(int argc, char *argv[])
 	exit( 1 );
     }
 
+    if (have_high_list == 1 && dotable == 0) {
+	fprintf( stderr,
+		 "--distributions-high requires table processing!\n" );
+	usage( argv[0] );
+	exit( 1 );
+    }
+
     if (display_local && (do_scheduling || do_proconly || outfile != (FILE *)NULL)) {
 	fprintf( stderr,
 		 "--time-local not sensible with -f, --schedule,, or --procedure\n" );
@@ -1221,6 +1369,7 @@ int main(int argc, char *argv[])
 	  fprintf( stderr, "ISOLATION LEVEL: COMMITTED READ LAST COMMITTED.\n" );
 	  break;
 	}
+	fprintf( stderr, "Isolation settings ignored for non-logged databases!\n" );
 	if (auto_run)
 	    fprintf( stderr,
 		     "AUTO mode enforced.\n" );
@@ -1381,7 +1530,11 @@ int main(int argc, char *argv[])
 	    fprintf( stderr, "Lock mode set to not wait.\n" );
 	else  /* (waitlen < 0) */
 	    fprintf( stderr, "Lock mode set to wait forever.\n" );
-	    
+	if (have_high_list == 1) {
+	    fprintf( stderr,
+		     "Processing HIGH distribution preferences from file: %s.\n",
+		     high_list_file );
+	}
     }
     
     /* Access requested database */
@@ -1530,13 +1683,13 @@ int main(int argc, char *argv[])
 
 		EXEC SQL SELECT count(*)
 		    INTO :numparts
-		    FROM "informix".sysactptnhdr;
+		    FROM "informix".sysptnhdr;
 		rowcounts =
 		    (rowcounts_t *)malloc( numparts * sizeof (rowcounts_t) );
 
 		EXEC SQL DECLARE rowcount_c CURSOR WITH HOLD FOR
 		    SELECT partnum, nrows
-		    FROM "informix".sysactptnhdr
+		    FROM "informix".sysptnhdr
 		    ORDER BY partnum;
 		if (sqlca.sqlcode) {
 		    fprintf( stderr,
@@ -1782,6 +1935,25 @@ int main(int argc, char *argv[])
 			 "WARNING: AUS Change Browsing setting is not available.  Using default.\n\n" );
 	    }
 	}
+	if (!have_small_threshold) {
+	    EXEC SQL SELECT value
+		INTO :aus_small_table
+		FROM sysadmin:"informix".ph_threshold
+		WHERE name = 'AUS_SMALL_TABLES';
+	    if (sqlca.sqlcode < 0) {
+		fprintf( stderr,
+			 "FAILED: Cannot fetch Small Table Threshold setting; error=%d, isam=%d\n\n",
+			 (int)sqlca.sqlcode,
+			 (int)sqlca.sqlerrd[1] );
+		exit( 1 );
+	    } else if (sqlca.sqlcode == SQLNOTFOUND) {
+		fprintf( stderr,
+			 "WARNING: AUS Small Table Threshold setting is not available.  Using default.\n\n" );
+		small_tables_count = 0;
+		have_small_threshold = 2;
+	    } else
+		small_tables_count = aus_small_table;
+	}
     }
     if (tablePDQ == 0 && !doPDQ) {
 	tablePDQ = 10;
@@ -1796,6 +1968,19 @@ int main(int argc, char *argv[])
 	fprintf( stderr,
 		 "Table browse threshhold set to: %f%%\n",
 		 BrowseThreshHold );
+	if (small_tables_high) {
+	    fprintf( stderr,
+		     "Small table processing enabled.\n" );
+	    if (use_aus_thresholds == 1 && have_small_threshold == 0) {
+		fprintf( stderr,
+			 "\tUsing AUS_SMALL_TABLES threshold: %d.\n",
+			 small_tables_count );
+	    } else {
+		fprintf( stderr,
+			 "\tSmall table threshold set to: %d.\n",
+			 small_tables_count );
+	    }
+	}
     }
     pstemp_env = getenv( "PSORT_NPROCS" );
     if (pstemp_env == (char *)NULL || strlen( pstemp_env ) == 0) {
@@ -2222,10 +2407,16 @@ int main(int argc, char *argv[])
 		     (int)sqlca.sqlerrd[1] );
 	    exit(1);
 	}
-	if (sqlca.sqlwarn.sqlwarn1 == 'W' && sqlca.sqlwarn.sqlwarn2 == 'W')
+	if (sqlca.sqlwarn.sqlwarn1 == 'W' && sqlca.sqlwarn.sqlwarn2 == 'W') {
 	    ANSIMode = 1;
-	else
+	    Logging = 1;
+	} else if (sqlca.sqlwarn.sqlwarn1 == 'W') {
 	    ANSIMode = 0;
+	    Logging = 1;
+	} else {
+	    ANSIMode = 0;
+	    Logging = 0;
+	}
 
 	if (proc_local)
 	    Create_Process_Table( databasename );  /* Create the statement list table in each database. */
@@ -2234,22 +2425,24 @@ int main(int argc, char *argv[])
 	    fprintf( outfile, "DATABASE %s;\n", databasename );
 	}
 
-	switch (isolation_level[0]) {
-	case 'd':
-	  EXEC SQL SET ISOLATION DIRTY READ;
-	  if (outfile != (FILE *)NULL)
-	      Out_Func( "SET ISOLATION DIRTY READ;" );
-	  break;
-	case 'c':
-	  EXEC SQL SET ISOLATION COMMITTED READ;
-	  if (outfile != (FILE *)NULL)
-	      Out_Func( "SET ISOLATION COMMITTED READ;" );
-	  break;
-	case 'l':
-	  EXEC SQL SET ISOLATION COMMITTED READ LAST COMMITTED;
-	  if (outfile != (FILE *)NULL)
-	      Out_Func( "SET ISOLATION COMMITTED READ LAST COMMITTED;" );
-	  break;
+	if (Logging == 1) {
+	    switch (isolation_level[0]) {
+	    case 'd':
+		EXEC SQL SET ISOLATION DIRTY READ;
+		if (outfile != (FILE *)NULL)
+		    Out_Func( "SET ISOLATION DIRTY READ;" );
+		break;
+	    case 'c':
+		EXEC SQL SET ISOLATION COMMITTED READ;
+		if (outfile != (FILE *)NULL)
+		    Out_Func( "SET ISOLATION COMMITTED READ;" );
+		break;
+	    case 'l':
+		EXEC SQL SET ISOLATION COMMITTED READ LAST COMMITTED;
+		if (outfile != (FILE *)NULL)
+		    Out_Func( "SET ISOLATION COMMITTED READ LAST COMMITTED;" );
+		break;
+	    }
 	}
 	if (!proconly) {
 	    if (doexplain) {
@@ -2306,7 +2499,39 @@ int main(int argc, char *argv[])
 		} else {
 		    fprintf( stderr, "\n" );
 		}
-	    } 
+	    }
+
+	    if (have_high_list) {
+		char line[2048];
+		int highsz = 1000;
+
+		highfile = fopen( high_list_file, "rt" );
+		if (highfile == (FILE *)NULL) {
+		    fprintf( stderr, "Error opening high column list: %d.\n", errno );
+		    exit( 1 );
+		}
+		force_high_cols = malloc( highsz * sizeof (high_list_t) );
+		/* Read in the list of columns to force high stats */
+		for (num_high = 0; ; num_high++ ) {
+		    char *s;
+
+		    if (num_high >= highsz) {
+			highsz += 1000;
+			force_high_cols = realloc( force_high_cols, highsz );
+		    }
+		    s = fgets( line, sizeof line, highfile );
+		    if (feof( highfile ) == 1)
+			break;
+		    sscanf( line,
+			    "%s %s %s\n",
+			    force_high_cols[num_high].dbsname,
+			    force_high_cols[num_high].tabname,
+			    force_high_cols[num_high].colname );
+		}
+		/* Sort the list be databasename, tabname, colname */
+		qsort( force_high_cols, num_high, sizeof (high_list_t), listcomp );
+	    }
+
 	    if (!statement) { /* First database, build statement. */
 		/* Select for column names. */
 		snprintf( statement2, sizeof statement2,
@@ -2510,7 +2735,9 @@ int main(int argc, char *argv[])
 		} else {
 		    int skip = 0;
 
-		    if (ANSIMode == 1)
+		    rowcnt = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
+		    
+		    if (ANSIMode == 1 || InclOwner == 1)
 		        snprintf( ownerstr, sizeof ownerstr, "\"%s\".", tabinfo.tabowner );
 		    else
 		        memset( ownerstr, 0, sizeof ownerstr );
@@ -2536,9 +2763,7 @@ int main(int argc, char *argv[])
 			continue;
 
 		    if (doBrowse || doDistAging) {
-			long long rowcnt;
 			
-			rowcnt = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 			if (doBrowse) {
 			    /* Verify rowcount out of range, else continue. */
 			    double diff;
@@ -2616,10 +2841,9 @@ int main(int argc, char *argv[])
 							 host );
 						break;
 					    } else if (sqlca.sqlcode == -740) {
-						nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 						fprintf( stderr,
 							 "FAILED\nMinimum resolution for this table is: %f\n",
-							 minres( nrecs ) );
+							 minres( l_rowcnt ) );
 						exit(3);
 					    } else if (sqlca.sqlcode) {
 						fprintf( stderr,
@@ -2628,7 +2852,7 @@ int main(int argc, char *argv[])
 							 "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 							 ownerstr,
 							 QuotedIdents ? "\"" : "",
-							 tabinfo.tabname,
+							 lasttbl,
 							 QuotedIdents ? "\"" : "",
 							 columnnames[column],
 							 (int)sqlca.sqlcode,
@@ -2657,7 +2881,7 @@ int main(int argc, char *argv[])
 					    if (verbose >= 2)
 						fprintf( stderr, "CW at: %d.\n", __LINE__ );
 					    EXEC SQL COMMIT WORK;
-					} else {
+					} else if (Logging) {
 					    Out_Func( "COMMIT WORK;" );
 					    if (verbose >= 2)
 						fprintf( stderr, "CW at: %d.\n", __LINE__ );
@@ -2696,10 +2920,9 @@ int main(int argc, char *argv[])
 							 host );
 						break;
 					    } else if (sqlca.sqlcode == -740) {
-						nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 						fprintf( stderr,
 							 "FAILED\nMinimum resolution for this table is: %f\n",
-							 minres( nrecs ) );
+							 minres( l_rowcnt ) );
 						exit(3);
 					    } else if (sqlca.sqlcode) {
 						fprintf( stderr,
@@ -2708,7 +2931,7 @@ int main(int argc, char *argv[])
 							 "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 							 ownerstr,
 							 QuotedIdents ? "\"" : "",
-							 tabinfo.tabname,
+							 lasttbl,
 							 QuotedIdents ? "\"" : "",
 							 columnnames[column],
 							 (int)sqlca.sqlcode,
@@ -2745,7 +2968,7 @@ int main(int argc, char *argv[])
 				    medfirst = 1;
 				    medcols[0] = (char)0;
 				}
-				if (columns[col] & 1) {
+				if ((columns[col] & 1) || (small_tables_high == 1 && l_rowcnt <= small_tables_count)) {
 				    /* Include column in HIGH. */
 				    if (highfirst) {
 					highfirst = 0;
@@ -2766,6 +2989,7 @@ int main(int argc, char *argv[])
 				}
 			    }
 
+			    /* Columns lists built. Process. */
 			    if (strlen( highcols )) {
 				snprintf( tempstr, sizeof tempstr,
 					  "UPDATE STATISTICS HIGH FOR TABLE %s%s%s%s (%s)%s%s%s%s;",
@@ -2795,10 +3019,9 @@ int main(int argc, char *argv[])
 						     host );
 					    break;
 					} else if (sqlca.sqlcode == -740) {
-					    nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 					    fprintf( stderr,
 						     "FAILED\nMinimum resolution for this table is: %f\n",
-						     minres( nrecs ) );
+						     minres( l_rowcnt ) );
 					    exit(3);
 					} else if (sqlca.sqlcode) {
 					    fprintf( stderr,
@@ -2807,7 +3030,7 @@ int main(int argc, char *argv[])
 						     "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 						     ownerstr,
 						     QuotedIdents ? "\"" : "",
-						     tabinfo.tabname,
+						     lasttbl,
 						     QuotedIdents ? "\"" : "",
 						     columnnames[column],
 						     (int)sqlca.sqlcode,
@@ -2874,10 +3097,9 @@ int main(int argc, char *argv[])
 						     host );
 					    break;
 					} else if (sqlca.sqlcode == -740) {
-					    nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 					    fprintf( stderr,
 						     "FAILED\nMinimum resolution for this table is: %f\n",
-						     minres( nrecs ) );
+						     minres( l_rowcnt ) );
 					    exit(3);
 					} else if (sqlca.sqlcode) {
 					    fprintf( stderr,
@@ -2886,7 +3108,7 @@ int main(int argc, char *argv[])
 						     "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 						     ownerstr,
 						     QuotedIdents ? "\"" : "",
-						     tabinfo.tabname,
+						     lasttbl,
 						     QuotedIdents ? "\"" : "",
 						     columnnames[column],
 						     (int)sqlca.sqlcode,
@@ -3022,10 +3244,9 @@ int main(int argc, char *argv[])
 						 host );
 					break;
 				    } else if (sqlca.sqlcode == -740) {
-					nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 					fprintf( stderr,
 						 "FAILED\nMinimum resolution for this table is: %f\n",
-						 minres( nrecs ) );
+						 minres( rowcnt ) );
 					exit(3);
 				    } else if (sqlca.sqlcode) {
 					fprintf( stderr,
@@ -3074,7 +3295,8 @@ int main(int argc, char *argv[])
 			    }
 			}
 			snprintf( lasttbl, sizeof lasttbl, "%s", tabinfo.tabname );
-			if (ANSIMode == 1)
+			l_rowcnt = rowcnt;
+			if (ANSIMode == 1 || InclOwner == 1)
 			    snprintf( lastowner, sizeof lastowner, "\"%s\".", tabinfo.tabowner );
 			else
 			    memset( lastowner, 0, sizeof lastowner );
@@ -3089,7 +3311,10 @@ int main(int argc, char *argv[])
 			    exit(1);
 			}
 			/* Initialize flags. */
-			memset( columns, 0, sizeof columns );  
+			if (small_tables_high == 1 && rowcnt <= small_tables_count) 
+			    memset( columns, 1, sizeof columns );  
+			else
+			    memset( columns, 0, sizeof columns );  
 			for (ncols=0; ncols < 32768; ncols++) {
 			    EXEC SQL FETCH curs2
 				INTO :colno, :columnnames[ncols], :columntypes[ncols], :xtdtypes[ncols];
@@ -3105,7 +3330,7 @@ int main(int argc, char *argv[])
 			}
 			EXEC SQL CLOSE curs2;
 		    }
-		    if (ANSIMode == 1)
+		    if (ANSIMode == 1 || InclOwner == 1)
 		        snprintf( ownerstr, sizeof ownerstr, "\"%s\".", tabinfo.tabowner );
 		    else
 		        memset( ownerstr, 0, sizeof ownerstr );
@@ -3155,7 +3380,7 @@ int main(int argc, char *argv[])
 					   (-1 * lastidx.colno[jj])) - 1;
 				if (doindex && !NoLevel && leadsame && (columns[column2] % 2) == 0)
 				{
-				    if (ANSIMode == 1)
+				    if (ANSIMode == 1 || InclOwner == 1)
 					snprintf( lastowner, sizeof lastowner, "\"%s\".", lastidx.tabowner );
 				    else
 					memset( lastowner, 0, sizeof lastowner );
@@ -3183,7 +3408,6 @@ int main(int argc, char *argv[])
 					strcat( tempstr, ", " );
 					if (verbose >= 0)
 					    strcat( lowcols, ", " );
-					//					    fprintf( stderr, ", " );
 				    }
 				    column2 = ((tabinfo.colno[c] > 0) ?
 					       tabinfo.colno[c] :
@@ -3214,10 +3438,9 @@ int main(int argc, char *argv[])
 					     host );
 				    break;
 				} else if (sqlca.sqlcode == -740) {
-				    nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 				    fprintf( stderr,
 					     "FAILED\nMinimum resolution for this table is: %f\n",
-					     minres( nrecs ) );
+					     minres( rowcnt ) );
 				    exit(3);
 				} else if (sqlca.sqlcode) {
 				    fprintf( stderr,
@@ -3346,23 +3569,152 @@ int main(int argc, char *argv[])
 			}
 		    }
 		}
-#ifdef PUT_IT_BACK
-		/* In ANSI Mode there are no singleton transactions and the
-		   entire dostats session would be a single HUGE transaction
-		   possibly tying up resources and locking sysdistrib
-		   records.  Therefore we must commit each statement
-		   manually. */
-		if (ANSIMode)
-		    if (!outfile) {
-			if (verbose >= 2)
-			    fprintf( stderr, "CW at: %d.\n", __LINE__ );
-			EXEC SQL COMMIT WORK;
-		    } else {
-			Out_Func( "COMMIT WORK;" );
-			if (verbose >= 2)
-			    fprintf( stderr, "CW at: %d.\n", __LINE__ );
+		/* ASK - Apply forced HIGH columns here! */
+		if (have_high_list == 1) {
+		    char dbs[129], tab[129], col[129];
+		    char highcols[32768];
+		    int pos, res, again, highfirst;
+		    EXEC SQL BEGIN DECLARE SECTION;
+		    short colno;
+		    string colname[129];
+		    EXEC SQL END DECLARE SECTION;
+
+		    EXEC SQL PREPARE fh_col_s FROM
+			"SELECT (colno - 1) FROM syscolumns WHERE tabid = ? AND colname = ?";
+		    if (sqlca.sqlcode < 0) {
+			fprintf( stderr,
+				 "ERROR PREPARING fh_col_s. Code=%d, ISAM=%d.\n",
+				 (int)sqlca.sqlcode,
+				 (int)sqlca.sqlerrd[1] );
+			exit(1);
 		    }
-#endif
+
+		    /* Find current database/table in list? */
+		    highcols[0] = (char)0;
+		    highfirst = 1;
+		    pos = 0;
+		looptop:
+		    again = 0;
+		    for (; pos < num_high; pos++) {
+			if ((res = strcmp( force_high_cols[pos].dbsname, databasename )) < 0)
+			    continue;
+			else if (res > 0)
+			    break;
+			else {
+			    if((res = strcmp( force_high_cols[pos].tabname, tabinfo.tabname )) < 0)
+				continue;
+			    else if (res > 0)
+				continue;
+			    else {
+				/* find colno and see if this column has already been done. */
+				strcpy( colname, force_high_cols[pos].colname );
+				EXEC SQL EXECUTE fh_col_s INTO :colno USING :tabinfo.tabid, :colname;
+				if (sqlca.sqlcode < 0) {
+				    fprintf( stderr,
+					     "ERROR FETCHING fh_col_s. Code=%d, ISAM=%d.\n",
+					     (int)sqlca.sqlcode,
+					     (int)sqlca.sqlerrd[1] );
+				    exit(1);
+				}
+				if ((columns[colno] % 2) == 0) { 
+				    columns[colno] |= 1;  /* Set flag 'HIGH DONE' for this column. */
+				    /* Include column in HIGH. */
+				    if (highfirst) {
+					highfirst = 0;
+				    } else {
+					strcat( highcols, ", " );
+				    }
+				    /* If the list is getting too long, print the command and start a new list. */
+				    if ((strlen( highcols ) + strlen( columnnames[colno] )) >= sizeof highcols) {
+					again = 1;
+					break;
+				    }
+				    strcat( highcols, columnnames[colno] );
+				}
+			    }
+			}
+		    }
+		    if (again && strlen( highcols ) > 0) {
+			snprintf( tempstr, sizeof tempstr,
+				  "UPDATE STATISTICS HIGH FOR TABLE %s%s%s%s (%s)%s%s%s%s;",
+				  lastowner,
+				  QuotedIdents ? "\"" : "",
+				  lasttbl,
+				  QuotedIdents ? "\"" : "",
+				  highcols,
+				  resset ? resstring : "",
+				  " DISTRIBUTIONS ONLY",
+				  (force_run) ? " FORCE" : "",
+				  (auto_run) ? " AUTO" : "" );
+			if (doindex) {
+			    if (outfile == (FILE *)NULL) {
+				if (verbose >= 0) {
+				    TimeStart( &stmtstart, ExpandReport );
+				    fprintf( stderr, "\nFORCING HIGH FOR COLUMNS  %s...", highcols );
+				}
+
+				EXEC SQL EXECUTE IMMEDIATE :tempstr;
+				if (sqlca.sqlcode == -313) {
+				    fprintf( stderr,
+					     "FAILED\nNo permissions to update statistics in"
+					     " database: %s@%s.\nRerun as informix.  "
+					     "Continuing with stored procedures anyway.\n",
+					     databasename,
+					     host );
+				    break;
+				} else if (sqlca.sqlcode == -740) {
+				    fprintf( stderr,
+					     "FAILED\nMinimum resolution for this table is: %f\n",
+					     minres( l_rowcnt ) );
+				    exit(3);
+				} else if (sqlca.sqlcode) {
+				    fprintf( stderr,
+					     "FAILED(1)\nCannot Update statistics for table: "
+					     "%s%s%s%s, column %s; "
+					     "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
+					     ownerstr,
+					     QuotedIdents ? "\"" : "",
+					     lasttbl,
+					     QuotedIdents ? "\"" : "",
+					     columnnames[column],
+					     (int)sqlca.sqlcode,
+					     (int)sqlca.sqlerrd[1],
+					     (int)sqlca.sqlerrd[4] );
+				    if (sqlca.sqlcode == -201 || sqlca.sqlcode == -352)
+					fprintf( stderr, "%s\n", tempstr );
+				    if (!noexit) {
+					exit(do_err_cnt ? error_ret : 0);
+				    } else {
+					noexit--;
+					error_ret++;
+				    }
+				} else
+				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+			    } else {
+				if (verbose >= 0)
+				    fprintf( stderr, "\t%s(HIGH)", highcols );
+				Out_Func( tempstr );
+				if (verbose >= 0)
+				    fprintf( stderr, "\n" );
+			    }
+			}
+			if (ANSIMode)
+			    if (!outfile) {
+				if (verbose >= 2)
+				    fprintf( stderr, "CW at: %d.\n", __LINE__ );
+				EXEC SQL COMMIT WORK;
+			    } else {
+				Out_Func( "COMMIT WORK;" );
+				if (verbose >= 2)
+				    fprintf( stderr, "CW at: %d.\n", __LINE__ );
+			    }
+			highfirst = 1;
+			highcols[0] = (char)0;
+			if (again == 1)
+			    goto looptop;
+		    }
+		}
+
 		memcpy( &lastidx, &tabinfo, sizeof tabinfo );
 	    }
 	    EXEC SQL CLOSE a1;
@@ -3407,10 +3759,9 @@ int main(int argc, char *argv[])
 					     host );
 				    break;
 				} else if (sqlca.sqlcode == -740) {
-				    nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 				    fprintf( stderr,
 					     "FAILED\nMinimum resolution for this table is: %f\n",
-					     minres( nrecs ) );
+					     minres( l_rowcnt ) );
 				    exit(3);
 				} else if (sqlca.sqlcode) {
 				    fprintf( stderr,
@@ -3419,7 +3770,7 @@ int main(int argc, char *argv[])
 					     "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 					     ownerstr,
 					     QuotedIdents ? "\"" : "",
-					     tabinfo.tabname,
+					     lasttbl,
 					     QuotedIdents ? "\"" : "",
 					     columnnames[column],
 					     (int)sqlca.sqlcode,
@@ -3488,10 +3839,9 @@ int main(int argc, char *argv[])
 					     host );
 				    break;
 				} else if (sqlca.sqlcode == -740) {
-				    nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 				    fprintf( stderr,
 					     "FAILED\nMinimum resolution for this table is: %f\n",
-					     minres( nrecs ) );
+					     minres( l_rowcnt ) );
 				    exit(3);
 				} else if (sqlca.sqlcode) {
 				    fprintf( stderr,
@@ -3500,7 +3850,7 @@ int main(int argc, char *argv[])
 					     "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 					     ownerstr,
 					     QuotedIdents ? "\"" : "",
-					     tabinfo.tabname,
+					     lasttbl,
 					     QuotedIdents ? "\"" : "",
 					     columnnames[column],
 					     (int)sqlca.sqlcode,
@@ -3560,6 +3910,7 @@ int main(int argc, char *argv[])
 		    }
 		}
 
+		/* Process outputs for the last index. */
 		if (strlen( highcols )) {
 		    snprintf( tempstr, sizeof tempstr,
 			      "UPDATE STATISTICS HIGH FOR TABLE %s%s%s%s (%s)%s%s%s%s;",
@@ -3590,10 +3941,9 @@ int main(int argc, char *argv[])
 					 host );
 				break;
 			    } else if (sqlca.sqlcode == -740) {
-				nrecs = getrowcount( tabinfo.tabowner, tabinfo.tabname, tabinfo.tabid, tabinfo.partnum );
 				fprintf( stderr,
 					 "FAILED\nMinimum resolution for this table is: %f\n",
-					 minres( nrecs ) );
+					 minres( l_rowcnt ) );
 				exit(3);
 			    } else if (sqlca.sqlcode) {
 				fprintf( stderr,
@@ -3602,7 +3952,7 @@ int main(int argc, char *argv[])
 					 "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 					 ownerstr,
 					 QuotedIdents ? "\"" : "",
-					 tabinfo.tabname,
+					 lasttbl,
 					 QuotedIdents ? "\"" : "",
 					 columnnames[column],
 					 (int)sqlca.sqlcode,
@@ -3669,13 +4019,9 @@ int main(int argc, char *argv[])
 					 host );
 				break;
 			    } else if (sqlca.sqlcode == -740) {
-				nrecs = getrowcount( tabinfo.tabowner,
-						     tabinfo.tabname,
-						     tabinfo.tabid,
-						     tabinfo.partnum );
 				fprintf( stderr,
 					 "FAILED\nMinimum resolution for this table is: %f\n",
-					 minres( nrecs ) );
+					 minres( l_rowcnt ) );
 				exit(3);
 			    } else if (sqlca.sqlcode) {
 				fprintf( stderr,
@@ -3684,7 +4030,7 @@ int main(int argc, char *argv[])
 					 "\n\tSQLCODE = %d, ISAM = %d, POS = %d\n",
 					 ownerstr,
 					 QuotedIdents ? "\"" : "",
-					 tabinfo.tabname,
+					 lasttbl,
 					 QuotedIdents ? "\"" : "",
 					 columnnames[column],
 					 (int)sqlca.sqlcode,
@@ -3757,23 +4103,25 @@ int main(int argc, char *argv[])
 		*/
 		snprintf( procstmt,
 			  sizeof procstmt,
-			  "SELECT UNIQUE sp.owner, sp.procname, sp.specificname, sp.paramtypes::lvarchar(32000) "
+			  "SELECT UNIQUE sp.procid, sp.owner, sp.procname, sp.specificname ) "
 			  "FROM \"informix\".sysprocedures sp, \"informix\".sysroutinelangs sr "
 			  "WHERE sp.langid = sr.langid and sr.langname = 'spl' and procname != ' oldsystdist' "
-			  "  AND procname != 'systdistold' " );
+			  "  AND procname != 'systdistold' "
+			  "ORDER BY sp.procid " );
 	    } else { /*
 		       This block courtesy of Douglas Palmer.  Need to validate why the AND procname...
-		     *//*  
+		     */ /*  
 			   Expected problem with external routines finally reared its ugly
 			   head and had to be fixed.  Limiting processing to ONLY SPL routines.
 		       */
 		snprintf( procstmt,
 			  sizeof procstmt,
-			  "SELECT UNIQUE sp.owner, sp.procname, sp.specificname, sp.paramtypes::lvarchar(32000) "
+			  "SELECT UNIQUE sp.procid, sp.owner, sp.procname, sp.specificname "
 			  "FROM \"informix\".sysprocedures sp, \"informix\".sysroutinelangs sr "
 			  "WHERE sp.langid = sr.langid and sr.langname = 'spl' and procname != ' oldsystdist' "
 			  "  AND procname NOT MATCHES '*seclabel_*' "
-		          "  AND procname != ' systdistold' " );
+		          "  AND procname != ' systdistold' AND procname != 'null' "
+			  "ORDER BY sp.procname " );
 	    }
 	    EXEC SQL PREPARE proc_s from :procstmt;
 	    if (sqlca.sqlcode < 0) {
@@ -3809,24 +4157,13 @@ int main(int argc, char *argv[])
 
 	    if (verbose >= 0)
 		fprintf( stderr, "Procedures:\n" );
-	    err = ifx_var_flag( &arglist, 0 );
-	    if (err) {
-		fprintf( stderr,
-			 "FAILED (%d) trying to configure memory for procedure arguments.\n", err );
-		exit(9);
-	    }
-	    err = ifx_var_alloc( &arglist, 65560 );
-	    if (err) {
-		fprintf( stderr,
-			 "FAILED (%d) trying to allocate memory for procedure arguments.\n", err );
-		exit(9);
-	    }
+
 	    for (;;) {
 		EXEC SQL FETCH procs
-		    INTO :procowner,
+		    INTO :procid,
+		    :procowner,
 		    :procname,
-		    :specificname INDICATOR specific_ind,
-		    :arglist INDICATOR arg_ind;
+		    :specificname INDICATOR specific_ind;
 		if (sqlca.sqlcode < 0) {
 		    fprintf( stderr,
 			     "FAILED FETCHING CURSOR procs.  SQL=%d, ISAM=%d.\n",
@@ -3838,16 +4175,13 @@ int main(int argc, char *argv[])
 
 		TimeStart( &stmtstart, ExpandReport );
 
-		if (ANSIMode == 1)
+		if (ANSIMode == 1 || InclOwner == 1)
 		    snprintf( ownerstr, sizeof ownerstr, "\"%s\".", procowner );
 		else
 		    memset( ownerstr, 0, sizeof ownerstr );
 
-		arglist_ptr = (char *)ifx_var_getdata( &arglist );
-		if (arglist_ptr == 0)
-		    arglist_ptr = "";
-		strcpy( arglist_temp, arglist_ptr );
-		if (arg_ind != -1) {
+		arglist_temp[0] = 0;
+		if (return_coltypes( procid, arglist_temp ) != 0) {
 		    if (dumpargs) {
 			fprintf( stderr,
 				 "Diag(RAW):    %s(%s).\n",
@@ -3939,8 +4273,6 @@ int main(int argc, char *argv[])
 	    EXEC SQL CLOSE procs;
 	    TimeMark( tabstart, ExpandReport, "  Procedures completed ", 1 );
 	}
-	ifx_var_dealloc( &arglist );
-	ifx_var_freevar( &arglist );
 
 	if (outfile == (FILE *)NULL) {
 	    char dbstr[512];
@@ -3957,7 +4289,21 @@ int main(int argc, char *argv[])
 
     if (verbose >= 2)
 	fprintf( stderr, "CW at: %d.\n", __LINE__ );
-    EXEC SQL COMMIT WORK;
+
+    /* In ANSI Mode there are no singleton transactions and the entire dostats
+       session would be a single HUGE transaction possibly tying up resources
+       and locking sysprocedures records.  Therefore we must commit each
+       statement manually. */
+    if (ANSIMode)
+	if (!outfile) {
+	    if (verbose >= 2)
+		fprintf( stderr, "CW at: %d.\n", __LINE__ );
+	    EXEC SQL COMMIT WORK;
+	} else {
+	    Out_Func( "COMMIT WORK;" );
+	    if (verbose >= 2)
+		fprintf( stderr, "CW at: %d.\n", __LINE__ );
+	}
 
     if (outfile == (FILE *)NULL) {
 	TimeMark( totstart, ExpandReport, "Processing completed ", 1 );
@@ -4105,8 +4451,13 @@ void readlist( char **list, int *len, char **dblist, int *dblen, char *file )
 	fflush( stderr );
     }
     while (fgets( string, 1025, fil )) {
+	char *ch;
+
 	/* remove trailing newline */
 	string[(int)strlen( string ) - 1] = (char)0;
+	/* strip off any carriage return in the string (Windows files). */
+	if ((ch = strchr( string, '\r' )) != (char *)NULL)
+	    *ch = (char)0;
 
 	/* new feature: skip blank lines and comments */
 	/* TODO: skip blank lines with blanks and allow leading space? */
@@ -4379,14 +4730,15 @@ void usage( char *program )
 	    "\t\t[-i '!where clause'|subquery] [-x '!where clause'] \n"
 	    "\t\t[-S] [-v<-1|0|1>] [-e|-E] [-s] [-V] [-F] [-T] [-I]\n"
 	    "\t\t [-C] [-M] [-L] [-P procPDQ] [-Q tablePDQ] [-w Nsecs] [-X]\n"
-	    "\t\t[-R HighRes] [-r MedRes] [-c MedConf] [-Z MinSamp] [-m] \n"
+	    "\t\t[-R HighRes] [-r MedRes] [-c MedConf] [-Z MinSamp|MinPct] [-m] \n"
 	    "\t\t[-b[-B BrowseThreshHold]] [-a [-A AgingLimit]] [-n errlimit] \n"
 	    "\t\t[--procedure=procname] [--proc-local] [--execute-local] \n"
 	    "\t\t[--schedule [--frequency [d|w[0-6]|m[0-6]]]\n"
-	    "\t\t    [--first-time <datetime>]\n"
+	    "\t\t    [--first-time <datetime>] --distributions-high <list file>\n"
 	    "\t\t    [--one-time]] [--aus-thresholds] [--clean-distributions]\n"
 	    "\t\t[--time-display] [--display-local]\n"
-	    "\t\t[--drop-distributions] [--force_run]\n"
+	    "\t\t[--drop-distributions] [--force_run] [--include-owner]\n"
+	    "\t\t[--small-tables-high [--small-tables-threshold=<val>]]\n"
 	    "\t\t[--isolation <c|d|l>] [--force-run] [--auto-run]\n",
 	    program );
     fprintf( errout,
@@ -4551,7 +4903,8 @@ void usage( char *program )
 	     "\t--aus-thresholds Retrieve the Auto Update Statistics settings for \n"
 	     "\t   Aging, Browsing (Change), and PDQPRIORITY.  -A, -B, & -Q override \n"
 	     "\t   the corresponding individual AUS settings. Aging and Browsing are \n"
-	     "\t   only enabled if -a and/or -b are also specified. \n" );
+	     "\t   only enabled if -a and/or -b are also specified. Also sets the \n"
+	     "\t   small table row count for the --small-tables-high option.\n" );
     fprintf( errout,
 	     "\t--time-display Display starting time for each command and block of \n"
 	     "\t   commands in UTC timezone.  Not sensible if -f, --schedule, or \n"
@@ -4587,6 +4940,26 @@ void usage( char *program )
 	     "\t--error-count If -n is also specified then dostats returns the number\n"
 	     "\t   of errors encountered to the point of exit.\n" );
     fprintf( errout,
+	     "\t--small-tables-high - process tables with low row counts HIGH on all\n"
+	     "\t   columns. The default 'small' table row count is zero (0). Can be \n"
+	     "\t   set using --small-tables-threshold to pass in the value or by \n"
+	     "\t   setting the AUS_SMALL_TABLES threshold in sysadmin.ph_thresholds\n"
+	     "\t   and passing the --aus-thresholds option.\n" );
+    fprintf( errout,
+	     "\t--small-tables-threshold - set the threshold to determine small table\n"
+	     "\t   processing when --small-tables-high is passed. This option takes \n"
+	     "\t   precedence over the AUS thresholds even if --aus-thresholds is \n"
+	     "\t   passed.\n" );
+    fprintf( errout,
+	     "\t--distributions-high - Provides the name of a file containing a list\n"
+	     "\t   of columns that should have HIGH distributions regardless of the\n"
+	     "\t   usual level.  File lines contain three space separated fields:\n"
+	     "\t   databasename tablename columnname. The order of lines is not\n"
+	     "\t   important, dostats sorts the list after reading it.\n" );
+    fprintf( errout,
+	     "\t--include-owner - Include procedure owner names to get around \n"
+	     "\t   problems with procedures named after keywords (null, hour, etc.\n" );
+    fprintf( errout,
 	     "\t-R HighRes sets resolution for HIGH Level distributions.\n" );
     fprintf( errout,
 	     "\t   Calculate distributions by dividing keys into (100 / HighRes)\n" );
@@ -4612,7 +4985,11 @@ void usage( char *program )
 	     "\t-m Enable processing of system catalog metadata tables.\n"
 	     "\t   (Default: disabled)\n" );
     fprintf( errout,
-	     "\t-Z Set minimum sample size for MEDIUM resolution. (0 < MinSamp < nrows)\n" );
+	     "\t-Z Set minimum sample size for MEDIUM resolution. (0 < MinSamp < nrows)\n" 
+	     "\t   or (0.0 < MinPct < 1.0) Values less than 1.0 are treated as a \n"
+	     "\t   percentage of rows to sample. Values greater than 1 are treated\n"
+	     "\t   as the minimum number of rows to sample. A value of 1 evaluates\n"
+	     "\t   all rows!\n" );
     fprintf( errout,
 	     " \n"
 	     "\t   By default all of -T, -I, & -C flags are set.  Manually specifying \n"
@@ -4665,15 +5042,20 @@ void StripTypeList( char *list )
     out = list;
     word[0] = (char)0;
     wptr = word;
-    while (list != (char)0) {
+    while (1) {
 	switch (*list) {
 	  case 0:
 	  case ' ':
 	  case ',':
 	      *wptr = (char)0;
-	      if (strcmp( word, "out" ) == 0 || strcmp( word, "inout" ) == 0) {
+	      if (strcmp( word, "out" ) == 0 || strcmp( word, "inout" ) == 0 || 
+	      	  strcmp( word, "OUT" ) == 0 || strcmp( word, "INOUT" ) == 0)
+	      {
 		  /* Toss this word. */
 		  wptr = word;
+		  if (*list == (char)0) {
+		    return;				/* Yes - go back, we're done. */
+		  }
 		  list++; /* Skip the trailing space also. */
 	      } else {
 		  /* insert this word in the output. */
@@ -4685,7 +5067,7 @@ void StripTypeList( char *list )
 		  if (*list != (char)0)			/* Done? */
 		      list++;				/* No - skip separator. */
 		  else
-		      return;				/* Yes - go back. */
+		      return;				/* Yes - go back, we're done. */
 	      }
 	      break;
 	  default:					/* Build each word here. */
@@ -5061,4 +5443,145 @@ void Create_Process_Table( char *database )
 	    exit( 1 );
 	}
     }
+}
+ 
+void get_extended_desc ( int xid, char *xtddescription )
+{
+    EXEC SQL BEGIN DECLARE SECTION;
+    int paramxid;
+    string xtddesc[257];
+    EXEC SQL END DECLARE SECTION;
+
+    paramxid = xid;
+    xtddescription[0] = (char)0;
+
+    EXEC SQL DECLARE c_set_desc CURSOR FOR
+	SELECT description
+	FROM sysxtddesc
+	WHERE extended_id = :paramxid
+	ORDER BY seqno;
+    if (sqlca.sqlcode < 0) {
+	fprintf( stderr, 
+		 "Error declaring extended description. SQL=%d, ISAM=%d.\n",
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1] );
+	exit(1);
+    }
+    EXEC SQL OPEN c_set_desc;
+    if (sqlca.sqlcode < 0) {
+	fprintf( stderr, 
+		 "Error opening extended description. SQL=%d, ISAM=%d.\n",
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1] );
+	exit(1);
+    }
+    for (;;) {
+	EXEC SQL FETCH c_set_desc INTO :xtddesc;
+	if (sqlca.sqlcode == 100)
+	    break;
+	else if (sqlca.sqlcode < 0) {
+	    fprintf( stderr, 
+		     "Error fetching extended description. SQL=%d, ISAM=%d.\n",
+		     sqlca.sqlcode,
+		     sqlca.sqlerrd[1] );
+	    exit(1);
+	}
+	strcat( xtddescription, xtddesc );
+    }
+}
+
+int return_coltypes( int prcid, char *procstr )
+{
+    char part1[30], part2[30], typename[65536];
+    int p1, p2, pt1, pt2, fr1, fr2;
+    int ext, col, attr;
+    char *p;
+    char xtddescription[65536], mode[2];
+
+    EXEC SQL BEGIN DECLARE SECTION;
+    static string stmt3[2048];
+    int procid, paramid, paramtype, paramlength, paramxid, paramattr;
+    short paramname_i;
+    string typestr[32764], paramname[129], xtddesc[257];
+    EXEC SQL END DECLARE SECTION;
+
+redo:
+    if (first == 1) {
+	snprintf( stmt3,
+		  sizeof stmt3,
+		  "SELECT paramtypes "
+		  "FROM sysprocedures "
+		  "WHERE procid = ? " );
+	EXEC SQL PREPARE parmtype_s FROM :stmt3;
+	if (sqlca.sqlcode < 0) {
+	    fprintf( stderr,
+		     "Error preparing parmtype_s.  SQL: %d, ISAM: %d, errm=%s.\n",
+		     sqlca.sqlcode,
+		     sqlca.sqlerrd[1],
+		     sqlca.sqlerrm );
+	    exit(1);
+	}
+	EXEC SQL DECLARE parmtype CURSOR FOR parmtype_s;
+	if (sqlca.sqlcode == -404 || sqlca.sqlcode == -408 || sqlca.sqlcode == -259 || sqlca.sqlcode == -267) {
+	    first = 1;
+	    EXEC SQL FREE parmtype_s;
+	    goto redo;
+	} else if (sqlca.sqlcode < 0) {
+	    fprintf( stderr,
+		     "Error declaring cursor parmtype.  SQL: %d, ISAM: %d, errm=%s.\n",
+		     sqlca.sqlcode,
+		     sqlca.sqlerrd[1],
+		     sqlca.sqlerrm );
+	    exit(1);
+	}
+	first = 0;
+    }
+
+    procid = prcid;
+
+    EXEC SQL OPEN parmtype USING :procid;
+    if (sqlca.sqlcode == -404 || sqlca.sqlcode == -408 || sqlca.sqlcode == -259 || sqlca.sqlcode == -276 ||
+	sqlca.sqlcode == -285)
+    {
+        first = 1;
+	EXEC SQL FREE parmtype_s;
+	EXEC SQL FREE parmtype;
+	goto redo;
+    } else if (sqlca.sqlcode < 0) {
+	fprintf( stderr,
+		 "Error opening parmtype.  SQL: %d, ISAM: %d, errm=%s.\n",
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1],
+		 sqlca.sqlerrm );
+	exit(1);
+    }
+
+    p = procstr;
+    col = 0;
+    attr = 1;
+
+    EXEC SQL FETCH parmtype
+    INTO :typestr;
+    if (sqlca.sqlcode == -404) {
+        first = 1;
+	EXEC SQL FREE parmtype_s;
+	EXEC SQL FREE parmtype;
+	goto redo;
+    } else if (sqlca.sqlcode < 0) {
+	fprintf( stderr,
+	         "Error fetching parmtype.  SQL: %d, ISAM: %d, errm=%s.\n",
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1],
+		 sqlca.sqlerrm );
+	exit(1);
+    }
+
+    EXEC SQL CLOSE parmtype;
+
+    strcpy( procstr, typestr );
+
+    if (strlen( typestr ) == 0)
+        return 0;
+    else
+        return 1;
 }

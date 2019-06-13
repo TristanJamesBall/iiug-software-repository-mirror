@@ -19,11 +19,38 @@
 
   RCS Header
   ----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbstruct.ec,v 1.22 2014/05/15 21:21:42 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbstruct.ec,v 1.29 2019/03/15 15:07:15 art Exp $
 
   RCS Log
   -------
   $Log: dbstruct.ec,v $
+  Revision 1.29  2019/03/15 15:07:15  art
+  Fixed some compiler warnings and updated inlines to work with newer GCC compiler versions.
+
+  Revision 1.28  2016/09/06 18:34:15  art
+  Updated usage() function.
+
+  Revision 1.27  2016/09/06 17:34:33  art
+  Fixed extended types in FORTRAN and 4GL - as well as can be done.
+  Fixed a couple of minor issues with the new features.
+
+  Revision 1.26  2016/09/01 17:15:02  art
+  Fixed UDT and extended types output.
+  Added new format -D to generate simple SQL DDL.
+  Added new option -M to generate each table's output to a separate file
+  named after the database.table.ext. If -M is passed the optional argument
+  overrides the default extension which is appropriate to the structure
+  type.
+
+  Revision 1.25  2016/06/27 21:18:47  art
+  Updated copyright notice.
+
+  Revision 1.24  2015/10/12 12:20:27  art
+  Typos.
+
+  Revision 1.23  2015/10/12 12:17:23  art
+  Added support for BOOLEAN type.
+
   Revision 1.22  2014/05/15 21:21:42  art
   Added options to ignore shadow columns like ERKEY, VERCOLS, & REPLCHECK
   columns. -k, -v, & -r respectively
@@ -113,12 +140,14 @@
 #else
 #include <strings.h>
 #endif
+#include <libgen.h>
+#include "getopt.h"
 
 EXEC SQL INCLUDE sqlca;
 EXEC SQL INCLUDE sqltypes;
 EXEC SQL INCLUDE datetime;
 
-static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbstruct.ec,v 1.22 2014/05/15 21:21:42 art Exp $";
+static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbstruct.ec,v 1.29 2019/03/15 15:07:15 art Exp $";
 
 extern struct sqlca_s sqlca;
 
@@ -144,8 +173,10 @@ struct {
     int colmax;
 } syscolumns;
 
-char databasename[129], host[100], statement[2048], connection[256];
-char tablename[129];
+string databasename[129], host[100], statement[2048], connection[256];
+string tablename[129], xtdname[129], xtddesc[257], dbspace[257];
+short xtdind;
+int xtdtype;
 
 EXEC SQL END DECLARE SECTION;
 
@@ -162,11 +193,8 @@ extern char *optarg;
 #define SQLSERIAL8 18
 #endif
 
-#if !defined(SQLBOOL)
-#define SQLBOOL 45
-#endif
-
 char *a_space;
+int ptcnt[7] = { 4, 2, 2, 2, 2, 2, 0 };
 char dtparts[7][10] = { "YEAR",
 			"MONTH",
 			"DAY",
@@ -175,6 +203,8 @@ char dtparts[7][10] = { "YEAR",
 			"SECOND",
 			"FRACTION" };
 static char columns[1024][129];
+int FORTRAN = 0, ESQL = 0, FourGL = 0, VCHAR = 1, DDL = 0;
+
 
 #define TBSFACT 16777216L
 #if !defined( FALSE )
@@ -193,7 +223,7 @@ static char columns[1024][129];
 	*target = 0;						\
     }
 #else
-inline void strlower( char *target, char *source, int max )
+static inline void strlower( char *target, char *source, int max )
 {
     while (max-- && *source) {
         *target++ = tolower(*source++);
@@ -205,17 +235,20 @@ inline void strlower( char *target, char *source, int max )
 void rexit(int stat);
 void usage( char *program );
 void ucase( char *target, char *source );
+char *typename( int coltype, int collength, char *xtdname, int xtdtype, char *xtddesc, char *dbspace );
+char *typename_f( int coltype, int collength, char *xtdname, int xtdtype, char *xtddesc, char *dbspace );
 
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
     static int pass_no = 1;
     int i, j, c, errflag=0, dflag=0, tflag=0, hflag=0, allows_nulls;
     long colwidth, pt1, pt2, fr1, fr2;
     FILE *outfile = stdout;
-    char filename[1025], part1[10], part2[10], upname[129];
+    char filename[1025], upname[129], extension[101];
     static char tempstr[1024];
-    int FORTRAN = 0, ESQL = 0, FourGL = 0, VCHAR = 1, Delimident_Set = 0;
+    int Delimident_Set = 0;
     int noReplCheck = 0, noVerCols = 0, noErKeys = 0;
+    int multifile = 0;
 
     prev.tabname[0] = (char)0;
     strcpy( tablename, "*" );
@@ -225,13 +258,19 @@ main(int argc, char *argv[])
 	Delimident_Set = 1;
     }
 
-    while ((c = getopt(argc, argv, "d:t:h:FVefGkrv?")) != EOF){
+    while ((c = getopt(argc, argv, "d:t:h:DFGMVefkrv?")) != EOF){
         switch(c) {
 	case 'V':
 	    fprintf( stderr,
-		     "dbstruct.ec Revision: %s.  Copyright 1990-2014, Art S. Kagel\n",
-		     "$Revision: 1.22 $" );
+		     "dbstruct.ec Revision: %s.  Copyright 1990-2016, Art S. Kagel\n",
+		     "$Revision: 1.29 $" );
 	    return 0;
+	case 'D':
+	    DDL = 1;
+	    break;
+	case 'M':
+	    multifile = 1;
+	    break;
 	case 'G':
 	    FourGL = 1;
 	    break;
@@ -243,6 +282,7 @@ main(int argc, char *argv[])
 	    break;
 	case 'f':
 	    VCHAR = 0;
+	    ESQL = 1;
 	    break;
 	case 'd':
 	    if (dflag) {
@@ -291,14 +331,35 @@ main(int argc, char *argv[])
         }
     }
 
+    if ((FORTRAN + FourGL + DDL + ESQL) > 1) {
+	fprintf( stderr, "Only one of -D, -F, -G, or -e/f permitted!\n" );
+	usage( argv[0] );
+        exit(1);
+    }
+
     if (optind < argc) {
-	strncpy( filename, argv[optind], 1024 );
-	filename[1024] = (char)0;
-	outfile = fopen( filename, "w" );
-	if (!outfile) {
-	    fprintf( stderr, "Cannot open output: %s.\n", filename );
-	    exit(3);
+	if (multifile == 0) {
+	    snprintf( filename, sizeof filename, argv[optind], 1024 );
+	    outfile = fopen( filename, "w" );
+	    if (!outfile) {
+		fprintf( stderr, "Cannot open output: %s.\n", filename );
+		exit(3);
+	    }
+	} else {
+	    snprintf( extension, sizeof extension, "%s", argv[optind] );
+	    outfile = (FILE *)NULL;
 	}
+    } else {
+	if (FORTRAN) 
+	    snprintf( extension, sizeof extension, "%s", "f77" );
+	else if (FourGL)
+	    snprintf( extension, sizeof extension, "%s", "4gl" );
+	else if (ESQL)
+	    snprintf( extension, sizeof extension, "%s", "ec" );
+	else if (DDL)
+	    snprintf( extension, sizeof extension, "%s", "sql" );
+	else 
+	    snprintf( extension, sizeof extension, "%s", "c" );
     }
 
     if (errflag || dflag == 0){
@@ -334,12 +395,23 @@ main(int argc, char *argv[])
     strcat( statement, "a.fextsize, a.nextsize" );
     strcat( statement, ", a.locklevel, b.colname, b.colno, b.coltype" );
     strcat( statement, ", b.collength, a.npused, a.tabtype " );
-    strcat( statement, ", colmin, colmax, nrows " );
-    strcat( statement, "FROM systables a, outer syscolumns b " );
-    strcat( statement, "WHERE a.tabid = b.tabid " );
+    strcat( statement,
+	    ", colmin, colmax, nrows, c.name as xtdname, b.extended_id as xtdtype, d.description as xtddesc, " );
+    strcat( statement,
+	    "case WHEN (MOD(b.coltype, 256) IN (11, 12) AND b.colmin > 0) THEN "
+	    "     (SELECT spacename FROM sysblobs sb WHERE sb.tabid = a.tabid and sb.colno = b.colno ) "
+	    "     ELSE 'TABLE' "
+	    "END AS dbspace " );
+    strcat( statement, "FROM systables a "
+			"LEFT OUTER JOIN syscolumns b "
+			"  ON a.tabid = b.tabid "
+			"LEFT OUTER JOIN sysxtdtypes c "
+			"  ON b.extended_id = c.extended_id "
+			"LEFT OUTER JOIN sysxtddesc d "
+			"  ON c.extended_id = d.extended_id " );
+    strcat( statement, "WHERE a.tabname MATCHES ? " );
     if (!tflag)
 	strcat( statement, "AND a.tabid >= 100 " );
-    strcat( statement, "AND a.tabname MATCHES ? " );
     if (noReplCheck)
 	strcat ( statement, " AND b.colattr != 9 " );
     if (noErKeys)
@@ -398,7 +470,11 @@ main(int argc, char *argv[])
 	    :systables.tabtype,
 	    :syscolumns.colmin,
 	    :syscolumns.colmax,
-	    :systables.nrows;
+	    :systables.nrows,
+	    :xtdname indicator xtdind,
+	    :xtdtype,
+	    :xtddesc,
+	    :dbspace;
 
         if (sqlca.sqlcode && sqlca.sqlcode != SQLNOTFOUND ) {
 	    fprintf( stderr,
@@ -428,6 +504,9 @@ main(int argc, char *argv[])
 			} else if (FourGL) {
 			    fprintf( outfile,
 				     "\nEND RECORD\n" );
+			} else if (DDL) {
+			    fprintf( outfile,
+				     "\n);\n" );
 			} else
 			    fprintf( outfile,
 				     "} %s_t;\n",
@@ -441,6 +520,16 @@ main(int argc, char *argv[])
 		    break;
 		    
 		if (systables.tabtype[0] == 'T' || systables.tabtype[0] == 'V' || systables.tabtype[0] == 'E' || systables.tabtype[0] == 'S') {
+		    if (multifile == 1) {
+			if (outfile != (FILE *)NULL)
+			    fclose( outfile );
+			snprintf( filename, sizeof filename, "%s.%s.%s", databasename, systables.tabname, extension );
+			outfile = fopen( filename, "w" );
+			if (!outfile) {
+			    fprintf( stderr, "Cannot open output: %s.\n", filename );
+			    exit(3);
+			}
+		    }
 		    if (FORTRAN)
 			fprintf( outfile,
 				 "\n      structure/%s_t/\n",
@@ -449,12 +538,16 @@ main(int argc, char *argv[])
 			fprintf( outfile,
 				 "\nDEFINE %s_rec RECORD\n",
 				 systables.tabname );
+		    else if (DDL)
+			fprintf( outfile,
+				 "\nCREATE TABLE %s (\n",
+				 systables.tabname );
 		    else
 			fprintf( outfile,
 				 "\ntypedef struct %s_S {\n",
 				 upname );
 		}
-	    } else if (syscolumns.colno != 1 && FourGL) {
+	    } else if (syscolumns.colno != 1 && (FourGL || DDL)) {
 		fprintf( outfile, ",\n" );
 	    }
 	}
@@ -465,46 +558,79 @@ main(int argc, char *argv[])
         }
 	strtok( syscolumns.colname, " " );
         syscolumns.coltype &= SQLTYPE;
-        if ( syscolumns.coltype == SQLCHAR || syscolumns.coltype == SQLBOOL ) {
-	    if (FORTRAN)
+	if (DDL) {
+	    fprintf( outfile,
+		     "\t%s %s",
+		     syscolumns.colname,
+		     typename( syscolumns.coltype, syscolumns.collength, xtdname, xtdtype, xtddesc, dbspace ) );
+	} else if (syscolumns.coltype == SQLCHAR) {
+	    if (FORTRAN) {
 		fprintf( outfile, "         character*%d %s\n",
 			 syscolumns.collength,
 			 syscolumns.colname );
-	    else if (ESQL)
-		if (VCHAR)
+	    } else if (ESQL) {
+		if (VCHAR) {
 		    fprintf( outfile, "\tstring %s[%d];\n",
 			     syscolumns.colname,
 			     syscolumns.collength + 1);
-		else
+		} else {
 		    fprintf( outfile, "\tfixchar %s[%d];\n",
 			     syscolumns.colname,
 			     syscolumns.collength );
-	    else if (FourGL)
+		}
+	    } else if (FourGL) {
 		fprintf( outfile, "    %s CHAR(%d)",
 			     syscolumns.colname,
 			     syscolumns.collength ); 
-	    else
+	    } else {
 		fprintf( outfile, "\tchar %s[%d];\n",
 			 syscolumns.colname,
 			 syscolumns.collength );
+	    }
+	} else if (syscolumns.coltype == SQLUDTFIXED) {
+	    if (FourGL) {
+	        fprintf( outfile,
+			 "    %s CHAR(%d)",
+			 syscolumns.colname,
+			 syscolumns.collength );
+	    } else if (FORTRAN) {
+	        fprintf( outfile,
+			 "         character*%d %s\n",
+			 syscolumns.collength,
+			 syscolumns.colname );
+	    } else if (ESQL) {
+	    	fprintf( outfile,
+			 "\tstring %s[%d];  /* %s */\n",
+			 syscolumns.colname,
+			 syscolumns.collength + 1,
+			 xtdname );
+	    } else {
+	    	fprintf( outfile,
+			 "\tchar %s[%d];  /* %s */\n",
+			 syscolumns.colname,
+			 syscolumns.collength + 1,
+			 xtdname );
+	    }
 	} else if ( syscolumns.coltype == SQLNCHAR ) {
-	    if (FourGL)
+	    if (FourGL) {
 		fprintf( outfile,
 			 "    %s NCHAR(%d)",
 			 syscolumns.colname,
 			 syscolumns.collength );
-	    else
+	    } else {
 		fprintf( outfile, "/* NCHAR TYPE(%d) for COLUMN (%s) not implemented */\n",
 			 syscolumns.coltype, syscolumns.colname );
+	    }
 	} else if ( syscolumns.coltype == SQLNVCHAR ) {
-	    if (FourGL)
+	    if (FourGL) {
 		fprintf( outfile,
 			 "    %s NVCHAR(%d)",
 			 syscolumns.colname,
 			 syscolumns.collength );
-	    else
+	    } else {
 		fprintf( outfile, "/* NVCHAR TYPE(%d) for COLUMN (%s) not implemented */\n",
 			 syscolumns.coltype, syscolumns.colname );
+	    }
         } else if ( syscolumns.coltype == SQLSMINT ) {
 	    if (FORTRAN)
 		fprintf( outfile,
@@ -807,7 +933,7 @@ main(int argc, char *argv[])
 		    break;
 		}
 	    } else
-                                                                                                fprintf( outfile,
+                fprintf( outfile,
 			 "\tintrvl_t %s;  /* INTERVAL */\n",
 			 syscolumns.colname );
 	} else if ( syscolumns.coltype == SQLVCHAR) {
@@ -830,17 +956,19 @@ main(int argc, char *argv[])
 			     syscolumns.colname,
 			     (syscolumns.collength % 256) + 1 );
 	} else if ( syscolumns.coltype == SQLUDTVAR) {
-	    if (FORTRAN)
+	    if (FORTRAN) {
 		fprintf( outfile,
-			 "         character*%d %s  ! LVARCHAR\n",
+			 "         character*%d %s  ! %s\n",
 			 syscolumns.collength,
-			 syscolumns.colname );
-	    else
+			 syscolumns.colname,
+			 xtdname );
+	    } else {
 		if (ESQL)
 		    fprintf( outfile,
-			     "\tstring %s[%d];  /* LVARCHAR */\n",
+			     "\tstring %s[%d];  /* %s */\n",
 			     syscolumns.colname,
-			     syscolumns.collength + 1 );
+			     syscolumns.collength + 1,
+			     xtdname );
 		else if (FourGL)
 		    fprintf( outfile,
 			     "    %s CHAR(%d)",
@@ -848,26 +976,40 @@ main(int argc, char *argv[])
 			     syscolumns.collength );
 		else
 		    fprintf( outfile,
-			     "\tchar %s[%d];  /* LVARCHAR */\n",
+			     "\tchar %s[%d];  /* %s */\n",
 			     syscolumns.colname,
-			     syscolumns.collength + 1 );
-	} else if ( syscolumns.coltype == SQLBYTES
-		    || syscolumns.coltype == SQLTEXT)
-	    {
-		if (FORTRAN)
-		    fprintf( outfile,
-			     "C        BLOB Fields no supported by dbstruct.\n" );
-		else
-		    fprintf( outfile,
-			     "\tloc_t %s;\n",
-			     syscolumns.colname );
-	    } else {
+			     syscolumns.collength + 1,
+			     xtdname );
+	    }
+	} else if ( syscolumns.coltype == SQLBYTES || syscolumns.coltype == SQLTEXT) {
 	    if (FORTRAN)
-		fprintf( outfile, "C        UNKNOWN TYPE(%d) for COLUMN (%s) */\n",
-			 syscolumns.coltype, syscolumns.colname );
+		fprintf( outfile,
+			 "C        BLOB Fields not supported by FORTRAN.\n" );
+	    else if (FourGL)
+		fprintf( outfile,
+			 "    loc_t %s",
+			 syscolumns.colname );
 	    else
-		fprintf( outfile, "/* UNKNOWN TYPE(%d) for COLUMN (%s) */\n",
-			 syscolumns.coltype, syscolumns.colname );
+		fprintf( outfile,
+			 "\tloc_t %s;\n",
+			 syscolumns.colname );
+	} else {
+	    if (FORTRAN) {
+		fprintf( outfile,
+			 "%s %s\n",
+			 typename_f( syscolumns.coltype, syscolumns.collength, xtdname, xtdtype, xtddesc, dbspace ),
+			 syscolumns.colname );
+	    } else if (FourGL) {
+		fprintf( outfile,
+			 "    %s %s",
+			 syscolumns.colname,
+			 typename( syscolumns.coltype, syscolumns.collength, xtdname, xtdtype, xtddesc, dbspace ) );
+	    } else {
+		fprintf( outfile,
+			 "\t%s %s;\n",
+			 syscolumns.colname,
+			 typename( syscolumns.coltype, syscolumns.collength, xtdname, xtdtype, xtddesc, dbspace ) );
+	    }
 	}
 	memcpy( &prev, &systables, sizeof prev );
     }
@@ -897,10 +1039,13 @@ void rexit(int stat)
 void usage( char *program )
 {
     fprintf( stderr,
-	     "Usage:\n\t%s [-F][-G][-h host] -d database [-t table] [-e [-f]] [filename]\n",
-	     program );
+	     "Usage:\n\t%s [-F|G|D|e|f] [-h host] -d database [-t table] [filename]\n",
+	     basename( program ) );
     fprintf( stderr,
-	     "\t%s -V\n", program );
+	     "\t%s -M [-F|G|D|e|f] [-h host] -d database [-t table] [extension]\n",
+	     basename( program ) );
+    fprintf( stderr,
+	     "\t%s -V\n", basename( program ) );
     fprintf( stderr,
 	     "\t-V - Display revision and copyright and exit.\n" );
     fprintf( stderr,
@@ -910,7 +1055,16 @@ void usage( char *program )
     fprintf( stderr,
 	     "\t-e - generate ESQL-C style include file.\n" );
     fprintf( stderr,
-	     "\t-f - generate 'fixchar' type for strings in ESQL headers rather than\n\t    'string' type.\n" );
+	     "\t-f - generate 'fixchar' type for strings in ESQL headers rather than\n"
+	     "\t    'string' type. Implies -e.\n" );
+    fprintf( stderr,
+	     "\t-D - generate simple SQL DDL for the tables.\n" );
+    fprintf( stderr,
+	     "\t-M - Write each table's output to a file named <database>.<table>.<ext>\n"
+	     "\t     where <ext> defaults to an appropriate extension for the type of\n"
+	     "\t     structures being generated (.c, .ec, .4gl, .f77, .sql). If -M is\n"
+	     "\t     passed the optional extension argument overrides the default file\n"
+	     "\t     extension.\n" );
     fprintf( stderr,
 	     "\t-r - ignore REPLCHECK shadow columns.\n" );
     fprintf( stderr,
@@ -923,6 +1077,10 @@ void usage( char *program )
     fprintf( stderr,
 	     "\tTable defaults to all user tables %s\n\n",
 	     "(excluding system catalog tables.)" );
+    fprintf( stderr, "\tOutput format defaults to C/C++ struct definitions.\n" );
+    fprintf( stderr,
+	     "\tIf table contains columns of a type not supported by the output format\n"
+	     "\tthe line is produced as a comment\n" );
 }
 
 void ucase( char *target, char *source )
@@ -930,4 +1088,236 @@ void ucase( char *target, char *source )
     while (*source)
 	*target++ = toupper( *source++ );
     *target = (char)0;
+}
+
+char *typename( int coltype, int collength, char *xtdname, int xtdtype, char *xtddesc, char *dbspace )
+{
+    int p1, p2, pt1, pt2, fr1, fr2;
+    char part1[20], part2[20];
+    static char name[500];
+
+    switch( coltype ) {
+    case SQLCHAR:
+	snprintf( name, sizeof name, "CHAR(%d)", collength );
+	break;
+    case SQLNCHAR:
+	snprintf( name, sizeof name, "NCHAR(%d)", collength );
+	break;
+    case SQLSET:
+    case SQLMULTISET:
+    case SQLLIST:
+	snprintf( name, sizeof name, "%s", xtddesc );
+	break;
+    case SQLINFXBIGINT:
+	snprintf( name, sizeof name, "%s", "BIGINT" );
+	break;
+    case SQLINT8:
+	snprintf( name, sizeof name, "%s", "INT8" );
+	break;
+    case SQLINT:
+	snprintf( name, sizeof name, "%s", "INT" );
+	break;
+    case SQLSMINT:
+	snprintf( name, sizeof name, "%s", "SMALLINT" );
+	break;
+    case SQLFLOAT:
+	snprintf( name, sizeof name, "%s", "FLOAT" );
+	break;
+    case SQLSMFLOAT:
+	snprintf( name, sizeof name, "%s", "SMALLFLOAT" );
+	break;
+    case SQLSERIAL:
+	snprintf( name, sizeof name, "%s", "SERIAL" );
+	break;
+    case SQLSERIAL8:
+	snprintf( name, sizeof name, "%s", "SERIAL8" );
+	break;
+    case SQLBIGSERIAL:
+	snprintf( name, sizeof name, "%s", "BIGSERIAL" );
+	break;
+    case SQLDECIMAL:
+	if ((collength % 256) == 255)
+	    snprintf( name, sizeof name, "DECIMAL(%d)", (int)(collength / 256) );
+	else
+	    snprintf( name, sizeof name, "DECIMAL(%d,%.1d)", (int)(collength / 256), (int)(collength % 256) );
+	break;
+   case SQLUDTVAR:
+    case SQLUDTFIXED:
+    case SQLROW:
+	switch (xtdtype) {
+	case 15:
+	case 16:
+	case 17:
+	case 24:
+	case 25:
+	case 26:
+	    snprintf( name, sizeof name, "%s", xtdname );
+	    break;
+	default:
+	    snprintf( name, sizeof name, "%s(%d)", xtdname, collength );
+	    break;
+	}
+	break;
+    case SQLDATE:
+	snprintf( name, sizeof name, "%s", "DATE" );
+	break;
+    case SQLDTIME:
+        pt1 = (((collength / 16) % 16) <= 10) ?
+            (((collength / 16) % 16) / 2) : 6;
+        strcpy( part1, dtparts[pt1] );
+        pt2 = ((collength % 16) <= 10) ?
+            ((collength % 16) / 2) : 6;
+        if (pt2 == 6) {
+            fr2 = (collength % 16) - 10;
+            sprintf( part2, "%s(%d)", dtparts[pt2], fr2 );
+        } else
+            strcpy( part2, dtparts[pt2] );
+        snprintf( name,
+		  sizeof name,
+		  "DATETIME %s TO %s",
+		  part1,
+		  part2 );
+	break;
+    case SQLINTERVAL:
+        p1 = (collength / 16) % 16;
+        pt1 = (p1 <= 10) ? (p1 / 2) : 6;
+        fr2 = (collength % 16) - 10;
+        p2 = collength % 16;
+        pt2 = (p2 <= 10) ? (p2 / 2) : 6;
+        if (pt1 != 6) {
+            fr1 = (collength / 256) + p1 - p2;
+            snprintf( part1, sizeof part1, "%s(%d)", dtparts[pt1], fr1 );
+        } else
+            strcpy( part1, dtparts[pt1] );
+        if (pt2 == 6) {
+            snprintf( part2, sizeof part2, "%s(%d)", dtparts[pt2], fr2 );
+        } else
+            strcpy( part2, dtparts[pt2] );
+        snprintf( name,
+		  sizeof name,
+		  "INTERVAL %s TO %s",
+		  part1,
+		  part2 );
+	break;
+    case SQLVCHAR:
+	snprintf( name,
+		  sizeof name,
+		  "VARCHAR(%u,%.1u)",
+		  (unsigned)collength % (unsigned)256,
+		  ((unsigned)collength / (unsigned)256) % (unsigned)256 );
+	break;
+    case SQLNVCHAR:
+	snprintf( name,
+		  sizeof name,
+		  "NVARCHAR(%u,%.1u)",
+		  (unsigned)collength % (unsigned)256,
+		  ((unsigned)collength / (unsigned)256) % (unsigned)256 );
+	break;
+    case SQLBYTES:
+	snprintf( name, sizeof name, "BYTE IN %s", dbspace );
+    break;
+    case SQLTEXT:
+	snprintf( name, sizeof name, "TEXT IN %s", dbspace );
+    break;
+    }
+    return name;
+}
+
+
+
+char *typename_f( int coltype, int collength, char *xtdname, int xtdtype, char *xtddesc, char *dbspace )
+{
+    int p1, p2, pt1, pt2, fr1, fr2, ix, cnt;
+    char part1[10], part2[10];
+    static char name[500];
+
+    switch( coltype ) {
+    case SQLCHAR:
+    case SQLNCHAR:
+	snprintf( name, sizeof name, "        character*%d", collength );
+	break;
+    case SQLSET:
+    case SQLMULTISET:
+    case SQLLIST:
+	snprintf( name, sizeof name, "        %s", xtddesc );
+	break;
+    case SQLINFXBIGINT:
+    case SQLINT8:
+	snprintf( name, sizeof name, "        %s", "int*8" );
+	break;
+    case SQLINT:
+	snprintf( name, sizeof name, "        %s", "int*4" );
+	break;
+    case SQLSMINT:
+	snprintf( name, sizeof name, "        %s", "int*2" );
+	break;
+    case SQLFLOAT:
+    case SQLDECIMAL:
+	snprintf( name, sizeof name, "        %s", "double" );
+	break;
+    case SQLSMFLOAT:
+	snprintf( name, sizeof name, "        %s", "float" );
+	break;
+    case SQLSERIAL:
+	snprintf( name, sizeof name, "        %s", "int*4" );
+	break;
+    case SQLSERIAL8:
+    case SQLBIGSERIAL:
+	snprintf( name, sizeof name, "        %s", "int*8" );
+	break;
+    case SQLUDTVAR:
+    case SQLUDTFIXED:
+    case SQLROW:
+	switch (xtdtype) {
+	case 15:
+	case 16:
+	case 17:
+	case 24:
+	case 25:
+	case 26:
+	    snprintf( name, sizeof name, "C       NO EQUIVALENT TYPE: %s", xtdname );
+	    break;
+	default:
+	    snprintf( name, sizeof name, "C       NO EQUIVALENT TYPE: %s(%d)", xtdname, collength );
+	    break;
+	}
+	break;
+    case SQLDATE:
+	snprintf( name, sizeof name, "        %s", "int*4" );
+	break;
+    case SQLDTIME:
+        pt1 = (((collength / 16) % 16) <= 10) ?
+            (((collength / 16) % 16) / 2) : 6;
+        strcpy( part1, dtparts[pt1] );
+        pt2 = ((collength % 16) <= 10) ?
+            ((collength % 16) / 2) : 6;
+        if (pt2 == 6) {
+            fr2 = (collength % 16) - 10;
+            sprintf( part2, "%s(%d)", dtparts[pt2], fr2 );
+        } else
+            strcpy( part2, dtparts[pt2] );
+	for (cnt=0, ix=pt1; ix++; ix <= pt2) {
+	    cnt += ptcnt[ix];
+	}
+	if (pt2 == 6) cnt += fr2;
+	snprintf( name, sizeof name, "        character*%d", cnt );
+	break;
+    case SQLINTERVAL:
+        snprintf( name, sizeof name, "C       NO EQUIVALENT TYPE: INTERVAL" );
+	break;
+    case SQLVCHAR:
+    case SQLNVCHAR:
+	snprintf( name,
+		  sizeof name,
+		  "CHARACTER*%u",
+		  (unsigned)collength % (unsigned)256 );
+	break;
+    case SQLBYTES:
+	snprintf( name, sizeof name, "C       NO EQUIVALENT TYPE: BYTE" );
+    break;
+    case SQLTEXT:
+	snprintf( name, sizeof name, "C       NO EQUIVALENT TYPE: TEXT" );
+    break;
+    }
+    return name;
 }

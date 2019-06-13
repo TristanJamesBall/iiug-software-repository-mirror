@@ -5,11 +5,14 @@
 /*
    RCS Header:
    -----------
-   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/printfreeB.ec,v 1.11 2013/12/29 21:40:49 art Exp $
+   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/printfreeB.ec,v 1.12 2016/06/27 21:23:36 art Exp $
 
    RCS Log:
    --------
    $Log: printfreeB.ec,v $
+   Revision 1.12  2016/06/27 21:23:36  art
+   Updated copyright notice.
+
    Revision 1.11  2013/12/29 21:40:49  art
    Updated copyright notice.
 
@@ -67,7 +70,7 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/printfreeB.ec,v 1.11 2013/12/29 21:40:49 art Exp $";
+static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/printfreeB.ec,v 1.12 2016/06/27 21:23:36 art Exp $";
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -161,7 +164,7 @@ int main( int argc, char **argv )
     long nentries;
     int printdetail = 0, printdebug = 0, freepages;
     char *env;
-    char Revision[] = "$Revision: 1.11 $";
+    char Revision[] = "$Revision: 1.12 $";
 
     EXEC SQL BEGIN DECLARE SECTION;
     string *dbase, *table;
@@ -183,7 +186,7 @@ int main( int argc, char **argv )
     for (ix=1; ix < argc; ix++) {
 	if (strcmp( argv[ix], "-V" ) == 0) {
 	    fprintf( stderr,
-		     "\n%s: %s Copyright 1998-2014 by Art S. Kagel.\n",
+		     "\n%s: %s Copyright 1998-2016 by Art S. Kagel.\n",
 		     argv[0],
 		     strtok(Revision, "$"));
 	    fprintf( stderr,

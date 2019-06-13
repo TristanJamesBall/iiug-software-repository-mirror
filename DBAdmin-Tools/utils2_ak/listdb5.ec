@@ -15,14 +15,14 @@ int main( int argc, char *argv[])
     int ret_fcnt, n;
     char **dbnames;
     char *namearea;
-    char Revision[] = "$Revision: 1.5 $";
+    char Revision[] = "$Revision: 1.6 $";
  
     if (argc == 1)
         sqlstart();
     else if (argv[1][0] == '-') {
 	if (argv[1][1] == 'V') {
 	    fprintf( stderr,
-		     "\n%s: %s Copyright 1998-2014 by Art S. Kagel.\n",
+		     "\n%s: %s Copyright 1998-2016 by Art S. Kagel.\n",
 		     argv[0],
 		     strtok(Revision, "$"));
 	    fprintf( stderr,

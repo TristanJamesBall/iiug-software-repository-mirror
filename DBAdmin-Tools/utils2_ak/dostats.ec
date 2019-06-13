@@ -14,18 +14,21 @@
 
   Creation Date: May 16, 1996
 
-  Version: $Id: dostats.ec,v 1.181 2013/02/10 22:18:19 art Exp $
+  Version: $Id: dostats.ec,v 1.182 2016/06/27 21:20:07 art Exp $
 
   Usage:    dostats [-h hostname] -d databasename [-t tablename] [-f filename]
   See usage function for current usage.
 
   RCS Header
   ----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dostats.ec,v 1.181 2013/02/10 22:18:19 art Exp $
+  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dostats.ec,v 1.182 2016/06/27 21:20:07 art Exp $
 
   RCS Log
   -------
   $Log: dostats.ec,v $
+  Revision 1.182  2016/06/27 21:20:07  art
+  Updated copyright notice.
+
   Revision 1.181  2013/02/10 22:18:19  art
   Updated Copyright
 
@@ -447,7 +450,7 @@
 #define TRUE (!FALSE)
 #endif
 #define Version "6.00"
-#define Revision "$Revision: 1.181 $"
+#define Revision "$Revision: 1.182 $"
 
 EXEC SQL INCLUDE sqlhdr;
 EXEC SQL INCLUDE sqlca;
@@ -459,7 +462,7 @@ EXEC SQL INCLUDE locator;
 #define bigint int
 #endif
 
-static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dostats.ec,v 1.181 2013/02/10 22:18:19 art Exp $";
+static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dostats.ec,v 1.182 2016/06/27 21:20:07 art Exp $";
 
 static struct sqlca_s local_sqlca;
 
@@ -1038,7 +1041,7 @@ int main(int argc, char *argv[])
 		      Version,
 		      strtok( revision, "$" ) );
 	      fprintf( stderr,
-		       "\tCopyright 1996-2014 by Art S. Kagel.\n" );
+		       "\tCopyright 1996-2016 by Art S. Kagel.\n" );
 	      fprintf( stderr,
 		       "\tLicense for private usage (including use by "
 		       "commercial enterprise\n"

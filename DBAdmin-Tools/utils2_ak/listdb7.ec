@@ -4,11 +4,17 @@
 /*
    RCS Header:
    -----------
-   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.23 2013/12/24 18:11:12 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.25 2019/06/11 17:06:52 art Exp $
 
    RCS Log:
    --------
    $Log: listdb7.ec,v $
+   Revision 1.25  2019/06/11 17:06:52  art
+   Added database locale to the database level detail report.
+
+   Revision 1.24  2016/06/27 21:22:28  art
+   Updated copyright notice.
+
    Revision 1.23  2013/12/24 18:11:12  art
    Fixed more compiler warnings.
 
@@ -87,7 +93,7 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.23 2013/12/24 18:11:12 art Exp $";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.25 2019/06/11 17:06:52 art Exp $";
 
 
 #include <stdlib.h>
@@ -130,6 +136,7 @@ typedef struct sysdatabases_s {
     long partnum;
     string owner[OWNER_SIZE];
     string created[13];
+    string locale[33];
     long is_logging, is_buff_log, is_ansi, is_nls;
 } sysdatabases_t;
 
@@ -180,7 +187,7 @@ int main( int argc, char *argv[] )
     PartNo_t part;
     int TBSFACT = 0x100000;
     char *dbspname, *logstring;
-    char Revision[] = "$Revision: 1.23 $";
+    char Revision[] = "$Revision: 1.25 $";
     char oldtabname[NAME_SIZE];
 
     host[0] = (char)0;
@@ -220,7 +227,7 @@ int main( int argc, char *argv[] )
 	    break;
 	case 'V':
 	    fprintf( stderr,
-		     "\n%s: %s Copyright 1998-2014 by Art S. Kagel.\n",
+		     "\n%s: %s Copyright 1998-2019 by Art S. Kagel.\n",
 		     argv[0],
 		     strtok(Revision, "$"));
 	    fprintf( stderr,
@@ -410,8 +417,8 @@ int main( int argc, char *argv[] )
 		    ndatabases );
 
     if (printdetail) {
-	printf( "  # Database/Table/Index/Owner          DBSpace/Created  Log/Lock Mode  GLS?\n");
-	printf( "=== ==================================  ===============  =============  ====\n");
+	printf( "  # Database/Table/Index/Owner          DBSpace/Created  /Log Mode      Locale/GLS?\n");
+	printf( "=== ==================================  ===============  =============  ===========\n");
     } else {
 	printf("  # Database/Table Name \n");
 	printf("=== ======================= \n");
@@ -419,14 +426,17 @@ int main( int argc, char *argv[] )
 
     if (dbase[0] == (char)0) {
 	sprintf( statement,
-		 "SELECT name, partnum, owner, created, is_logging, "
+		 "SELECT name, sd.partnum, sd.owner, created, collate, is_logging, "
 		 "	is_buff_log, is_ansi, is_nls "
-		 "FROM sysdatabases ORDER BY name " );
+		 "FROM sysdatabases as sd, systabnames as st "
+		 "WHERE st.partnum = sd.partnum "
+		 "ORDER BY name " );
     } else {
 	sprintf( statement,
-		 "SELECT name, partnum, owner, created, is_logging, "
+		 "SELECT name, sd.partnum, sd.owner, created, collate, is_logging, "
 		 "	is_buff_log, is_ansi, is_nls "
-		 "FROM sysdatabases "
+		 "FROM sysdatabases as sd, systabnames as st "
+		 "WHERE st.partnum = sd.partnum  "
 		 "WHERE name MATCHES '%s' ORDER BY name ",
 		 dbase );
     }
@@ -492,6 +502,7 @@ int main( int argc, char *argv[] )
 	    :dbrec.partnum,
 	    :dbrec.owner,
 	    :dbrec.created,
+	    :dbrec.locale,
 	    :dbrec.is_logging,
 	    :dbrec.is_buff_log,
 	    :dbrec.is_ansi,
@@ -533,9 +544,10 @@ int main( int argc, char *argv[] )
 	    printf( "%3ld %s\n",
 		    count,
 		    dbrec.name );
-	    printf( "      %-32s  %s\n",
+	    printf( "      %-32s  %-30s  %s\n",
 		    dbrec.owner,
-		    dbspname );
+		    dbspname,
+		    dbrec.locale );
 	    printf( "        %-32s %-14s  %-13s  %-4s\n",
 		    " ",
 		    dbrec.created,

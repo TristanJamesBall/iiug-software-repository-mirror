@@ -5,11 +5,17 @@
 /*
  * RCS Header: 
  * ----------- 
- * $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.90 2013/12/25 14:25:51 art Exp $
+ * $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.92 2019/03/15 15:44:38 art Exp $
  * 
  * RCS Log: 
  * -------- 
  * $Log: dbcopy.ec,v $
+ * Revision 1.92  2019/03/15 15:44:38  art
+ * Fixed some compiler warnings.
+ *
+ * Revision 1.91  2016/06/27 21:15:27  art
+ * Updated the copyright notice.
+ *
  * Revision 1.90  2013/12/25 14:25:51  art
  * *** empty log message ***
  *
@@ -264,8 +270,8 @@
  * 
  */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.90 2013/12/25 14:25:51 art Exp $";
-static const char RCSWhat[] = "<@(#) dbcopy.ec,v	$Revision: 1.90 $ > $Date: 2013/12/25 14:25:51 $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.92 2019/03/15 15:44:38 art Exp $";
+static const char RCSWhat[] = "<@(#) dbcopy.ec,v	$Revision: 1.92 $ > $Date: 2019/03/15 15:44:38 $";
 
 #if defined( _AIX )		/*
 				 * Needed as AIX defines a locale control
@@ -282,8 +288,9 @@ static const char RCSWhat[] = "<@(#) dbcopy.ec,v	$Revision: 1.90 $ > $Date: 2013
 #include <string.h>
 #include <strings.h>
 #include <errno.h>
-// #include <sqlhdr.h>
+#include"getopt.h"
 
+EXEC SQL include sqlhdr;
 EXEC SQL include sqlca;
 EXEC SQL include sqlda;
 EXEC SQL include "sqltypes.h";
@@ -325,7 +332,7 @@ void            dumpSQLDA(char *msg, struct sqlda *desc, int nrows);
  * GLOBALS - I hate these things. 
  */
 FILE           *errlog;
-char            Revision[] = "$Revision: 1.90 $";
+char            Revision[] = "$Revision: 1.92 $";
 char            errfile[1025] = "dbcopy.unl";
 char            delim[2] = DELIM;
 int             begin_ok = 0;
@@ -358,9 +365,9 @@ EXEC SQL BEGIN DECLARE SECTION;
 int             priority = 0;
 char            dbname_from[130];
 char            dbname_to[130];
-char            host_from[100];
+char            host_from[1300];
 char            dbhost_from[230];
-char            host_to[100];
+char            host_to[1300];
 char            dbhost_to[230];
 char            tabname_from[1300];
 char            tabname_to[130];
@@ -407,7 +414,7 @@ int main(int argc, char **argv)
 	    break;
 	case 'V':
 	    fprintf( stderr,
-		     "\ndbcopy.ec: %s Copyright 1996-2014 by Art S. Kagel.\n",
+		     "\ndbcopy.ec: %s Copyright 1996-2016 by Art S. Kagel.\n",
 		     strtok(Revision, "$"));
 	    fprintf( stderr,
 		     "\tLicense for private usage (including use by "
@@ -2393,7 +2400,7 @@ void dumpSqlvar(struct sqlda *desc, int nrecs)
 	  case SQLINT8:
 	  case SQLSERIAL8:
 	  case CINT8TYPE:
-	      int8toasc( (int8_t *)ptr, tempbuf, 20 );
+	      int8toasc( (ifx_int8_t *)ptr, tempbuf, 20 );
 	      fprintf(stderr, "     Value[%d]: %s, at %p\n", j, tempbuf, ptr);
 	      break;
 #if defined( SQLINFXBIGINT )

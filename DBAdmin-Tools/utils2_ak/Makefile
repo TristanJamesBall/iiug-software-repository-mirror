@@ -13,6 +13,7 @@ MAKE=make
 # INSTALLDIR is used when you run 'make install'.  Set it to the bin directory
 # you would like the executables installed into.
 INSTALLDIR=/usr/local/bin
+SHELL=/bin/bash
 
 # Uncomment appropriate options.
 
@@ -52,20 +53,29 @@ ECFLAGS=$(EDFLAGS) $(CFLAGS)
 #                                                is disabled for these CSDK versions.
 
 CC=gcc
+# CC=gcc-4.8      # For static compiles, the ESQL/C libraries are not compatible with gcc 5 or later!
 # CC=cc                       # For HP and others without GNU C
 # CC=xlc			    # For AIX
 INFORMIXC=$(CC)
 
-progs: ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove bload bunload
+progs: ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove dbping bload bunload
 
 install: progs
-	chmod u+w printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
-	chmod +x printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
-	cp -p printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul mydbdiff drive_dostats dbscript dbsavail dbmove $(INSTALLDIR)
+	chmod u+w printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul dbping bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
+	chmod +x printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul dbping bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
+	cp -p printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul dbping mydbdiff drive_dostats dbscript dbsavail dbmove $(INSTALLDIR)
 	-rm $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
 	-ln $(INSTALLDIR)/ul $(INSTALLDIR)/bload
 	-ln $(INSTALLDIR)/ul $(INSTALLDIR)/bunload
 	touch -h $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
+
+clean:
+	rm -f *.o
+	for file in *.ec; do rm -f $${file%%ec}c; done
+	cd myschema.d; \
+	$(MAKE) -f myschema.mk.norcs.nognumake clean; \
+	cd ..
+	rm -f ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove bload bunload
 
 
 ul: ul.ec
@@ -105,6 +115,9 @@ dbsavail: dbsavail.ec $(GETOPT)
 dbmove: dbmove.ec $(GETOPT)
 	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $^
 
+dbping: dbping.ec
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $^
+
 # For dostats: Some platforms may require the addition of '-cp' to the
 # compile line above to eliminate spurious warnings caused by dual
 # declaration of getrowcount() for C4GL use.  -- Art S. Kagel
@@ -121,7 +134,7 @@ dbdelete: dbdelete.ec
 	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
 
 dbcopy: dbcopy.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $? -Wno-implicit-function-declaration
 
 myschema: myschema.d
 	cd myschema.d; \
