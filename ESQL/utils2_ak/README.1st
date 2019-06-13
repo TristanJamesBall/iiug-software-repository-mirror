@@ -1,7 +1,8 @@
 
+
 Contents of shell archive utils2_ak, submitted by Art S. Kagel:
 
-Version dated: April 13, 2015
+Version dated: June 11, 2019
 
 Author's contact address: art.kagel@gmail.com
 
@@ -21,6 +22,10 @@ Makefile.nognumake for the main build and myschema.mk.norcs.nognumake for the
 myschema build.  If you do not have gnu make use this main makefile and modify
 both of these files for operating systems other than Linux.
 
+I have included a modified version of the esql script that has been changed to
+support the GCC compiler on AIX. Additional notes on using GCC on AIX have been
+included in the makefiles as well. See the BUILDING file for details.
+
 ----------------------------------------------------------------------------
 
 File: BUILDING
@@ -29,7 +34,7 @@ Notes, instructions, and suggestions to aid one in building the package on
 various platforms.  This file now automatically offers to display when you
 extract the shell archive.  Also the shar now offers to also display the
 myschema.README which has further instructions for that utility.  Building on
-Linux using CSDK v3.10 or later does not require any modifications to the
+Linux using CSDK v4.10 or later does not require any modifications to the
 makefiles, other platforms and earlier CSDK versions do.
 
 ----------------------------------------------------------------------------
@@ -84,6 +89,8 @@ Comments: Requires myschema Features Version 6.25 or later (included here).
 	to determine changes over time using the -f option.
 
 Release Notes:
+	July 2017: Fixed a typo preventing execution.
+
 	Releases 1.2 & 1.3 add new features.  The new -d option allows one to
 	specify any diff utility.  The -S option allows one to specify that one
 	or both of the comparative schemas be saved in a file in the current
@@ -161,13 +168,21 @@ Synopsis: This utility, was written to delete large numbers of rows while
 	progenitors ul.ec and dbcopy.ec).
         
 Author(s): Art S. Kagel
-Revision: 1.28
+Revision: 1.32
 Features Version: 3.2
 Version(s) supported: 7.xx, 8.xx, 9.xx
 File(s): dbdelete.ec
 Comments: Requires compilation by ESQL/C 7.xx or later.
  
 Release Notes: 
+	Version 1.32 Fixed some compiler warnings.
+
+	Version 1.31 Fixed a typo in BIGINT handler code. Thanks to Robert
+	Johansson for point it out.
+
+	Version 1.29 & 1.30 Fixed a bug using delete by key with identifiers 
+	longer than 18 bytes. Updated the copyright dates.
+
 	Version 1.28 Added support for INT8/SERIAL8, BIGINT/BIGSERIAL, and
 	LVARCHAR types in -q queries.
 
@@ -230,7 +245,7 @@ Notes:
   ----------------------------------------------------------------------------
  
 Utility: dostats_ng.ec
-nSynopsis:
+Synopsis:
 
 	Next Generation dostats utility.  Dostats automatically generates
 	optimal UPDATE STATISTICS statements for a table(s) or database(s) per
@@ -245,12 +260,62 @@ nSynopsis:
 	tables to update, and much more.
 
 Author(s): Art S. Kagel
-Revision: 1.48
+Revision: 1.69
 Features Version: 7.00
 Version(s) supported: Engine versions 10.00, 11.xx & later
 		      CSDK v3.10 and later
 
 Release Notes:
+	Revisions 1.68 & 1.69 Improve some error handling.
+
+	Revision 1.67 Fixed problem with routines that have OUT and INOUT
+	parameters. Thanks to Ricard Fahey for pressing this issue.
+
+	Revision 1.66 Fixed problems with long hostnames and unusual parameter
+	types in handling stored procedures. Thanks to Richard Fahey for
+	pointing these out and suggesting fixes.
+
+	Revision 1.65 Expands the hostname to accept up to 32 characters (was
+	18). Thanks to Rick Fahey for catching this old quirk.
+
+	Revisions 1.62, 1.63, & 1.64 Fixed handling of procedures with extended
+	types for parameters and handling of OUT parameters.
+
+	Revisions 1.60 & 1.61 Fixed so that no SET ISOLATION is issued to
+	non-logged databases.
+
+	Revision 1.59 Modified the -i & -e code to handle Windows
+	files with embedded carriage returns. Thanks to Randy Kennedy
+	for illuminating the need.
+
+	Revision 1.58 Modified -Z to accept fractional values < 1.0 to control
+	medium sampling by percentage of rows in addition to by minimum row
+	count. 
+
+	Revision 1.56 & 1.57 Fixed a problem affecting UTF8 databases. Updated
+	Usage.
+
+	Revision 1.55 Put in code to ignore procedures named 'null' a reserved
+	word but a common procedure name in the user community.
+
+	Revision 1.54 Added new option --include-owner to get around procedures
+	with names that are keywords.
+
+	Revision 1.52 & 1.53 Added new options: --small-tables-high and
+	--small-tables-threshold to process tables with few rows using HIGH
+	distributions only. The size threshold is set by
+	--small-tables-threshold or by --aus-thresholds and the
+	AUS_SMALL_TABLES record in sysadmin.ph_thresholds.
+
+	Revision 1.51 Replaced queries to sysactptnhdr with calls to
+	sysptnhdr. It turns out that sysactptnhdr is not reliable as it only
+	displays details for active tables. Tables not active are not present in
+	that pseudo table. Updated the copyright notice.
+
+	Revision 1.49 & 1.50 added a new option: --distributions-high.  This
+	permits the user to supply a file containing a list of columns that
+	must have HIGH distributions.
+
 	Revisions 1.47 & 1.48 Fixed a bug in --aos-thresholds option and
 	improved the voerbose display for this.
 
@@ -325,56 +390,6 @@ Release Notes:
 	Revision 1.23 Fixes a bug in the manual row counting function that
 	affects sites with tables having more than 2^31 rows in a table.
 
-	Revisions 1.18-1.22 Improved -i'!SELECT ...' to treat the SELECT
-	statement as a derived tables when communicating with v11.xx.  This
-	will allow the user to include SELECT clauses which are restricted from
-	sub-queries which were used previouse (and are still used to
-	communicate with v10.00).  Deprecated support for -x'!SELECT...' since
-	now it is always possible to negate the filters in such a statement and
-	pass it as a SELECT to -i instead.  Deprecated -v with no arguments.
-
-	Revision 1.17 Fixed bug when running against an ANSI mode database.
-	Periods missing from some statements between the owner and object names.
-
-	Revision 1.16 Adds a new feature, --proc-local. This supports earlier
-	Informix releases that did not have sysadmin database by creating the
-	table containing commands for the stored procedure to use in each
-	database rather than in sysadmin.
-
-	Revision 1.13 updates the copyright statement for 2011
-
-	Revision 1.12 Added new options --force-run and --auto-run to enforce
-	FORCE mode or AUTO mode disregarding the AUTO_STAT_MODE setting in the
-	ONCONFIG file and the environment.
-
-	Revisions 1.9 - 1.11 Fixed procedure so it will not error out
-	recompiling itself.
-
-	Revision 1.8 Fixed a problem with scheduling the stored procedure.
-
-	Revision 1.7 fixes an intermittent problem returning SQLCODE = -9971
-
-	Revision 1.6 adds a new feature, --isolation allows one to specify the
-	isolation level dostats uses when querying sysmaster and the target
-	database.
-
-	Revision 1.4 & 1.5 add a new option, --drop-distributions, which will 
-	initially delete all data distributions from the sysdistrib catalog 
-	table.
-
-	Revision 1.3 is the first official release of this next generation
-	dostats utility.  Only one new feature is included: --time-display
-	prints the start time of each step that is executed to make parsing
-	trace logs easier and to help determine if dostats runs are affecting
-	other tasks.  This release DOES NOT support any Informix server version
-	earlier than 10.00 no stand-alone ESQL/C or 4GL compilers or CSDK
-	versions earlier than 3.10.  This is to permit significant code
-	simplification (1400 lines removed) which resulted in correcting a long
-	standing bug: The table level trace "Working on <tablename>..." now
-	works correctly and consistently.  Beta testers reported that this
-	release runs faster than the older version. All new features will be
-	added ONLY to this version of the dostats source. 
-
 
   ----------------------------------------------------------------------------
 
@@ -392,7 +407,7 @@ Synopsis:
 	more.
 
 Author(s): Art S. Kagel
-Revision: 1.181
+Revision: 1.182
 Features Version: 6.00
 Version(s) supported: Engine versions 5.xx, 6.0x, 7.xx+, 9.xx, 10.xx
 		      ESQL 7.2x+, iSDK 2.10+, C4GL 7.20+
@@ -408,6 +423,8 @@ Comments: Requires compilation by ESQL/C 7.xx or later but can be executed
 	recommendations in his White Paper on the topic.
 
 Release Notes:
+	Revision 1.182 Updated copyright.
+
 	Revision 1.181 Updated copyright.
 
 	Revision 1.180 Fixed bug when running against an ANSI mode database.
@@ -447,17 +464,19 @@ o can generate modified schemas for porting including:
   o altering or dropping owners
   o eliminating or modifying EXTENT SIZE and NEXT SIZE settings
   o order tables under foreign key dependencies
+  o order objects by name or id (tabid, procid, trigid, etc.)
 o can access remote databases requiring authentication
 o optionally report foreign keys referencing a single table schema
+o optionally generate RENAME INDEX commands for auto-named/hidden indexes
 o does not try to acquire an exclusive lock on the table(s) being reported.
 o eliminates those pesky automatically generated constraint names to avoid
   clashes with existing tables
-o breaks indexes created by UNIQUE, PRIMARY KEY and FOREIGN KEY constraints
-  out as stand alone indexes, with user accessible names, to make
-  reorganization and defragmentation easier.
-o table create and indexing commands can be written to separate output schema 
-  files.
-o GRANT statements optionally written to a separate file.
+o breaks indexes created by UNIQUE, PRIMARY KEY and FOREIGN KEY
+  constraints out as stand alone indexes, with user accessible short
+  or long names, to make reorganization and defragmentation easier.
+o table  create, index create,  create procedure, create  view, create
+  trigger, grant & revoke,  constraints, and distributions command can
+  each be written to separate output schema files files.
 o GRANT statements immediately follow each table to make it easier to cut and
   paste.  
 o GRANT statements generated even for single table schema output.
@@ -491,12 +510,13 @@ o Can produce infrastructure output scripts for versions for which dbschema
   does not support the -c option
 o Infrastructure output scripts include support for extendable chunks.  Dbschema
   does not extend support for extendable chunks into the scripts it generates. 
+o Can generate statements to rename auto-generated indexes (--rename-auto-index)
 
 Myschema also has one major dbschema feature missing: no -hd option and a few
 of the more esoteric features added in v9.40+ of dbschema like -u all.
 
 Author(s): Art S. Kagel
-Revision: 2.333
+Revision: 2.379
 Features Version: 6.32
 Version(s) supported: IDS 12.10, 11.70, 11.50, 11.10, 10.xx, 9.xx, IDS 6/7.xx, 
 	   	      OL 5.xx, SE 7.xx
@@ -508,10 +528,163 @@ File(s): myschema.source.ar, a System V 'ar' archive which contains the many
 	your system's ar is BSD format - to my knowledge this includes only AIX
 	currently)
 	
-Comments: PLEASE let me know if the  support of any Informix  feature is not
+Comments: PLEASE let me know if the  support of any Informix feature is not
 	  complete or otherwise broken.
 
 Release Notes:
+	Revision 2.379 Added new option --views-only
+
+	Revision 2.378 Added new option --synonym-file
+
+	Revision 2.377 Further improved handling of comments embedded in the
+	CREATE statement line(s). Documented --no-proc-cleaning in the usage.
+
+	Revision 2.376 Improved stored procedure handling. Stripping out IF NOT
+	EXISTS from the procedure source (apparently the engine saves that. New
+	options --no-proc-cleaning to disable the scrubbing and rewriting of the
+	CREATE PROCEDURE/FUNCTION statement line because that sometimes causes
+	issues.
+
+	Revision 2.374 & 3.75 Fixed an issue with referencing constraint output
+	produced with -F. Added 'AS "owner"' to REVOKE statements. Added the
+	owner of the referenced table to FOREIGN KEY constraints.
+
+	Revision 2.373 Changed --infrastructure to not generate code to set plog
+	dbspaces to extendable because they are extendable by default.
+
+	Revision 2.372 Copyright notice update.
+
+	Revision 2.371 Added support for the new v14.10 CREATE OR REPLACE
+	routine feature with the --replace-views and --replace-triggers
+	options.
+
+	Revision 2.370 Added support for the new v14.10 CREATE OR REPLACE
+	routine feature with the --replace-procs option.
+
+	Revision 2.369 Fixed a problem with --rename-auto-index when owner names
+	are included in the output.
+
+	Revision 2.367 & 2.368 Making minor changes so myschema will compile
+	under the newer GCC versions greater than 4.8.
+
+	Revision 2.366 Fixed a problem with disabled triggers getting the wrong 
+	owner.
+
+	Revision 2.365 New option --rename-auto-index=<table matches> to
+	generate RENAME INDEX statements for auto-name (constraint) indexes.
+
+	Revision 2.364 New option --passwd or $PASSWD environment variable to
+	specify a file containing the password needed to connect to the server.
+
+	Revision 2.363 New options: --use-database-owner, --use-table-owner,
+	--constraint-file Fixed some problems with the partial schema file
+	output.  Expanded "owner"s to all objects.
+
+	Revision 2.362 Fixed issues with VERY large partitioned tables and VT
+	tables with more than 2^31 pages. Changed print_usersuths.ec to not use
+	the same global string as myschema.ec's a1 cursor for cleaner debugging.
+
+	Revision 2.361 Fixed RANGE/INTERVAL fragmented table output to not
+	generate automatically created partitions. Fixed virtual table
+	definitions to not generate extent or lock mode clauses. Moved INSTEAD
+	OF triggers on VIEWs to generate before GRANT statements on the VIEW to
+	avoid errors executing grants on multi-table view.
+
+	Revision 2.360 Fixed an issue with PLOG dbspaces in --infrastructure
+	output 
+
+	Revision 2.359 Fixed BIGSERIAL and SERIAL8 current value output
+	on 32bit compilers. 2017-12-26 Fixed a couple of printf warnings.
+
+	Revision 2.358 Fixes a bug that causes myschema to hang on exit on some
+	AIX versions when it exits while not connected to the database. That can
+	happen after some errors and after printing version or usage
+	details. Also fixed a bug affecting --noags_procs and worked around a
+	change in the way the latest GNU C compilers treat inline functions that
+	might prevent linking.
+
+	Revision 2.357 Fixes a bug only affecting v11.xx schemas generated when
+	--myexport-express or --myexport-scripts is specified. The bug caused
+	schemas to be generated without named partitions where such were
+	appropriate.
+
+	Revisions 2.353, 2.354, 2.355, 2.356 Added new options to separate
+	objects into different files by type: --procedure-file, --view-file,
+	--index-file, --trigger-file. Also documented the --grant-file
+	alternative to the -U file option. Thanks to Paul Watson for triggering
+	the idea. Also updated the runtime display to include all of the output
+	files. Made it safe to specify the same file path for multiple file
+	targets. Also --primary and --secondary now take precedence over the
+	trailing filenames if present.
+
+	Revision 2.352 Fixed handling of temp smartblob spaces.
+
+	Revision 2.351 Fixed printout of timeseries types.
+
+	Revision 2.350 Updated copyright notice.
+
+	Revision 2.349 Added support for unencrypted storage spaces when
+	encrypted storage is enabled to the --infrastructure option. New option
+	--no-check to generate CHECK constraints with the NOVALIDATE
+	option. Useful when migrating databases with pre-validated data.
+
+	Revision 2.348 Added a new option, --keep-generated-names, to create
+	constraints that have a generated name with that name. The default is to
+	not name constraints with generated names to avoid conflicts with new
+	constraints if the table's tabid in the target database is different
+	from that in the source database. Use this option when the existing
+	generated constraint names are well known. Also fixed a bug that can
+	miss generating unique key constraints if the key contained only the
+	last column in the table.
+
+	Revisions 2.345 - 2.347 Added a new option --myexport-escape to set
+	the escape character in the myexport and myimport scripts. This
+	permits the user to change the escape character from the default of
+	backslash (\) when the data contains embedded backslashes. Thanks to
+	Jagath Chandima for exposing this needed feature.
+
+	Revision 2.344 Fixed a problem affecting triggers with "OF <column 
+	list> clauses when --wrap-at -1 was specified (no wrapping). Thanks 
+	to Cesar Martins for pointing out the problem.
+
+	Revision 2.343 Fixed a problem with certain triggers being formatted
+	incorrectly. Thanks to Snorri Bergmann for submitting this one.
+
+	Revision 2.342 Fixed routine owner handling where there are "--"
+	comments embedded in the parameter list. Fixed the column list included
+	in UPDATE STATISTICS LOW when -u is passed. Fixed an issue with the
+	DROP statement not printing ROW type parameters when --drop-proc is
+	passed. Thanks to David Link and Snorri Bergmann for pointing these
+	out.
+
+	Revision 2.341 Fixed a problem with --dependency-order that was causing
+	a -957 error if the target server has more than one temp dbspace defined
+	in DBSPACETEMP.  Thanks to John Miller for getting over the hump to
+	solve this one.
+
+	Revisions 2.339 & 2.340 Fixed a bug running against v7.xx servers when
+	compiled with a modern CSDK.  Added diagnostics.  Added ordering to
+	types & sequences to improve the consistency of the output report.
+
+	Revision 2.338 Added generation of privileges for view which has been
+	missing forever apparently.  Thanks to David Ansel for noticing and
+	reporting this.
+
+	Revision 2.337 Added new options: --set-min-extent=# &
+	--set-min-nextent=# to control the extent sizing for small or empty
+	tables. Caviat emptor!  The results may not be what you desire! Thanks
+	to Fernando Oliveira for the suggestion.
+
+	Revision 2.336 Updated copyright statement.
+
+	Revision 2.335 Fixed display of oddball types (UDTs silently based on
+	CHAR and VARCHAR and new extended types that do not display a maximum
+	size). Added support for new longlvarchar type (lvarchar with maximum
+	length of 2GB). 
+
+	Revision 2.334 Added code to print out VTI Access Method parameter
+	lists for virtual tables.
+
 	Revision 2.333 Fixes support for functional indexes using the bson
 	conversion functions bson_value_*() except for the new (as of
 	12.10.xC5) bson_value_float() function.  This may also fix an
@@ -565,180 +738,34 @@ Release Notes:
 	myexport/myimport external table DDl scripts when -l and/or
 	--myexport-scripts or --myexport-express are passed.
 
-	Revision 2.320 Removed the GRANT SESSIONAUTH privilege for the owner of
-	the database.  It is not needed and attempting to execute that will fail
-	anyway.  You cannot grant sessionauth privilege to yourself, you have to
-	grant it to someone else who can then grant it to you (odd I know).
-
-	Revisions 2.317-2.319 Fix problem with duplicate DDL for tables with
-	multiple foreign keys when including the --dependency-order option
-	(used by myexport)
-
-	Revision 2.316 Improved testing of a couple of options where the
-	conditional test is being optimized away by some compilers.
-
-	Revision 2.315 Added an undocumented opton to eliminate tables that
-	match a given MATCH string. For internal use of myexport.
-
-	Revision 2.314 The 11.70 docs are wrong about the syntax of the
-	ESCAPE optiond.  The documented syntax returns a syntax error so I
-	changed it again for 11.70 to be the same as for v11.50.  That works.
-
-	Revision 2.313 Fixed myexport/myimport scripts for tables defines OF
-	TYPE.
-
-	Revision 2.312 Fixed handling of blobspace blobs in myexport/myimport
-	scripts. The blobs in the external tables have to be defined as IN
-	TABLE.
-
-	Revision 2.311 Fixed external table definitions for --myexport-scripts
-	for v11.70.  The syntax of the ESCAPE option changed between 11.50 and
-	11.70 and then again in 12.10.
- 
-	Revision 2.310 Adds support for the GRANT SETSESSIONAUTH statement.
-	Note that this statement, which first appeared in v11.10, is still not
-	supported by dbschema!
-
-	Revision 2.309 Fixes a bug that causes some indexes to not print. Thanks
-	to Mike Walker who pointed this out to solve a whole different problem!
-
-	Revision 2.308 Adds support for indexes on external tables.  In
-	v12.10.xC2+ you can create disabled indexes on external tables to
-	support IWA. If you load an external table into IWA having the index
-	key defined helps IWA to determine fact versus dimension status for the
-	table.  FYI: dbschema does not yet produce the index definition for
-	these indexes.
-
-	Revisions 2.305-2,307 Fixed handling of Rolling Range/Interval
-	partitions (at least until I hear back from IBM that they've changed the
-	parser to match the documentation. The server won't accept some
-	combinations of optional clauses that are valid according to the
-	documentation.
-
-	Revision 2.304 Implemented v12.10 Rolling interval partitions with
-	support for DETACH and DISCARD.  No support yet for DETACH with the
-	ANY, INTERVAL FIRST, or INTERVAL ONLY options because the documented
-	syntax doesn't work!  Also extended this support to indexes.
-
-	Revision 2.303 Fixed some compile time warnings seen on HPUX.
-
-	Revision 2.302 Fixed problem minimizing extent sizes correctly when the
-	actual number of used pages is zero.  Updated copyright statement.
-
-	Revision 2.301 Fixed problem detecting HPUX.
-
-	Revision 2.299 * 2.300 Fixed problem hanging if -t is passed with a 
-	non-existent table name.  Fixed problem causing indexes on catalog 
-	tables to be skipped.
-
-	Revision 2.298 Fixed external table definitions for --myexport-scripts
-	to set the ESCAPE option for v11.50 engines where the default is OFF.
-	Added support for the ESCAPE option of external tables (how'd I miss
-	that one?).
-
-	Revision 2.296 & 2.297 Implemented a new option, --dependency-order, to
-	output tables based on foreign key dependencies so that a table will
-	appear after any tables on which it depends.  This is needed by a new
-	myexport option to avoid constraint violations during myimport
-	processing.
-
-	Revision 2.295 Fixed problem displaying some tables from v7.xx servers.
-
-	Revision 2.294 Added support for DISTINCT types (UDTs) - thought I'd
-	done that long ago!  ;-(
-
-	Revision 2.293 Fixed a bug introduced adding support for COMPRESSED
-	indexes.
-
-	Revision 2.292 Fixed a problem caused by IBM expanding some catalog 
-	table columns in version 12.10.  Most notable symptom is view text
-	truncation.  Also enhanced the usage output and fixed some typos 
-        there.  Thanks to Dirk Bornhutter for the suggestions and catch.
-	Fixed a problem wrapping triggers within quoted strings.
-
-	Revision 2.291 Fixed a problem using --infrastructure against v9.40. 
-	Fixed a problem using --infrastructure if chunks have been dropped and 
-        new chunks have been added to dbspaces created as higher chunk numbers.
-
-	Revision 2.290 Fixed a bug in --myexport-express and --myexport-scripts
-	which causes a core dump if MYEXPORT_ISOLATION is not defined in the
-	user's environment.
-
-	Revision 2.289 Fixed handling of attached/IN TABLE indexes. Fixed a
-	problem when -O and --drop-proc are specified together causing the DROP
-	routine statement to have no argument list. Added missing support for
-	REFERENCES BYTE/TEXT arguments in DROP routine statements when
-	--drop-proc is specified.
-
-	Revision 2.288 Added a new option --no-storage-options which suppresses
-	"IN <dbspace>" and FRAGMENT BY clauses.  This can ease some
-	migrations. Added support for marking chunks extendable in the
-	infrastructure script if the source server's chunk is so marked.  This
-	is not supported by dbschema yet (reported).
-
-	Revision 2.287 Added new option -K to name autonamed indexes and
-	unnamed constraints as <table>_pk for primary key indexes and
-	<table>_<type>### where type is one of "uk", "fk", "ak" and ### is a
-	sequential number within the type. When run with -k only processes
-	unnamed constraints. Fixed -U. Enhanced -v to print progress after
-	"Analyzing schema". Reordered index printouts to group by the type of
-	constraint each supports if any.
-
-	Revision 2.286 Fixed problem with triggers with long comma lists with
-	no white space causing problems when loading the schema.  Added new
-	feature --squish-triggers to eliminate unnecessary white space
-	formatting to reduce problems loading the schema caused by IDS's
-	trigger expansion making the trigger too big to load (> 64K).  This
-	problem goes away in 11.70.FC6+ anyway because the SQL size limit has
-	finally been raised to 2GB, but ...
-
-	Revisions 2.285 Fixed syntax error in REVOKE EXECUTE when -O is
-	enabled.
-
-	Revision 2.284 Updated copyright.
-
-	Revision 2.282 Fixed uninitialized variables. Fixed possible memory 
-	overrun in print_procedures.ec. Fixed handling of BIGSERIAL 
-	initialization in releases prior to 11.50, again.
-
-	Revision 2.281 Added support for the NOMINVALUE & NOMAXVALUE keywords
-	in sequence definitions.
-
-	Revision 2.280 Fixed the chunk size and offset calculations in the
-	--infrastructure feature. Modified print_alters.ec to enable myschema
-	to be run against servers prior to 9.xx.
-
-	Revision 2.279 Added the "ESCAPE" clause to the external table 
-	statements generated to support myexport/myimport's -E feature so
-	that "special" characters will be properly escaped in the unload
-	files permitting successful imports (--myexport-scripts).
-
-	Revision 2.278 Made the status printout reflect the correct output
-	contents when executing --infrastructure.
-
-	Revision 2.275-2.277 Fixed calculations for --infrastructure.
-
-	Revision 2.274 Fixed constraints printouts to support owners.  Full
-	support for -O and --set-owner are followed and constraint owners
-	are printed by default.
-
-	Revision 2.273 Removed messages about constraint indexes being stored
-	in rootdb.  No longer true.
-
-	Revision 2.272 Removed outdated warning about constraint indexes from
-	the output.
-
-	Revision 2.271 Fixes a compile time problem affecting AIX and other 
-	C compilers that do not recognize the C++ comment characters (//).
-
 Known problems with dbschema and myschema:
+        Indexes built on REPLCHECK columns are not printed by dbschema in
+        v12.10.xC8+. May be fixed in the release following 12.10.FC12W1. 
+	Myschema is OK.
+
         Printout of functional indexes with descending keys is broken in
 	dbschema versions prior to 11.70.xC7.
 
 	The API version of the infrastructure script generated by dbschema
 	through V11.70.xC7 with the -c option (no -ns) includes a bug.  The SQL
 	API command to create the root dbspace is broken over two lines, but
-	only the first line is commented out.  Finally fixed in 12.10.xC1
+	only the first line is commented out.  Finally fixed in 12.10.xC1.
+
+	The API version of the infrastructure script generated by dbschema
+	through V12.10.xC10 with the -c option cannot generate external spaces
+	or temp smart blobspaces. It includes comments suggesting using onspaces
+	for these spaces. Myschema includes a shell out to run the appropriate
+	onspaces commands.
+
+	Neither version of the dbschema -c output includes code to mark
+	extendable chunks as such. Myschema generates the appropriate SQL API
+	functions in both "cmd" and "sql" modes to set extendable chunks. This
+	through v12.10.xC10 at least.
+
+	Neither version of the dbschema -c output creates PLOG dbspaces as such
+	but rather as ordinary dbspaces which are not extendable. Myschema
+	properly creates the space in both modes as a plogdbspace. This through
+	v12.10.xC10 at least.
 
 	It is possible to create a very large table schema and to subsequently
 	use ALTER TABLE to add so many columns that the resulting CREATE TABLE
@@ -757,14 +784,17 @@ Known problems with dbschema and myschema:
 
 	Dbschema does not generate GRANT SETSESSIONAUTH statements.
 
-	Dbschema hangs when attempting to gather information for the second 
-	external table in a database.  Not fixed yet as if 12.10.xC3.
+	Dbschema hangs when attempting to gather information for the second
+	external table in a database.  Seems to have been fixed by 12.10.xC8W2.
+
+	Dbschema generates a CREATE INDEX statement for the hidden index on
+	tables created WITH ERKEY. Without -ss using the generated schema to
+	create a database/table will result in an error because the indexed
+	columns do not exist. With -ss using the generated schema results in an
+	error because the index will already have been created by the WITH ERKEY
+	option. Myschema does this correctly. Fixed in 12.10.xC10 and later.
 
 Futures:
-	- Break large tables into a small CREATE with subsequent ALTERs?  May
-	  be needed for table definitions that exceed the 64K statement length
-	  limit.  If anyone runs into this one, let me know.  Low priority 
-	  otherwise given the increased buffer size in 1.70.xC6 and later.
 	- Add configurable isolation levels (uses DIRTY READ now)
 	- Support for Label Based Access Control Security Policies.  Low 
 	  priority since few are using LBAC due to its complexity.
@@ -778,7 +808,7 @@ Synopsis: Reports unused and partially used space within a table.  Uses
 	written that reads the bitmaps directly from disk is almost 100 times
 	faster.  I have reported this to Informix. 
 Author(s): Art S. Kagel
-Revision 1.11
+Revision 1.12
 Version(s) supported: 7.2x 
 File(s): printfreeB.ec
 Comments: (Probably supports 7.1x as well but I am not sure if I have used any
@@ -786,6 +816,8 @@ Comments: (Probably supports 7.1x as well but I am not sure if I have used any
 	needs changes to support IDS 9.4 even in small chunk mode (mostly works
 	but reports oddities like table is 439% full!)
 Release Notes:
+	Revision 1.12: Updated the copyright notice.
+
 	Revision 1.11: Updated the copyright notice.
 
 	Revision 1.10: Fixed some compile time warnings.
@@ -816,7 +848,7 @@ Synopsis: Unload a select set to a disk file(s) in a portable binary file
 
 Author(s): Art S. Kagel & Art Taylor
 IDS Version(s) supported: 5.xx, 6.0x, 7.xx, 9.xx, 10.00, 11.xx (except UDTs)
-Revision: 1.57
+Revision: 1.59
 File(s): ul.ec
 
 Comments: 
@@ -825,6 +857,11 @@ Comments:
 	install target will install ul and link it to both bload and bunload.
 
 Release Notes:
+	Revision 1.59: Fixed some printf warnings. Also fixed some header file
+	changes needed on later Linux compiles.
+
+	Revision 1.58 Update copyright.
+
 	Revision 1.57 Fixed detection of HPUX YET AGAIN!
 
 	Revision 1.56 Fixed location of inet.h on HPUX
@@ -901,7 +938,7 @@ Synopsis: Select data from one database/table and insert into another.  Uses
 	target can be local, remote, and even have different logging modes.
 Author(s): Art S. Kagel
 Version(s) supported: ESQL 7.2x, Client SDK 2.xx, OL 5.xx, IDS 7.xx
-Revision: 1.90
+Revision: 1.92
 File(s): dbcopy.ec
 Comments: This is fast and low overhead.  I have been able to run over 40 copies
 	on a 32 processor box with production programs running concurrently and
@@ -920,6 +957,11 @@ IMPORTANT: It has recently come to my attention that using dbcopy to copy a
     long transaction rollbacks.
 
 Release Notes: 
+	Revision 1.92 Fixed some compiler warnings. Added a compiler option to
+	get rid of one spurious one that won't go away.
+
+	Revision 1.91 Updated the copyright notice.
+
 	Revision 1.88 - 1.90 Fixed some compile time warnings seen on
 	HPUX. Updated the copyright notice.
 
@@ -1011,59 +1053,6 @@ Release Notes:
 	Revision 1.50 adds support for the new IDS 11.10 isolation mode
 	COMMITTED READ LAST COMMITTED with the new -I option.
 
-	Revision 1.48 & 1.49 expands the -p to give the user complete control
-	over PDQPRIORITY (was mapping the supplied argument to values in
-	increments of 10 and did not support zero).  Fixed -w to support NOT
-	WAIT when the argument is zero (0).  
-
-	Revisions 1.46 & 1.47 fix some errant type casts in diagnostic
-	routines which are not normally executed, but which prevent 
-	compilation on some platforms. 
-
-	Revision 1.45 fixes a bug in using secured connections (ie w/username
-	and password).
-
-	Revision 1.44 cleaned up the Usage and expanded an error message. 
-
-	Revision 1.43 added -P & -U as alternatives to the environment
-	variables to enter username and passwords.  Added -a to cause dbcopy to
-	acquire an exclusive lock on the target table before copying data.
-
-	Revision 1.42 adds support for the environment variables INFORMIXUSER
-	and INFORMIXPASS to simplify copying between hosts that are not
-	trusted.
-
-	Revision 1.39 fixes a problem with error code reporting in 64 bit 
-	compiles.  Revision 1.40 is cosmetic.
-
-	Revision 1.35 fixed a problem with using INFORMIXSERVER if -h/-H not
-	provided.  Revision 1.36 fixed the omission of CVCHARTYPE from
-	dumprec() the error logging function.  Thanks to Yvind Gjerstad for
-	picking that up.  While in there I decided CVCHARTYPE and CFIXCHAR
-	should not have trailing spaces stripped in the log, but normal
-	CCHARTYPE should.  However, if using CHAR columns to pack binary data
-	(ex: as a cheap BLOB) you do not want to strip.  So default is to
-	continue to treat CHAR columns as FIXCHAR but the new -L option will
-	change that to use CCHARTYPE instead if the user knows there's no
-	binary in the CHAR cols of the table being copied.  Revisions 1.37 &
-	1.38 update the usage and copyright notice.
-
-	Version 1.33 makes the code safe to use with IDS 9.xx long object names
-	fixes some cut-and-paste born oddities in the source, and fixes a
-	potential memory overwrite bug.  Version 1.34 just updates the copyright
-	statement.
-
-	Revision 1.32 improved the -? and no args usage messages.  Also updated
-	the copyright information.  Protected _H_LOCALEDEF from multiple 
-	definition (see notes on myschema.ec above).  Fixed a compiler
-	dependent warning.
-
-	Revision 1.31 just cleaned up the RCS revision log.
-
-	Revision 1.30 adds support for 9.21 data types and international
-	character types and VARCHAR support was fixed..  Support added for
-	INTEGER8, SERIAL8, BOOLEAN, VARCHAR, NCHAR, NVARCHAR, and LVARCHAR.
-
 Known problems:
 	BLOB columns are output to the error log file using raw I/O so that 
 	the file cannot be used with dbload or dbaccess->LOAD to reload an 
@@ -1082,7 +1071,7 @@ Synopsis: Simple program that uses an undocumented library function to list all
 	of the databases on an instance.  
 Author(s): Art Taylor, updated by Art S. Kagel
 Version(s) supported: 5.xx, 6.0x, 7.xx
-Revision: 1.5
+Revision: 1.6
 File(s): listdb5.ec
 Comments: Note that the problems the previous version had with R7.xx databases
 	has been resolved.  The code is now sufficiently dynamic to handle 
@@ -1094,6 +1083,8 @@ Comments: Note that the problems the previous version had with R7.xx databases
 	future. 
 
 Release Notes:
+	Revision 1.6 Updated copyright.
+
 	Revision 1.5 Fixed some compile time warnings seen on HPUX.
 
 	Revision 1.4 Updated copyright.
@@ -1111,7 +1102,7 @@ Synopsis: Enhanced version of listdb5.ec that uses the SMI and system tables.
 	tables/fragments/detached indexes.  
 Author(s): Art S. Kagel
 Version(s) supported: 7.xx, 9.xx
-Revision: 1.23
+Revision: 1.25
 File(s): listdb7.ec
 Comments:  Great for tracking down which databases/tables reside in what
 	dbspaces or for a quick table extent report.  By specifying -d'*' and
@@ -1120,6 +1111,11 @@ Comments:  Great for tracking down which databases/tables reside in what
 	Linking with GNU getopt() improves usability and is now automatic.
 
 Release Notes:
+	Revision 1.25 Added display of database locale to the detail report. 
+	Updated the copyright.
+
+	Revision 1.24 Updated copyright.
+
 	Revision 1.22 & 1.23: Fixed some compile time warnings.
 
 	Revision 1.21 Updated copyright.
@@ -1161,9 +1157,30 @@ Release Notes:
  dbstruct.ec
 	Produce a C or ESQL/C structure to match an IDS database table (or all
 	tables.
-Revision: 1.22
+Revision: 1.29
 
 Revision Notes:
+
+	Revision 1.29 Fixed compiler warnings and fixed inline function to
+	compile with the newer gcc versions.
+
+	Revisions 1.27 & 1.28 Fix a couple of details missed in the initial
+	implementation of the -D (DDL output) option. Also updated support for
+	extended types in all output formats and updated the usage()
+	function. Finally implemented additional input sanity controls
+	preventing more than one formatting option from being passed in.
+
+	Revision 1.26 Fixed UDT and extended types output. Added new
+	format -D to generate simple SQL DDL. Added new option -M to
+	generate each table's output to a separate file named after
+	the database.table.ext. If -M is passed the optional argument
+	overrides the default extension which is appropriate to the
+	structure type.
+
+	Revision 1.25 Updated copyright.
+
+	Revisions 1.23 & 1.24: Added support for BOOLEAN type columns.
+
 	Revision 1.22: Adds new features.  There are now options to ignore
 	shadow columns from ERKEY (-k), VERCOLS (-v), and REPLCHECK (-r)
 	when building the structures.  These are included by default.
@@ -1200,9 +1217,11 @@ Revision Notes:
 	Produce a C or ESQL/C structure to match the results of an SQL
 	statement.  For statements that take replaceable parameters, input and
 	or output structures are produced as appropriate.
-Revision: 1.38
+Revision: 1.39
 
 Revision Notes:
+	Revision 1.39 Updated copyright.
+
         Revision 1.38 Added -S - generate SQL schema and -T - generate SQL temp
         table schema.
 
@@ -1225,9 +1244,20 @@ Revision Notes:
   ----------------------------------------------------------------------------
 dbscript.ec
 	Generate a specified command line for each specified table.
-Revision: 1.8
+Revision: 1.11
 
 Revision Notes:
+	Revision 1.11 Fixed compiler warnings and fixed inline function to
+	compile with the newer gcc versions.
+
+	Revision 1.10 Updated copyright.
+
+	Revision 1.9 Added -N option to process tables in name order and -D to
+	process tables in dependency order (ala myschema --dependency-order)
+	rather than the default of tabid order.  Thanks to Jorge Valenzuela for
+	having run into a problem that could be solved if dbscript had had the
+	-D option all along.
+
 	Revision 1.8 Cosmetic.
 
 	Revision 1.7 Cleared some more compile time warnings.
@@ -1250,40 +1280,75 @@ dbsavail.ec
 Author(s): Art S. Kagel
 Version(s) supported: 10.xx, 11,xx++
 File(s): dbsavail.ec
-Revision: 1.15
+Revision: 1.26
 Revision Notes:
-	 Revision 1.15 Added new option -u to report used KB instead of total
-	 KB.  Will work reasonably with -p as well reporting %used and %free.
+	Revision 1.26: Added new options: -H specify server to connect to, -R
+	reverse sort order -F explicit options for default sort order (by free
+	space). Hidden option, -E, to SET EXPLAIN for debugging. Thanks to
+	Bruce Simms for the suggestions in 1.25 & 1.26.
 
-	 Revision 1.14 expanded dbspace name printouts to the full128
-	 characters.
+	Revision 1.25: Added new options: -K, -M, & -G to display free, used,
+	and total size in KB, MB, or GB respectively.
 
-	 Revision 1.13 Fixed KB calculations once and for all time! Procedure
-	 version updated to 3.0.
+	Revision 1.24: Made dbspace name column width dynamic based on the
+	longest dbspace name. 
 
-	 Revisions 1.11 * 1.12: New option (-p) to print percent freed instead
-	 of KB Free - procedure returns both.  Fixed compile time warnings on
-	 HPUX & AIX.  Updated the copyright notice.  Updated the procedure
-	 version to 2.0.
+	Revision 1.23: Fixed some printf warnings.
 
-	 Revision 1.10 Fixed rcs tags.
+	Revision 1.22: Updated the Usage to display the -d option. Also improved
+	the sort order display strings in the report output.
 
-	 Revision 1.9 Fixed KB calculations.  Updated procedure to v1.5.
+	Revision 1.21: Added options (-P, -N, -S) to sort by pct free, dbspace
+	name, size in KB rather than the default of free KB.
 
-	 Revision 1.8 Added Copyright notice.
+	Revision 1.20: Added new option, -f, to use the _fast table and avoid
+	updating blob chunk statistics. The report will be faster, but may be
+	less accurate on servers with active blobspaces. Feature is only
+	supported on v11.70 and later (ignored with a warning on earlier
+	releases.
 
-	 Revision 1.7 Fixes an intermittent SEGV at runtime.
+	Revision 1.19: Added a new option, -d, to display chunk details. After
+	each dbspace -d reports the pages, free pages, and path for each chunk
+	comprising the dbspace.
 
-	 Revision 1.6 Added support for correctly reporting when an SBSpace is
-	 a temp SBSpace.
+	Revision 1.18: Fixed v10.00 & earlier calculations.  The semantics of
+	syschunks' columns was in flux until v11.70.
 
-	 Revision 1.5 Added support for properly reporting SBSpaces.  Fixed
-	 blobspace pagesize reporting for v10.00+. Fixed SPL routine management
-	 to automatically install newer version if an older one exists.  Moved
-	 from utils_ak package to utils2_ak package.
+	Revisions 1.16 & 1.17 FINALLY!  MAYBE?  I fixed the calculations for
+	dumb blobs correctly.
 
-	 Revision 1.4 Improved support for IDS v10.00+ by adding pagesize and
-	 report columns by KB in addition to pages.
+	Revision 1.15 Added new option -u to report used KB instead of total
+	KB.  Will work reasonably with -p as well reporting %used and %free.
+
+	Revision 1.14 expanded dbspace name printouts to the full128
+	characters.
+
+	Revision 1.13 Fixed KB calculations once and for all time! Procedure
+	version updated to 3.0.
+
+	Revisions 1.11 * 1.12: New option (-p) to print percent freed instead
+	of KB Free - procedure returns both.  Fixed compile time warnings on
+	HPUX & AIX.  Updated the copyright notice.  Updated the procedure
+	version to 2.0.
+
+	Revision 1.10 Fixed rcs tags.
+
+	Revision 1.9 Fixed KB calculations.  Updated procedure to v1.5.
+
+	Revision 1.8 Added Copyright notice.
+
+	Revision 1.7 Fixes an intermittent SEGV at runtime.
+
+	Revision 1.6 Added support for correctly reporting when an SBSpace is
+	a temp SBSpace.
+
+	Revision 1.5 Added support for properly reporting SBSpaces.  Fixed
+	blobspace pagesize reporting for v10.00+. Fixed SPL routine management
+	to automatically install newer version if an older one exists.  Moved
+	from utils_ak package to utils2_ak package.
+
+	Revision 1.4 Improved support for IDS v10.00+ by adding pagesize and
+	report columns by KB in addition to pages.
 
 Comments: There is a shell/perl script version of this included in the utils_ak
 	  package also which works on 5.0x.  Since the script is based on
@@ -1306,9 +1371,13 @@ release.  An option lets you control how many rows are committed at a time by
 limiting the size of the INSERT statement to minimize lock usage and the
 possibility of long transaction rollbacks.
 
-Revision: 1.10
+Revision: 1.12
 
 Revision Notes:
+	Revision 1.12 Fixed some compiler warnings.
+
+	Revision 1.11 Updated copyright.
+
 	Revision 1.10: Fixed usage description of -r.
 
 	Revision 1.9: Cleaned up some compile time warnings.
@@ -1335,3 +1404,18 @@ Revision Notes:
 	make that an option at some point.
 
 	Revision 1.2 is the first release.
+
+ ----------------------------------------------------------------------------
+dbping.ec - Utility to test connections to Informix
+
+Revision: 1.10
+
+Revision notes:
+	Revision 1.10 Fixed compiler warnings seen with the newer gcc versions.
+
+	Revision 1.9: Fixed some printf warnings.
+
+	Revision 1.8 Added display of the alias used to connect to the
+	server. This is useful when connecting through DBPATH, a connection
+	group, or using Connection Manager to validate the behavior of the
+	redirection.

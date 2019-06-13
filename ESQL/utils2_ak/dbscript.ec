@@ -23,11 +23,20 @@ Usage:
 
   RCS Header
   ----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbscript.ec,v 1.8 2015/03/08 01:38:21 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbscript.ec,v 1.11 2019/03/15 15:12:17 art Exp $
 
   RCS Log
   -------
   $Log: dbscript.ec,v $
+  Revision 1.11  2019/03/15 15:12:17  art
+  Fixed compiler warning and updated inline function to work with newer gcc compilers.
+
+  Revision 1.10  2016/06/27 21:17:44  art
+  Updated the copyright notice.
+
+  Revision 1.9  2015/07/16 21:22:24  art
+  Added -N & -D options to sort tables by name or in dependency order respectively.
+
   Revision 1.8  2015/03/08 01:38:21  art
   Fixed usage in comments at the top.
 
@@ -71,7 +80,7 @@ EXEC SQL INCLUDE sqlca;
 EXEC SQL INCLUDE sqltypes;
 EXEC SQL INCLUDE datetime;
 
-static char rcs_header[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbscript.ec,v 1.8 2015/03/08 01:38:21 art Exp $";
+static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbscript.ec,v 1.11 2019/03/15 15:12:17 art Exp $";
 
 extern struct sqlca_s sqlca;
 
@@ -83,7 +92,8 @@ struct {
 
 char databasename[129], host[100], *statement = (char *)0, connection[256];
 char tablename[129] = "";
-int major_vers;
+int major_vers, minor_vers;
+string level_vers[129], dbstmp[129], tmpstr[1025];
 
 EXEC SQL END DECLARE SECTION;
 
@@ -127,7 +137,7 @@ int sawlistincl = 0, sawlistexcl = 0, sawsubincl = 0, sawsubexcl = 0, stmt_len =
 	*target = 0;						\
     }
 #else
-inline void strlower( char *target, char *source, int max )
+static inline void strlower( char *target, char *source, int max )
 {
     while (max-- && *source) {
         *target++ = tolower(*source++);
@@ -143,7 +153,9 @@ void ucase( char *target, char *source );
 void readlist( char **, int *, char **, int *, char * );
 void appendStr( char **, int *, char * );
 
-main(int argc, char *argv[])
+typedef enum Orders { TabidOrder, NameOrder, DependOrder } Orders_t;
+
+int main(int argc, char *argv[])
 {
     static int pass_no = 1;
     int i, j, c, errflag=0, dflag=0, tflag=0, hflag=0, allows_nulls;
@@ -152,6 +164,7 @@ main(int argc, char *argv[])
     char filename[1025], filename2[1025];
     static char tempstr[1024];
     static int HaveFile = 0, HaveCmd = 0, Delimident_Set = 0;
+    static Orders_t doOrder = TabidOrder;
     char instr[65536];
     size_t res;
     char *cres;
@@ -163,12 +176,18 @@ main(int argc, char *argv[])
         Delimident_Set = 1;
     }
 
-    while ((c = getopt(argc, argv, "d:i:x:t:h:c:V?")) != EOF){
+    while ((c = getopt(argc, argv, "d:i:x:t:h:c:V?DN")) != EOF){
         switch(c) {
+	case 'D':
+	    doOrder = DependOrder;
+	    break;
+	case 'N':
+	    doOrder = NameOrder;
+	    break;
 	case 'V':
 	    fprintf( stderr,
-		     "dbscript.ec Revision: %s.  Copyright 1990-2014, Art S. Kagel\n",
-		     "$Revision: 1.8 $" );
+		     "dbscript.ec Revision: %s.  Copyright 1990-2016, Art S. Kagel\n",
+		     "$Revision: 1.11 $" );
 	    return 0;
 	case 'c':
 	    if (optarg[0] == '@') {
@@ -315,8 +334,8 @@ main(int argc, char *argv[])
     }
 
     /* fix up -t with/without -i/-x */
-    if (!includes && strlen( tablename ) == 0)
-	strcpy( tablename, "*" );
+    //    if (!includes && strlen( tablename ) == 0)
+    //	strcpy( tablename, "*" );
 
 
     strcpy( connection, databasename );
@@ -339,15 +358,28 @@ main(int argc, char *argv[])
 	}
 
     /* Detect version. */
-    EXEC SQL SELECT DBINFO( 'version', 'major' )
-	INTO :major_vers
+    EXEC SQL SELECT DBINFO( 'version', 'major' ),
+	DBINFO( 'version', 'minor' ),
+	DBINFO( 'version', 'level' )
+	INTO :major_vers, :minor_vers, :level_vers
 	FROM "informix".systables where tabid = 1;
     if (sqlca.sqlcode < 0) {
 	fprintf( stderr,
-		 "FAILED: Error fetching major version id.  SQL=%d, ISAM=%d.\n",
+		 "FAILED: Error fetching server version.  SQL=%d, ISAM=%d.\n",
 		 (int)sqlca.sqlcode,
 		 (int)sqlca.sqlerrd[1] );
 	exit( 1 );
+    }
+
+    if (doOrder == DependOrder &&
+        !(major_vers > 11 ||
+          ( major_vers == 11 && minor_vers > 50) ||
+          ( major_vers == 11 && minor_vers == 50 &&
+            (level_vers[0] > 'C' || (level_vers[0] == 'C' && level_vers[1] >= '5'))))) {
+        fprintf( stderr,
+                 "Dependency ordering not supported by this server.  Version 11.50.xC5 or later required!\n" );
+        usage( argv[0] );
+        rexit( 1 );
     }
 
     if (HaveFile) {
@@ -374,8 +406,87 @@ main(int argc, char *argv[])
 	instr[strlen(instr)-1] = (char)0;
     strcat( instr, "\n" );
 
+    /* If dependecy-order specified, build the temp table for ordering. */
+    if (doOrder == DependOrder) {
+	EXEC SQL SELECT st.tabid ctabid, sr.ptabid ptabid, st.tabtype
+	    FROM systables st, OUTER( sysreferences sr, sysconstraints sc)
+	    WHERE  st.tabid = sc.tabid 
+	    AND sc.constrid = sr.constrid
+	    INTO TEMP hierarchy;
+	if (sqlca.sqlcode != 0) {
+	    fprintf( stderr, 
+		     "Error building hierarchy map! Error: %d.\n",
+		     sqlca.sqlcode );
+	    exit(1);
+	}
+	EXEC SQL DELETE FROM hierarchy 
+	    WHERE ctabid = ptabid;
+	if (sqlca.sqlcode != 0) {
+	    fprintf( stderr, 
+		     "Error cleaning loops from hierarchy map! Error: %d.\n",
+		     sqlca.sqlcode );
+	    exit(1);
+	}
+
+	EXEC SQL SELECT FIRST 1 name
+	INTO :dbstmp
+	FROM sysmaster:sysdbstab
+	WHERE bitand(flags,'0x2000') > 1;
+	
+	snprintf( tmpstr,
+		  sizeof tmpstr,
+		  "create temp table hierarchy1( ctabid int, ptabid int, tabtype char(1), hlevel int ) in %s;",
+		  dbstmp );
+
+	EXEC SQL EXECUTE IMMEDIATE :tmpstr;
+	if (sqlca.sqlcode != 0) {
+	    fprintf( stderr, 
+		     "Error building hierarchy1! Error: %d.\n",
+		     sqlca.sqlcode );
+	    exit(1);
+	}
+
+	EXEC SQL INSERT INTO hierarchy1
+	    SELECT ctabid, ptabid, tabtype, LEVEL as hlevel 
+	    FROM hierarchy
+	    START WITH ptabid IS NULL
+	    CONNECT BY PRIOR ctabid = ptabid
+	    ORDER SIBLINGS BY ctabid;
+	if (sqlca.sqlcode != 0) {
+	    fprintf( stderr, 
+		     "Error organizing hierarchy map! Error: %d.\n",
+		     sqlca.sqlcode );
+	    exit(1);
+	}
+	EXEC SQL DROP TABLE hierarchy;
+	EXEC SQL SELECT ctabid, ptabid, case when tabtype = 'V' then 999999999 else h1.hlevel end AS hlevel
+		 FROM hierarchy1 AS h1
+		 WHERE rowid = (
+		 SELECT MAX(rowid)
+		 FROM hierarchy1 AS h2
+		 WHERE h2.ctabid = h1.ctabid
+		 AND hlevel = (
+		       SELECT MAX(hlevel)
+		       FROM hierarchy1 AS h3
+		       WHERE h3.ctabid = h2.ctabid
+		       )
+		 )
+		 INTO TEMP hierarchy2;
+	if (sqlca.sqlcode != 0) {
+	    fprintf( stderr, 
+		     "Error ordering hierarchy map! Error: %d.\n",
+		     sqlca.sqlcode );
+	    
+	    exit(1);
+	}
+	EXEC SQL DROP TABLE hierarchy1;
+    }
+
     /* Select for tables and columns. */
     appendStr( &statement, &stmt_len, "SELECT a.tabname FROM systables a " );
+    if (doOrder == DependOrder)
+	appendStr( &statement, &stmt_len, ", hierarchy2 as h " );
+
     if (major_vers >= 11 && subquery) {
 	/* Use a dynamic table so ORDER BY is supported. */
 	appendStr( &statement,
@@ -429,7 +540,18 @@ main(int argc, char *argv[])
 	appendStr( &statement, &stmt_len, excludes );
     }
 
-    appendStr( &statement, &stmt_len, "ORDER BY a.tabid; " );
+    switch (doOrder) {
+    case TabidOrder:
+	appendStr( &statement, &stmt_len, "ORDER BY a.tabid; " );
+	break;
+    case NameOrder:
+	appendStr( &statement, &stmt_len, "ORDER BY a.tabname; " );
+	break;
+    case DependOrder:
+	appendStr( &statement, &stmt_len, "AND a.tabid = h.ctabid " );
+	appendStr( &statement, &stmt_len, "ORDER BY h.hlevel, a.tabid; " );
+	break;
+    }
 
     EXEC SQL
 	PREPARE stmt1 FROM :statement;
@@ -461,7 +583,9 @@ main(int argc, char *argv[])
 	fprintf( stderr, "No table matching \"%s\".\n", tablename );
 	rexit(3);
     } else if ( sqlca.sqlcode ) {
-        fprintf( stderr,"Cannot open a1 cursor; Error = %d\n", sqlca.sqlcode );
+        fprintf( stderr, "Cannot open a1 cursor; Error = %d\n", sqlca.sqlcode );
+	fprintf( stderr, "Statement: %s;\n", statement );
+	fprintf( stderr, "Tablename: %s.\n", tablename );
         rexit(1);
     }
 
@@ -491,10 +615,10 @@ main(int argc, char *argv[])
 void rexit(int stat)
 {
 
-    if (stat ) {
+    if (stat) {
         EXEC SQL
 	    close a1;
-        if (sqlca.sqlcode) {
+        if (sqlca.sqlcode && sqlca.sqlcode != -404) {
             fprintf( stderr,
 		     "cannot close a1 cursor;Error=%d\n",
 		     sqlca.sqlcode);
@@ -515,7 +639,8 @@ void usage( char *program )
     fprintf( stderr,
 	     "\t\t[-i table_1 [-i table_2 [...]]] [-x [table_a|dbase_a:] [-x...]] \n"
 	     "\t\t[-i @[file1] [-i @[file2]]] [-x @[file1] [-x @[file2]]] [-G] \n"
-	     "\t\t[-i '!where clause'|subquery] [-x '!where clause'] \n" );
+	     "\t\t[-i '!where clause'|subquery] [-x '!where clause'] \n"
+	     "\t\t[-D|-N] \n" );
     fprintf( stderr,
 	     "\t%s -V\n", program );
     fprintf( stderr,
@@ -547,6 +672,9 @@ void usage( char *program )
 	     "\t   excluded.  To aid script use if the argument to -x is simply '@' \n"
 	     "\t   stdin is read.  Multiple -x options are concatenated to form a net \n"
 	     "\t   list.  Note that all -x options can be used together.\n" );
+    fprintf( stderr,
+	     "\t-D - Process tables in dependency order, parents before children.\n"
+	     "\t-N - Process tables alphabetically. (Default: tabid order)\n" );
     fprintf( stderr, "\tHost defaults to current host.\n" );
     fprintf( stderr,
 	     "\tTable may contain valid \"matches\" clause wildcards.\n" );

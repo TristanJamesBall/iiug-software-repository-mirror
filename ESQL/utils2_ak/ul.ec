@@ -6,11 +6,17 @@
 /*
   RCS Header:
   -----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/ul.ec,v 1.57 2013/11/20 15:37:03 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/ul.ec,v 1.59 2017/12/26 16:15:16 art Exp $
 
   RCS Log:
   --------
   $Log: ul.ec,v $
+  Revision 1.59  2017/12/26 16:15:16  art
+  Fixed to compile under latest Linux & GCC 4.8
+
+  Revision 1.58  2016/06/27 21:33:45  art
+  Updated copyright notice.
+
   Revision 1.57  2013/11/20 15:37:03  art
   Fixed HPUX detection YET AGAIN!
 
@@ -204,7 +210,7 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/ul.ec,v 1.57 2013/11/20 15:37:03 art Exp $";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/ul.ec,v 1.59 2017/12/26 16:15:16 art Exp $";
 
 /* Enable large file support
  * Mask differences in how the various OS's handle 64bit file offsets & 
@@ -255,7 +261,9 @@ EXEC SQL ENDIF;
 #include <arpa.inet.h>
 #elif defined( __hpux ) 
 #include <arpa/inet.h>
-/* #include <netinet/in.h> */
+#elif defined( linux ) 
+#include <arpa/inet.h>
+#include <ctype.h>
 #endif
 
 EXEC SQL INCLUDE sqlca;
@@ -284,7 +292,7 @@ int EndianNess;
 int NoSwab = 0;
 int no_replicate = 0;
 
-char Revision[] = "$Revision: 1.57 $";
+char Revision[] = "$Revision: 1.59 $";
 
 #if !defined( __GNUC__ )
 #define strlower( t, s, m ) {					\
@@ -368,7 +376,7 @@ int main( int argc, char **argv )
 	    break;
 	case 'V':
 	    fprintf( stderr,
-		     "\nul.ec: %s Copyright 1998-2014 Art S. Kagel.\n\n",
+		     "\nul.ec: %s Copyright 1998-2016 Art S. Kagel.\n\n",
 		     strtok( Revision, "$" ) );
 	    exit( 0 );
 	    break;
@@ -2082,7 +2090,7 @@ void dumprec( struct sqlda *ldesc )
 
 #if defined( SQLINT8 )
 		    case SQLINT8:
-			int8toasc( (ifx_int8_t *)col->sqldata, tstring, 1024 );
+			ifx_int8toasc( (ifx_int8_t *)col->sqldata, tstring, 1024 );
 			strip( tstring, 1024 );
 			flen = sprintf( string, "%s", tstring );
 			break;

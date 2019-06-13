@@ -6,11 +6,25 @@
 /*
    RCS Header:
    -----------
-   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbdelete.ec,v 1.28 2013/08/12 00:56:47 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbdelete.ec,v 1.32 2019/03/15 15:47:04 art Exp $
 
    RCS Log:
    --------
    $Log: dbdelete.ec,v $
+   Revision 1.32  2019/03/15 15:47:04  art
+   Fixed some compiler warnings.
+
+   Revision 1.31  2018/07/27 11:21:59  art
+   Fixed a typo in ifdef protecting BIGINT handler code.
+   Thanks to Robert Johansson for pointing this out.
+
+   Revision 1.30  2016/02/02 12:31:03  art
+   Fixed typo introduced in v1.29.
+
+   Revision 1.29  2016/02/02 12:02:00  art
+   Fixed problem with delete by key and identifiers longer than 18 bytes.
+   Updated the copyright dates.
+
    Revision 1.28  2013/08/12 00:56:47  art
    Added support for INT8/SERIAL8, BIGINT/BIGSERIAL, and LVARCHAR types in -q queries.
 
@@ -108,8 +122,8 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbdelete.ec,v 1.28 2013/08/12 00:56:47 art Exp $";
-static char RCSWhat[] = "<@(#) $RCSfile: dbdelete.ec,v $	 $Revision: 1.28 $ $Date: 2013/08/12 00:56:47 $ >";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbdelete.ec,v 1.32 2019/03/15 15:47:04 art Exp $";
+static char RCSWhat[] = "<@(#) $RCSfile: dbdelete.ec,v $	 $Revision: 1.32 $ $Date: 2019/03/15 15:47:04 $ >";
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -145,7 +159,7 @@ int begin_ok = 0, commit_ok = 0; /*  True if DB has transactions.  */
 int use_ins_curs = 0;
 int LoseDups = 0;
 int DelByKey = 0;
-char DelKeys[100][20];
+char DelKeys[100][129];
 int Silent = 0;
 int SBsz = 2048;
 int lclFetBufSize = FETBUFSIZE;
@@ -157,7 +171,7 @@ int Debug = 0;
 EXEC SQL BEGIN DECLARE SECTION;
 int priority = 0, waittime = 10;
 char dbname_from[130];
-char host_from[100];
+char host_from[102];
 char tabname[130];
 char qrystmt[3001];
 char selstmt[2001] = "";
@@ -171,7 +185,7 @@ extern short FetArrSize;
 #endif
 
 #define Version "3.2"
-#define Revision "$Revision: 1.28 $"
+#define Revision "$Revision: 1.32 $"
 
 
 int main( int argc, char **argv)
@@ -216,7 +230,7 @@ int main( int argc, char **argv)
 		     argv[0],
 		     Version,
 		     strtok( revision, "$" ) );
-	    fprintf( stdout, "\tCopyright 1996-2014 by Art S. Kagel.\n" );
+	    fprintf( stdout, "\tCopyright 1996-2016 by Art S. Kagel.\n" );
             fprintf( stdout,
                      "\tLicense for private usage (including use by "
                      "commercial enterprise\n"
@@ -241,14 +255,14 @@ int main( int argc, char **argv)
 	    p = strtok( optarg, "," );
 	    if (p)
 		do {
-		    strncpy( DelKeys[DelByKey], p, 19 );
-		    DelKeys[DelByKey][19] = (char)0;
+		    strncpy( DelKeys[DelByKey], p, 129 );
+		    DelKeys[DelByKey][128] = (char)0;
 		    DelByKey++;
 		} while ((p = strtok( NULL, "," )) != (char *)NULL);
 	    break;
 	case 'h':
 	    /* Delete from host. */
-	    sprintf( host_from, "@%.99s", optarg );
+	    snprintf( host_from, sizeof host_from, "@%.99s", optarg );
 	    host_from[sizeof host_from -1] = (char)0;
 	    break;
 	case 'd':
@@ -583,8 +597,8 @@ int delfrom_table( void )
 #if defined( SQLINT8 )
 	case SQLINT8:
 	case SQLSERIAL8:
-#if defined( SQLIFXBIGINT )
-	case SQLIFXBIGINT:
+#if defined( SQLINFXBIGINT )
+	case SQLINFXBIGINT:
 	case SQLBIGSERIAL:
 	    col->sqltype = CBIGINTTYPE;
 	    col2->sqltype = CBIGINTTYPE;

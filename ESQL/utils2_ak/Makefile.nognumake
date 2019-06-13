@@ -56,19 +56,28 @@ CC=gcc
 # CC=xlc			    # For AIX
 INFORMIXC=$(CC)
 
-progs: ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove bload bunload
+progs: ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove dbping bload bunload
 
 install: progs
-	chmod u+w printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
-	chmod +x printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
-	cp -p printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul mydbdiff drive_dostats dbscript dbsavail dbmove $(INSTALLDIR)
+	chmod u+w printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove dbping
+	chmod +x printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove dbping
+	cp -p printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul mydbdiff drive_dostats dbscript dbsavail dbmove dbping $(INSTALLDIR)
 	-rm $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
 	-ln $(INSTALLDIR)/ul $(INSTALLDIR)/bload
 	-ln $(INSTALLDIR)/ul $(INSTALLDIR)/bunload
 	touch -h $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
 
+clean:
+	rm -f *.o
+	for file in *.ec; do rm -f $${file%%ec}c; done
+	cd myschema.d; \
+	$(MAKE) -f myschema.mk.norcs.nognumake clean; \
+	cd ..
+	rm -f ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove bload bunload
+
+
 ul: ul.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $? $(GEN)
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $> $(GEN)
 
 bload: ul
 	-rm bload
@@ -81,29 +90,31 @@ bunload: ul
 	touch -h bunload
 
 printfreeB: printfreeB.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 listdb5: listdb5.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 listdb7: listdb7.ec $(GETOPT)
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 dbstruct: dbstruct.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 sqlstruct: sqlstruct.ec $(GETOPT)
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 dbscript: dbscript.ec $(GETOPT)
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 dbsavail: dbsavail.ec $(GETOPT)
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 dbmove: dbmove.ec $(GETOPT)
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
+dbping: dbping.ec
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 # For dostats: Some platforms may require the addition of '-cp' to the
 # compile line above to eliminate spurious warnings caused by dual
@@ -115,17 +126,17 @@ dbmove: dbmove.ec $(GETOPT)
 # by dostats_ng.ec
 #
 dostats: dostats_ng.ec $(GETOPT)
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 dbdelete: dbdelete.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $>
 
 dbcopy: dbcopy.ec
-	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $?
+	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $> -Wno-implicit-function-declaration
 
 myschema: myschema.d
 	cd myschema.d; \
-	$(MAKE) -f myschema.mk.norcs.nognumake; \
+	$(MAKE) -f myschema.mk.norcs; \
 	cp -p myschema ..
 
 myschema.d:

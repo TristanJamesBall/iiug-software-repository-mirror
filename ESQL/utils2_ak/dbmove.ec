@@ -7,11 +7,17 @@
 /*
    RCS Header:
    -----------
-   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbmove.ec,v 1.10 2015/01/21 17:56:22 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbmove.ec,v 1.12 2019/03/15 15:48:47 art Exp $
 
    RCS Log:
    --------
    $Log: dbmove.ec,v $
+   Revision 1.12  2019/03/15 15:48:47  art
+   Fixed some compiler warnings.
+
+   Revision 1.11  2016/06/27 21:16:42  art
+   Updated copyright notice.
+
    Revision 1.10  2015/01/21 17:56:22  art
    Fixed usage for -r.
 
@@ -46,8 +52,8 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbmove.ec,v 1.10 2015/01/21 17:56:22 art Exp $";
-static char RCSWhat[] = "<@(#) $RCSfile: dbmove.ec,v $	 $Revision: 1.10 $ $Date: 2015/01/21 17:56:22 $ >";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbmove.ec,v 1.12 2019/03/15 15:48:47 art Exp $";
+static char RCSWhat[] = "<@(#) $RCSfile: dbmove.ec,v $	 $Revision: 1.12 $ $Date: 2019/03/15 15:48:47 $ >";
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -98,7 +104,7 @@ int last_rowid = 0;
 int hold_rowid = 0;
 int priority = 0, waittime = 10;
 char dbname_from[130];
-char host_from[100];
+char host_from[102];
 char tabname_from[130];
 char dbname_to[130];
 char host_to[100];
@@ -114,7 +120,7 @@ extern short FetBufSize;
 extern short FetArrSize;
 #endif
 
-#define Revision "$Revision: 1.10 $"
+#define Revision "$Revision: 1.12 $"
 
 int main( int argc, char **argv)
 {
@@ -169,7 +175,7 @@ int main( int argc, char **argv)
 		     argv[0],
 		     strtok( revision, "$" ) );
 
-	    fprintf( stdout, "\tCopyright 1996-2014 by Art S. Kagel.\n" );
+	    fprintf( stdout, "\tCopyright 1996-2016 by Art S. Kagel.\n" );
             fprintf( stdout,
                      "\tLicense for private usage (including use by "
                      "commercial enterprise\n"
@@ -192,7 +198,7 @@ int main( int argc, char **argv)
 	    break;
 	case 'h':
 	    /* Copy from host. */
-	    sprintf( host_from, "@%.99s", optarg );
+	    snprintf( host_from, sizeof host_from, "@%.99s", optarg );
 	    host_from[sizeof host_from -1] = (char)0;
 	    break;
 	case 'd':
