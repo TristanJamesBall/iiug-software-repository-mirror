@@ -564,11 +564,12 @@ extern int es_alfa (char *s) {
 
 void read_bench_config (IFX_LAYOUT *layout )
 {
-char fileline[129];
+char fileline[255];
 int result = 0;
 int z = 0;
 char value[256];
 char param_name[64];
+char remainder[256];
 FILE *lfp;
 
 if ((lfp = fopen ("ifmx_db_layout.dat", "r")) == NULL)
@@ -576,11 +577,10 @@ if ((lfp = fopen ("ifmx_db_layout.dat", "r")) == NULL)
 	fprintf (stderr, "Cannot open layout file\n");
 	// return (1);
 }
-    fscanf (lfp, "%s", fileline);
-    while (!feof (lfp))
+    while ( fgets ( fileline, sizeof fileline, lfp ) != NULL )
     {
-        sscanf(fileline, "%[^=]=%[^\n]", param_name,value);
-        // printf ("param_name %s = %s\n", param_name, value);
+        sscanf(fileline, "%[^=]=%[^\t]\t%[^\n]\n", param_name,value,remainder);
+	// fprintf(stdout,"parameter:%s -> value:%s\n",param_name,value);
         if (strcmp (param_name, "informixserver") == 0)
         {
             strcpy(layout->informixserver,value);
@@ -604,6 +604,10 @@ if ((lfp = fopen ("ifmx_db_layout.dat", "r")) == NULL)
         else if (strcmp (param_name, "EXECDIR") == 0)
         {
             strcpy (layout->execdir, value);
+        }
+        else if (strcmp (param_name, "BENCHPACE") == 0)
+        {
+            strcpy (layout->benchpace, value);
         }
         else if (strcmp (param_name, "TPC_TEMPDIR") == 0)
         {
@@ -712,14 +716,12 @@ if ((lfp = fopen ("ifmx_db_layout.dat", "r")) == NULL)
         {
             strcpy (layout->dbs_i_new_order, value);
         }
-        else
-        {
+        else {
 			if ( param_name[0] != '#' ) {
 				fprintf (stderr, "Value not accepted\n");
 			}
             //return (1);
         }
 
-        fscanf (lfp, "%s", fileline);
    }
 }

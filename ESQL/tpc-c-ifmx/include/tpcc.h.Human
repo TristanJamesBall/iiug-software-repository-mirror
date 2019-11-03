@@ -50,16 +50,16 @@ char filenameBuffer[256];
 
 /* keyboard typing time (in seconds) ********/
 #define BENCHPACE "Human"     /*sessions wait between transaction and take time to type data */
-#define TT_NEW_ORDER 18   /* NEW-ORDER transaction */
+#define TT_NEW_ORDER 12   /* NEW-ORDER transaction */
 #define TT_PAYMENT 3      /* PAYMENT transaction */ 
 #define TT_OSTATUS 2      /* ORDER STATUS transaction */
 #define TT_DELIVERY  2    /* DELIVERY transaction */
 #define TT_STOCK_LEVEL 2  /* STOCK_LEVEL transaction */
 
 /**** Think time between each transaction (in seconds) *****************/
-#define TMP_NEW_ORDER 12   /* NEW-ORDER transaction */
-#define TMP_PAYMENT 12     /* PAYMENT transaction */ 
-#define TMP_OSTATUS 10     /* OSTATUS transaction */
+#define TMP_NEW_ORDER 7   /* NEW-ORDER transaction */
+#define TMP_PAYMENT 7     /* PAYMENT transaction */ 
+#define TMP_OSTATUS 8     /* OSTATUS transaction */
 #define TMP_DELIVERY 5     /* DELIVERY transaction */
 #define TMP_STOCK_LEVEL 5  /* STOCK_LEVEL transaction */
 
@@ -274,6 +274,7 @@ typedef struct ifx_layout {
         char pwd[32];
         char vardir[256];
         char execdir[256];
+        char benchpace[256];
         char tempdir[256];
 		char max_sqexplain[3];
 		char tpc_verbose[3];

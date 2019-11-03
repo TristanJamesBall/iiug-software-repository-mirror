@@ -274,6 +274,7 @@ typedef struct ifx_layout {
         char pwd[32];
         char vardir[256];
         char execdir[256];
+        char benchpace[256];
         char tempdir[256];
 		char max_sqexplain[3];
 		char tpc_verbose[3];

@@ -4,8 +4,8 @@ EXPRESS=1
 #EXPLAIN=
 DOPREPARE=1
 #
-VARDIR=$(shell awk -F"=" ' $$1 == "VARDIR" { print $$2 } ' ifmx_db_layout.dat)
-EXECDIR=$(shell awk -F"=" ' $$1 == "EXECDIR" { print $$2 } ' ifmx_db_layout.dat)
+VARDIR=$(shell perl -lane 'if (/VARDIR=([\w\/\-\.]+)\s+/) { printf "%s",$$1;}' ifmx_db_layout.dat)
+EXECDIR=$(shell perl -lane ' if (/EXECDIR=([\w\/\-\.]+)\s+/) { printf "%s",$$1; } ' ifmx_db_layout.dat )
 
 DEBUG=#-g -pg
 
@@ -16,7 +16,7 @@ DEBUG=#-g -pg
 
 
 all: $(EXECS) Makefile
-	echo $(EXECDIR)
+	echo $(EXECDIR) " " $(VARDIR)
 	cp $(EXECS) $(EXECDIR)
 	cp ifmx_db_layout.dat $(EXECDIR)
 

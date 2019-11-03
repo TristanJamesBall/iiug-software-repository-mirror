@@ -3118,8 +3118,9 @@ semilla = SEMILLACARGA;	/* Seed for creating the state vectors */
 initstate (semilla++, e_global, 32);
 
 /* Opening the random constants file */
-strcpy (filenameBuffer, VARDIR);
-strcat (filenameBuffer, "cons.dat");
+//strcpy (filenameBuffer, VARDIR);
+//strcat (filenameBuffer, "cons.dat");
+sprintf (filenameBuffer, "%scons.dat",VARDIR);
 if ((fcons = fopen (filenameBuffer, "w")) == NULL)
 {
 fprintf (stdout, "Error opening file cons.dat\n");
@@ -5540,8 +5541,8 @@ case 2:			/* Restoring the database */
 case 3:			/* Run the test */
 
     /* checking if file "const.dat" exists */
-    strcpy (filenameBuffer, VARDIR);
-    strcat (filenameBuffer, "cons.dat");
+    sprintf (filenameBuffer, "%scons.dat",VARDIR);
+fprintf(stdout,"cons.dat = %s\n",filenameBuffer);
     if (!hay_fich (filenameBuffer))
     {
 	fprintf (stdout,
