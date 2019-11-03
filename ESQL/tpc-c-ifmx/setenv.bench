@@ -1,0 +1,5 @@
+#PS_DBTEMP_string=/tmp/sort:/var/tmp/sort:/home/StagingArea/sort
+export LD_LIBRARY_PATH=$INFORMIXDIR/lib:$INFORMIXDIR/lib/esql:$INFORMIXDIR/lib/tools
+export PSORT_NPROCS=3
+#export PSORT_DBTEMP=$PS_DBTEMP_string
+export TPC_TEMPDIR=/tmp/tpcc

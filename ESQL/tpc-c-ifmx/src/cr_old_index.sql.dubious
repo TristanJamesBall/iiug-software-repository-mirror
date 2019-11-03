@@ -1,0 +1,127 @@
+--alter table "informix".warehouse drop constraint "informix".wareh1  ;
+--drop index "informix".iu_warehouse_01 ;
+--create unique index "informix".iu_warehouse_01 on "informix".warehouse 
+    --(w_id) using btree  in data02;
+--alter table "informix".warehouse add constraint primary key (w_id) 
+    --constraint "informix".wareh1  ;
+
+--alter table "informix".item drop constraint "informix".item1  ;
+--drop index "informix".iu_item_01 ;
+--create unique index "informix".iu_item_01 on "informix".item (i_id) 
+    --using btree  in data02;
+alter table "informix".item add constraint primary key (i_id) 
+    constraint "informix".item1  ;
+
+
+--alter table "informix".stock drop constraint "informix".stock1  ;
+drop index "informix".id_stock_02 ;
+create index "informix".id_stock_02 on "informix".stock (s_i_id) 
+    using btree  in data02;
+create unique index "informix".iu_stock_01 on "informix".stock 
+    (s_w_id,s_i_id) using btree  in data02;
+alter table "informix".stock add constraint primary key (s_w_id,
+    s_i_id) constraint "informix".stock1  ;
+
+
+
+alter table "informix".district drop constraint "informix".dist1  ;
+drop index "informix".iu_district_01 ;
+drop index "informix".id_district_01 ;
+create index "informix".id_district_01 on "informix".district 
+    (d_w_id) using btree  in data02;
+create unique index "informix".iu_district_01 on "informix".district 
+    (d_w_id,d_id) using btree  in data02;
+alter table "informix".district add constraint primary key (d_w_id,
+    d_id) constraint "informix".dist1  ;
+
+
+
+
+alter table "informix".customer drop constraint "informix".custom1  ;
+drop index "informix".iu_customer_01 ;
+drop index "informix".id_customer_01 ;
+create index "informix".id_customer_01 on "informix".customer 
+    (c_w_id,c_d_id) using btree  in data02;
+create unique index "informix".iu_customer_01 on "informix".customer 
+    (c_w_id,c_d_id,c_id) using btree  in data02;
+alter table "informix".customer add constraint primary key (c_w_id,
+    c_d_id,c_id) constraint "informix".custom1  ;
+
+
+
+drop index "informix".id_history_01 ;
+create index "informix".id_history_01 on "informix".history (h_c_w_id,
+    h_c_d_id,h_c_id) using btree  in data02;
+drop index "informix".id_history_02 ;
+create index "informix".id_history_02 on "informix".history (h_w_id,
+    h_d_id) using btree  in data02;
+
+
+
+alter table "informix".oorder drop constraint "informix".oorder1  ;
+drop index "informix".id_oorder_01 ;
+create index "informix".id_oorder_01 on "informix".oorder (o_w_id,
+    o_d_id,o_c_id) using btree  in data02;
+drop index "informix".iu_oorder_01 ;
+create unique index "informix".iu_oorder_01 on "informix".oorder 
+    (o_w_id,o_d_id,o_id) using btree  in data02;
+alter table "informix".oorder add constraint primary key (o_w_id,
+    o_d_id,o_id) constraint "informix".oorder1  ;
+
+
+
+
+alter table "informix".order_line drop constraint "informix".ol1 
+drop index "informix".id_order_line_02 ;
+drop index "informix".iu_order_line_01 ;
+create index "informix".id_order_line_02 on "informix".order_line 
+    (ol_supply_w_id,ol_i_id) using btree  in data02;
+create unique index "informix".iu_order_line_01 on "informix".order_line 
+    (ol_w_id,ol_d_id,ol_o_id,ol_number) using btree  in data02;
+alter table "informix".order_line add constraint primary key 
+    (ol_w_id,ol_d_id,ol_o_id,ol_number) constraint "informix".ol1 
+     ;
+
+
+alter table "informix".new_order drop constraint "informix".no1  ;
+drop index "informix".iu_new_order_01 on "informix".new_order ;
+create unique index "informix".iu_new_order_01 on "informix".new_order 
+    (no_w_id,no_d_id,no_o_id) using btree  in data02;
+alter table "informix".new_order add constraint primary key (no_w_id,
+    no_d_id,no_o_id) constraint "informix".no1  ;
+
+
+
+--@alter table "informix".stock add constraint (foreign key (s_w_id) 
+--@    references "informix".warehouse  constraint "informix".stock2);
+--@    
+--@alter table "informix".stock add constraint (foreign key (s_i_id) 
+--@    references "informix".item  constraint "informix".stock3);
+--@
+--@
+--@
+--@alter table "informix".district add constraint (foreign key (d_w_id) 
+--@    references "informix".warehouse  constraint "informix".dist2);
+--@    
+--@alter table "informix".customer add constraint (foreign key (c_w_id,
+--@    c_d_id) references "informix".district  constraint "informix"
+--@    .custom2);
+--@alter table "informix".history add constraint (foreign key (h_c_w_id,
+--@    h_c_d_id,h_c_id) references "informix".customer  constraint 
+--@    "informix".hist1);
+--@alter table "informix".history add constraint (foreign key (h_w_id,
+--@    h_d_id) references "informix".district  constraint "informix"
+--@    .hist2);
+--@alter table "informix".oorder add constraint (foreign key (o_w_id,
+--@    o_d_id,o_c_id) references "informix".customer );
+--@alter table "informix".order_line add constraint (foreign key 
+--@    (ol_w_id,ol_d_id,ol_o_id) references "informix".oorder  constraint 
+--@    "informix".ol2);
+--@alter table "informix".order_line add constraint (foreign key 
+--@    (ol_supply_w_id,ol_i_id) references "informix".stock  constraint 
+--@    "informix".ol3);
+--@alter table "informix".new_order add constraint (foreign key 
+--@    (no_w_id,no_d_id,no_o_id) references "informix".oorder  constraint 
+--@    "informix".no2);
+--@
+--@

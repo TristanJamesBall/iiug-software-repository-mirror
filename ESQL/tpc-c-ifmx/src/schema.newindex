@@ -1,0 +1,310 @@
+
+DBSCHEMA Schema Utility       INFORMIX-SQL Version 12.10.FC1B2TL
+grant dba to "informix";
+
+
+
+
+
+
+
+
+
+{ TABLE "informix".warehouse row size = 101 number of columns = 9 index size = 9 }
+
+create table "informix".warehouse 
+  (
+    w_id integer,
+    w_name varchar(10),
+    w_street_1 varchar(20),
+    w_street_2 varchar(20),
+    w_city varchar(20),
+    w_state char(2),
+    w_zip char(9),
+    w_tax smallfloat,
+    w_ytd float,
+    primary key (w_id)  constraint "informix".wareh1
+  ) extent size 16 next size 8 lock mode row;
+
+revoke all on "informix".warehouse from "public" as "informix";
+
+{ TABLE "informix".item row size = 92 number of columns = 5 index size = 9 }
+
+create table "informix".item 
+  (
+    i_id integer,
+    i_im_id integer,
+    i_name varchar(24),
+    i_price float,
+    i_data varchar(50)
+  ) extent size 10240 next size 1024 lock mode row;
+
+revoke all on "informix".item from "public" as "informix";
+
+{ TABLE "informix".stock row size = 310 number of columns = 17 index size = 31 }
+
+create table "informix".stock 
+  (
+    s_i_id integer,
+    s_w_id integer,
+    s_quantity smallint,
+    s_dist_01 char(24),
+    s_dist_02 char(24),
+    s_dist_03 char(24),
+    s_dist_04 char(24),
+    s_dist_05 char(24),
+    s_dist_06 char(24),
+    s_dist_07 char(24),
+    s_dist_08 char(24),
+    s_dist_09 char(24),
+    s_dist_10 char(24),
+    s_ytd decimal(8,2),
+    s_order_cnt smallint,
+    s_remote_cnt smallint,
+    s_data varchar(50)
+  ) in data03  extent size 512000 next size 51200 lock mode row;
+
+revoke all on "informix".stock from "public" as "informix";
+
+{ TABLE "informix".district row size = 109 number of columns = 11 index size = 22 }
+
+create table "informix".district 
+  (
+    d_id integer,
+    d_w_id integer,
+    d_name varchar(10),
+    d_street_1 varchar(20),
+    d_street_2 varchar(20),
+    d_city varchar(20),
+    d_state char(2),
+    d_zip char(9),
+    d_tax smallfloat,
+    d_ytd float,
+    d_next_o_id integer
+  ) extent size 16 next size 8 lock mode row;
+
+revoke all on "informix".district from "public" as "informix";
+
+{ TABLE "informix".customer row size = 683 number of columns = 21 index size = 60 }
+
+create table "informix".customer 
+  (
+    c_id integer,
+    c_d_id integer,
+    c_w_id integer,
+    c_first varchar(16),
+    c_middle char(2),
+    c_last varchar(16),
+    c_street_1 varchar(20),
+    c_street_2 varchar(20),
+    c_city varchar(20),
+    c_state char(2),
+    c_zip char(9),
+    c_phone char(16),
+    c_since datetime year to second,
+    c_credit char(2),
+    c_credit_lim float,
+    c_discount smallfloat,
+    c_balance float,
+    c_ytd_payment float,
+    c_payment_cnt smallint,
+    c_delivery_cnt smallint,
+    c_data lvarchar(500)
+  ) extent size 204800 next size 20480 lock mode row;
+
+revoke all on "informix".customer from "public" as "informix";
+
+{ TABLE "informix".history row size = 57 number of columns = 8 index size = 30 }
+
+create table "informix".history 
+  (
+    h_c_id integer,
+    h_c_d_id integer,
+    h_c_w_id integer,
+    h_d_id integer,
+    h_w_id integer,
+    h_date datetime year to second,
+    h_amount smallfloat,
+    h_data varchar(24)
+  ) in data03  extent size 204800 next size 20480 lock mode row;
+
+revoke all on "informix".history from "public" as "informix";
+
+{ TABLE "informix".oorder row size = 30 number of columns = 8 index size = 34 }
+
+create table "informix".oorder 
+  (
+    o_id integer,
+    o_w_id integer,
+    o_d_id integer,
+    o_c_id integer,
+    o_entry_d datetime year to second,
+    o_carrier_id smallint,
+    o_ol_cnt smallint,
+    o_all_local smallint
+  ) in data02  extent size 204800 next size 20480 lock mode row;
+
+revoke all on "informix".oorder from "public" as "informix";
+
+{ TABLE "informix".order_line row size = 60 number of columns = 10 index size = 49 }
+
+create table "informix".order_line 
+  (
+    ol_o_id integer,
+    ol_d_id integer,
+    ol_w_id integer,
+    ol_number smallint,
+    ol_i_id integer,
+    ol_supply_w_id integer,
+    ol_delivery_d datetime year to second,
+    ol_quantity smallint,
+    ol_amount decimal(6,2),
+    ol_dist_info char(24)
+  ) in data02  extent size 5120000 next size 512000 lock mode row;
+
+revoke all on "informix".order_line from "public" as "informix";
+
+{ TABLE "informix".new_order row size = 12 number of columns = 3 index size = 34 }
+
+create table "informix".new_order 
+  (
+    no_o_id integer,
+    no_d_id integer,
+    no_w_id integer
+  ) extent size 204800 next size 20480 lock mode row;
+
+revoke all on "informix".new_order from "public" as "informix";
+
+
+grant select on "informix".warehouse to "public" as "informix";
+grant update on "informix".warehouse to "public" as "informix";
+grant insert on "informix".warehouse to "public" as "informix";
+grant delete on "informix".warehouse to "public" as "informix";
+grant index on "informix".warehouse to "public" as "informix";
+grant select on "informix".item to "public" as "informix";
+grant update on "informix".item to "public" as "informix";
+grant insert on "informix".item to "public" as "informix";
+grant delete on "informix".item to "public" as "informix";
+grant index on "informix".item to "public" as "informix";
+grant select on "informix".stock to "public" as "informix";
+grant update on "informix".stock to "public" as "informix";
+grant insert on "informix".stock to "public" as "informix";
+grant delete on "informix".stock to "public" as "informix";
+grant index on "informix".stock to "public" as "informix";
+grant select on "informix".district to "public" as "informix";
+grant update on "informix".district to "public" as "informix";
+grant insert on "informix".district to "public" as "informix";
+grant delete on "informix".district to "public" as "informix";
+grant index on "informix".district to "public" as "informix";
+grant select on "informix".customer to "public" as "informix";
+grant update on "informix".customer to "public" as "informix";
+grant insert on "informix".customer to "public" as "informix";
+grant delete on "informix".customer to "public" as "informix";
+grant index on "informix".customer to "public" as "informix";
+grant select on "informix".history to "public" as "informix";
+grant update on "informix".history to "public" as "informix";
+grant insert on "informix".history to "public" as "informix";
+grant delete on "informix".history to "public" as "informix";
+grant index on "informix".history to "public" as "informix";
+grant select on "informix".oorder to "public" as "informix";
+grant update on "informix".oorder to "public" as "informix";
+grant insert on "informix".oorder to "public" as "informix";
+grant delete on "informix".oorder to "public" as "informix";
+grant index on "informix".oorder to "public" as "informix";
+grant select on "informix".order_line to "public" as "informix";
+grant update on "informix".order_line to "public" as "informix";
+grant insert on "informix".order_line to "public" as "informix";
+grant delete on "informix".order_line to "public" as "informix";
+grant index on "informix".order_line to "public" as "informix";
+grant select on "informix".new_order to "public" as "informix";
+grant update on "informix".new_order to "public" as "informix";
+grant insert on "informix".new_order to "public" as "informix";
+grant delete on "informix".new_order to "public" as "informix";
+grant index on "informix".new_order to "public" as "informix";
+
+revoke usage on language SPL from public ;
+
+grant usage on language SPL to public ;
+
+
+create unique index "informix".iu_item_01 on "informix".item (i_id) 
+    using btree  in data01;
+alter table "informix".item add constraint primary key (i_id) 
+    constraint "informix".item1  ;
+create unique index "informix".iu_stock_01 on "informix".stock 
+    (s_i_id,s_w_id) using btree  in data03;
+alter table "informix".stock add constraint primary key (s_i_id,
+    s_w_id) constraint "informix".stock1  ;
+create index "informix".id_district_01 on "informix".district 
+    (d_w_id) using btree  in data01;
+create unique index "informix".iu_district_01 on "informix".district 
+    (d_id,d_w_id) using btree  in data01;
+alter table "informix".district add constraint primary key (d_id,
+    d_w_id) constraint "informix".dist1  ;
+create index "informix".id_customer_01 on "informix".customer 
+    (c_d_id,c_w_id) using btree  in data01;
+create index "informix".id_customer_02 on "informix".customer 
+    (c_last,c_d_id,c_w_id) using btree  in data01;
+create unique index "informix".iu_customer_01 on "informix".customer 
+    (c_id,c_d_id,c_w_id) using btree  in data01;
+alter table "informix".customer add constraint primary key (c_id,
+    c_d_id,c_w_id) constraint "informix".custom1  ;
+create index "informix".id_history_01 on "informix".history (h_c_id,
+    h_c_d_id,h_c_w_id) using btree  in data03;
+create index "informix".id_history_02 on "informix".history (h_d_id,
+    h_w_id) using btree  in data03;
+create index "informix".id_oorder_01 on "informix".oorder (o_c_id,
+    o_d_id,o_w_id) using btree  in data02;
+create unique index "informix".iu_oorder_01 on "informix".oorder 
+    (o_id,o_d_id,o_w_id) using btree  in data02;
+alter table "informix".oorder add constraint primary key (o_id,
+    o_d_id,o_w_id) constraint "informix".oorder1  ;
+create index "informix".id_order_line_01 on "informix".order_line 
+    (ol_o_id,ol_d_id,ol_w_id) using btree  in data01;
+create index "informix".id_order_line_02 on "informix".order_line 
+    (ol_i_id,ol_supply_w_id) using btree  in data01;
+create unique index "informix".iu_order_line_01 on "informix".order_line 
+    (ol_o_id,ol_number,ol_d_id,ol_w_id) using btree  in data01;
+    
+alter table "informix".order_line add constraint primary key 
+    (ol_o_id,ol_number,ol_d_id,ol_w_id) constraint "informix".ol1 
+     ;
+create index "informix".id_new_order_02 on "informix".new_order 
+    (no_d_id,no_w_id,no_o_id) using btree  in data01;
+create unique index "informix".iu_new_order_01 on "informix".new_order 
+    (no_o_id,no_d_id,no_w_id) using btree  in data01;
+alter table "informix".new_order add constraint primary key (no_o_id,
+    no_d_id,no_w_id) constraint "informix".no1  ;
+
+
+alter table "informix".stock add constraint (foreign key (s_w_id) 
+    references "informix".warehouse  constraint "informix".stock2);
+    
+alter table "informix".stock add constraint (foreign key (s_i_id) 
+    references "informix".item  constraint "informix".stock3);
+alter table "informix".district add constraint (foreign key (d_w_id) 
+    references "informix".warehouse  constraint "informix".dist2);
+    
+alter table "informix".customer add constraint (foreign key (c_d_id,
+    c_w_id) references "informix".district  constraint "informix"
+    .custom2);
+alter table "informix".history add constraint (foreign key (h_c_id,
+    h_c_d_id,h_c_w_id) references "informix".customer  constraint 
+    "informix".hist1);
+alter table "informix".history add constraint (foreign key (h_d_id,
+    h_w_id) references "informix".district  constraint "informix"
+    .hist2);
+alter table "informix".oorder add constraint (foreign key (o_c_id,
+    o_d_id,o_w_id) references "informix".customer  constraint 
+    "informix".oorder_02);
+alter table "informix".order_line add constraint (foreign key 
+    (ol_o_id,ol_d_id,ol_w_id) references "informix".oorder  constraint 
+    "informix".ol2);
+alter table "informix".order_line add constraint (foreign key 
+    (ol_i_id,ol_supply_w_id) references "informix".stock  constraint 
+    "informix".ol3);
+alter table "informix".new_order add constraint (foreign key 
+    (no_o_id,no_d_id,no_w_id) references "informix".oorder  constraint 
+    "informix".no2);
+
+

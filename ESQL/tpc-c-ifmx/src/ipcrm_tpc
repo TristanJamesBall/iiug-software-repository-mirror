@@ -1,0 +1,5 @@
+for seg in `ipcs -m | awk ' $1 ~ /^0x0/ && $3 == "informix" && $5 == 848 { print $2 } '`; 
+do 
+echo $seg; 
+ipcrm -m $seg
+done

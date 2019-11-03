@@ -1,0 +1,3 @@
+export PSORT_NPROCS=3
+#export PSORT_DBTEMP=/home/tmp,/var,tempdbs02
+export PSORT_DBTEMP=/home/tmp,/var/tmp

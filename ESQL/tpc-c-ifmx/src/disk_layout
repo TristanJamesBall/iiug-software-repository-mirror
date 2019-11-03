@@ -1,0 +1,242 @@
+
+--  Dbspace 1 -- Chunk 1
+--  EXECUTE FUNCTION TASK
+ ('create dbspace', 'rootdbs', '/ids_chunks/ids_space01/innov_c_root01.P.dbs', '1000000', '0', '2', '500', '400');
+
+--  Dbspace 1 -- Chunk 6
+EXECUTE FUNCTION TASK
+ ('add chunk', 'rootdbs', '/ids_chunks/ids_space01/innov_c_root02.P.dbs', '10000000', '0');
+
+--  Dbspace 2 -- Chunk 2
+EXECUTE FUNCTION TASK
+ ('create dbspace', 'data01', '/ids_chunks/ids_space02/innov_c_data01.P.dbs', '20000000', '0', '2', '100', '400');
+
+--  Dbspace 3 -- Chunk 3
+EXECUTE FUNCTION TASK
+ ('create dbspace', 'data02', '/ids_chunks/ids_space03/innov_c_data02.P.dbs', '20000000', '0', '2', '100', '200');
+
+--  Dbspace 4 -- Chunk 4
+EXECUTE FUNCTION TASK
+ ('create dbspace', 'data03', '/ids_chunks/ids_space04/innov_c_data03.P.dbs', '20000000', '0', '2', '100', '100');
+
+--  Dbspace 5 -- Chunk 5
+EXECUTE FUNCTION TASK
+ ('create dbspace', 'loglog', '/ids_chunks/ids_space02/innov_c_loglog01.P.dbs', '3000000', '0', '2', '100', '100');
+
+--  Dbspace 6 -- Chunk 7
+EXECUTE FUNCTION TASK
+ ('create sbspace', 'sbspace', '/ids_chunks/ids_space01/sbspace', '10000', '0');
+
+--  Physical Log 
+EXECUTE FUNCTION TASK
+ ('alter plog', 'rootdbs', '500000');
+
+--  Store pre-existing logical logs information before create new logical logs         
+DATABASE sysadmin;         
+CREATE TABLE llog (log smallint, flags  smallint);         
+INSERT INTO llog SELECT number, flags FROM sysmaster:syslogfil;
+
+--  Logical Log 1
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 2
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 3
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 4
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 5
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 6
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 7
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 8
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 9
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 10
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 11
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 12
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 36
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 37
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 38
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 39
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 40
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 41
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 42
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 43
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 44
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 45
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 46
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 47
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 48
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 49
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 50
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 51
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 52
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 53
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 54
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 55
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 56
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 57
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 58
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 59
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 60
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 61
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 62
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 63
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 64
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 65
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 66
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 67
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 68
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Logical Log 69
+EXECUTE FUNCTION TASK
+ ('add log', 'loglog', '10000');
+
+--  Drop all pre-existing logical logs          
+EXECUTE FUNCTION TASK
+ ('checkpoint');
+         
+SELECT TASK ('drop log', log) FROM sysadmin:llog         
+WHERE sysmaster:bitval(flags,'0x02')==0; 
+         
+EXECUTE FUNCTION TASK
+ ('checkpoint');
+         
+SELECT TASK('onmode', 'l') FROM sysmaster:syslogfil         
+WHERE chunk = 1 AND sysmaster:bitval(flags,'0x02')>0; 
+         
+EXECUTE FUNCTION TASK
+ ('checkpoint'); 
+         
+SELECT TASK ('drop log', log) FROM sysadmin:llog         
+WHERE sysmaster:bitval(flags,'0x02')==1; 
+         
+DROP TABLE sysadmin:llog;

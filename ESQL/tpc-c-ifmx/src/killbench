@@ -1,0 +1,13 @@
+informix 24118     1  0 Dec13 pts/4    00:00:00 clien 10 19 7 20 1
+for PID in `ps -eaf | awk ' $8 ~ /bench|tm|clien|check/ && $NF !~ /grep/ { print $2 } '`
+do
+echo "Killing bench PID $PID"
+kill -9 $PID
+done
+
+echo "killing zombie shm segs"
+for seg in `ipcs -m | awk ' $1 ~ /^0x0/ && $3 == "informix" && $5 == 848 { print $2 } '`; 
+do 
+echo $seg; 
+ipcrm -m $seg
+done

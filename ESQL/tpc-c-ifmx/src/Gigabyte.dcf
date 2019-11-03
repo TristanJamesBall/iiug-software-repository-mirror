@@ -1,0 +1,13 @@
+rootdbs		1	P	/ids_chunks/ids_space01/v1210/bench_esql_root01.P.dbs	15091038	0	2048
+data05		10	P	/ids_chunks/ids_space01/v1210/bench_esql_data05.P.dbs	2000	0	2048
+data05		10	P	/ids_chunks/ids_space01/v1210/bench_esql_data05_02.P.dbs	100000	0	2048
+tempdbs03	-t	11	P	/ids_chunks/ids_space04/v1210/bench_esql_temp03.P.dbs	5000000	0	2048
+tempdbs04	-t	12	P	/ids_chunks/ids_space01/v1210/bench_esql_temp04.P.dbs	5000000	0	2048
+data01		2	P	/ids_chunks/ids_space02/v1210/bench_esql_data01.P.dbs	20000000	0	2048
+data02		3	P	/ids_chunks/ids_space03/v1210/bench_esql_data02.P.dbs	20000000	0	2048
+loglog		4	P	/ids_chunks/ids_space02/v1210/bench_esql_loglog01.P.dbs	3000000	0	2048
+tempdbs01	-t	5	P	/ids_chunks/ids_space03/v1210/bench_esql_temp01.dbs	5000000	0	2048
+tempdbs02	-t	6	P	/ids_chunks/ids_space02/v1210/bench_esql_temp02.P.dbs	5000000	0	2048
+data04		7	P	/ids_chunks/ids_space01/v1210/bench_esql_data04.P.dbs	12479296	0	2048
+data03		8	P	/ids_chunks/ids_space04/v1210/bench_esql_data03.P.dbs	20000000	0	2048
+logdbs02		9	P	/ids_chunks/ids_space03/v1210/bench_esql_loglog02.P.dbs	15000000	0	2048

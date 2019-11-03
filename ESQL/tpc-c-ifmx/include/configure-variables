@@ -1,0 +1,16 @@
+#! /bin/bash
+
+# Script to configure some variables set in the top-level Makefile. 
+# Do not modify this script.
+
+if test $# != 3
+then
+   echo $0: Incorrect number of parameters.
+   exit -1
+else
+	VarDir=$1
+	ExecDir=$2
+	Pace=$3
+fi
+perl -lane ' if ( /VarDirectory|ExecDirectory/ ) { s:VarDirectory:$ARGV[0]: ;  s:ExecDirectory:$ARGV[1]: ; } print ' tpcc.h.${Pace} $VarDir $ExecDir > tpcc.h 2>/dev/null
+perl -pi -e ' s:VARDIR=.*$:VARDIR=$ARGV[0]: ;  s:EXECDIR=.*$:EXECDIR=$ARGV[1]: ;  ' ../src/ifmx_db_layout.dat $VarDir $ExecDir 2>/dev/null

@@ -1,0 +1,63 @@
+Test results accounting performed on 2012-02-07 at 10:39:08 using 50 warehouses.
+
+Start of measurement interval: 30.008667 m
+
+End of measurement interval: 90.008667 m
+
+COMPUTED THROUGHPUT: 528.967 tpmC-uva using 50 warehouses.
+
+ 72758 Transactions commited.
+
+NEW-ORDER TRANSACTIONS:
+  31738 Transactions within measurement time (43010 Total).
+  Percentage: 43.621%
+  Percentage of "well done" transactions: 78.887%
+  Response time (min/med/max/90th): 0.006 / 10.722 / 5832.665 / 15.400
+  Percentage of rolled-back transactions: 0.945% .
+  Average number of items per order: -55994.801 .
+  Percentage of remote items: -0.000% .
+  Think time (min/avg/max): 0.000 / 12.002 / 120.000
+
+PAYMENT TRANSACTIONS:
+  31559 Transactions within measurement time (43145 Total).
+  Percentage: 43.375%
+  Percentage of "well done" transactions: 79.727%
+  Response time (min/med/max/90th): 0.001 / 10.746 / 5864.452 / 14.240
+  Percentage of remote transactions: 14.101% .
+  Percentage of customers selected by C_ID: 39.070% .
+  Think time (min/avg/max): 0.000 / 11.985 / 120.000
+
+ORDER-STATUS TRANSACTIONS:
+  3165 Transactions within measurement time (4325 Total).
+  Percentage: 4.350%
+  Percentage of "well done" transactions: 78.736%
+  Response time (min/med/max/90th): 0.000 / 17.122 / 5847.444 / 14.160
+  Percentage of clients chosen by C_ID: 39.558% .
+  Think time (min/avg/max): 0.000 / 9.998 / 80.000
+
+DELIVERY TRANSACTIONS:
+  3172 Transactions within measurement time (4334 Total).
+  Percentage: 4.360%
+  Percentage of "well done" transactions: 85.845%
+  Response time (min/med/max/90th): 0.000 / 2.985 / 95.111 / 9.520
+  Percentage of execution time < 80s : 99.842%
+  Execution time min/avg/max: 0.023/4.261/101.503
+  No. of skipped districts: 0 .
+  Percentage of skipped districts: 0.000%.
+  Think time (min/avg/max): 0.000 / 5.006 / 40.000
+
+STOCK-LEVEL TRANSACTIONS:
+  3124 Transactions within measurement time (4331 Total).
+  Percentage: 4.294%
+  Percentage of "well done" transactions: 93.118%
+  Response time (min/med/max/90th): 0.003 / 20.881 / 5847.937 / 14.560
+  Think time (min/avg/max): 0.000 / 5.044 / 40.000
+
+
+Longest checkpoints: 
+Start time	Elapsed time since test start (s)	Execution time (s)
+
+No vacuums executed.
+
+>> TEST FAILED
+Transactions response time do not follow the standard requirements.

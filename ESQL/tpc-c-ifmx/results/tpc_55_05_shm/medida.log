@@ -1,0 +1,11 @@
+TEST PERFORMED ON 2012-03-15 10:26:32 .
+Number of warehouses: 55 .
+Number of terminals for each warehouse: 5 .
+Measurement interval: 30 minutes.
+Ramp-up interval: 20 minutes.
+Interval between vacuums: 0.
+Maximum number of vacuums: 0 .
+Test start timestamp: 1331803592 478 .
+Measurement interval start timestamp: 1331804845 672 .
+Measurement interval end timestamp: 1331806645 673 .
+Test end timestamp: 1331806689 966 .

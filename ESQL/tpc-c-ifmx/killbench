@@ -1,0 +1,6 @@
+informix 24118     1  0 Dec13 pts/4    00:00:00 clien 10 19 7 20 1
+for PID in `ps -eaf | awk ' $8 ~ /bench|tm|clien|check/ && $NF !~ /grep/ { print $2 } '`
+do
+echo "Killing bench PID $PID"
+kill -9 $PID
+done

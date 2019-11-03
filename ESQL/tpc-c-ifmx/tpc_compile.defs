@@ -1,0 +1,34 @@
+########################################################################
+# tpc_c_compile.defs
+# contient les definitions generiques preliminaires pour makefile
+# author: eric vercelletto 2010/01/14
+########################################################################
+
+# desactivation des regles implicites
+.SUFFIXES:
+
+# ces variables influent sur le comportement a la compil: arrete le make par defaut, sinon valoriser la variable d'environnement a 0
+ifeq ($(strip $(STOPCOMPIL)),)
+	STOPCOMPIL=1
+else
+	STOPCOMPIL=0
+endif
+
+ifeq ($(strip $(STOPLINK)),)
+	STOPLINK=1
+else
+	STOPLINK=0
+endif
+
+ifeq ($(strip $(STOPFORM)),)
+	STOPFORM=1
+else
+	STOPFORM=0
+endif
+
+export INFORMIXC=gcc
+
+BUILD_4GL=$(COMPIL)/.libs/inf_4gl
+BUILD_C=$(COMPIL)/.libs/informix
+FJSFRM=$(COMPIL)/../formes/fjs
+IFMXFRM=$(COMPIL)/../formes/inf
