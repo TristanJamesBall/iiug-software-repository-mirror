@@ -1,7 +1,6 @@
-
 # Configuration variables 
 # =======================
-
+# In fact, just don't change anything, all the configuration is done in the src/ifmx_db_layout.dat file
 # If you change anything of these, please run "make; make install" to 
 # apply the changes to the code.
 #
@@ -20,20 +19,6 @@ EXECDIR=$(shell perl -lane ' if (/EXECDIR=([\w\/\-\.]+)\s+/) { printf "%s",$$1; 
 # each file include/tpcc.h.$BENCHPACE contains fixed values of Benchmark pace + all the C structures definitions
 # Make will copy those values to the 'valid' tpcc.h file before compile
 BENCHPACE=$(shell perl -lane ' if (/BENCHPACE=([\w\/\-\.]+)\s+/) { printf "%s",$$1; } ' src/ifmx_db_layout.dat )
-
-# INCLUDEPATH stores the location of PostgreSQL include files.
-#export INCLUDEPATH = $(HOME)/tpcc-uva/pgsql/include/
-
-# LIBSPATH stores the location of PostgreSQL library files.
-#export LIBSPATH = $(HOME)/tpcc-uva/pgsql/lib/
-
-# USERNAME stores the user name under which PostgreSQL will run. The
-# most common options are to run PostgreSQL in our user account or to 
-# run PostgreSQL under user "postgres". By default we choose the first
-# option: modify USERNAME if you choose another one.
-# export BENCH_USERNAME = $(USER)
-#export BENCH_USERNAME = "informix"
-#export BENCH_PASSWD = "informix"
 
 # Do not touch anything after this point.
 # ---------------------------------------------------------------------
