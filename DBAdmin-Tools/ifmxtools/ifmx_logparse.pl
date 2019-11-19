@@ -217,7 +217,7 @@ if ( defined($LogicalLogs) ) {
 }
 
 if ( defined($BackupInfo) ) {
-	$BackupExpr="Level \\d Archive started on|Archive on .* Completed";
+	$BackupExpr="Level\\s+\\d\\s+Archive started on|Archive on .* Completed";
 	$TrapBackup = 1 ;
 }
 

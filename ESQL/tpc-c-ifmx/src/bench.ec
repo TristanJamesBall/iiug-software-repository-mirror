@@ -72,7 +72,8 @@
 #include <values.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include "../include/tpcc.h"
+#include "../include/tpcc-structures.h"
+#include "../include/tpcc-BenchPace.h"
 
 EXEC SQL INCLUDE sqlca;		/* IDS library */
 /********************************************************************/
@@ -2835,10 +2836,9 @@ fprintf (stderr, "ERROR CREATING TABLE CUSTOMER\n");
 
 /**************HISTORY TABLE********/
 /* EXEC SQL BEGIN WORK ; */
-strcpy (stmt,
-"CREATE TABLE history ( h_c_id integer,h_c_d_id integer,h_c_w_id integer,h_d_id integer,h_w_id integer,h_date datetime year to second,h_amount smallfloat,h_data varchar(24)) ");
+strcpy (stmt, "CREATE TABLE history ( h_c_id integer,h_c_d_id integer,h_c_w_id integer,h_d_id integer,h_w_id integer,h_date datetime year to second,h_amount smallfloat,h_data varchar(24)) ");
 sprintf (stmt, "%s in %s extent size %d next size %d lock mode row", stmt, ly.dbs_d_history,fextsize_history,nextsize_history);
-fprintf(stdout,"Creating table history\n");
+//fprintf(stdout,"Creating table history\n");
 EXEC SQL EXECUTE IMMEDIATE: stmt;
 
 /**************ERROR HANDLING********/
