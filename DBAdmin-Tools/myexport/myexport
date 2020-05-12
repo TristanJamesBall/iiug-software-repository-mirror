@@ -3,21 +3,23 @@
 #
 # myexport - script to emulate dbexport 
 #
-# $Header: /home/art/SharedDocuments/iiug/myexport/RCS/myexport,v 3.13 2016/07/06 23:32:03 art Exp $
+# $Header: /home/art/GoogleDrive/iiug/myexport/RCS/myexport,v 3.22 2019/07/25 15:14:05 art Exp $
 #
-Version="$Revision: 3.13 $ $Date: 2016/07/06 23:32:03 $"
+Version="$Revision: 3.22 $ $Date: 2019/07/25 15:14:05 $"
 
 if [[ $# -eq 0 ]]; then
 	echo "Usage: "
 	echo " ${0##*/} <database> [-X] [-c] [-q] [-d] [-ss] [-p] [-<UDCSE>] [-u|-v] [-F|m]"
-	echo "  [-e] [-O] [-N] [-Q <escape>] "
+	echo "  [-e] [-O] [-N] [-Q <escape>] [-m] [-n] [-A] "
 	echo "  [{ -o <dir> ] [-f <script-file>] [-V] [-Z] "
 	echo "  [-L logname -P password] -i <isolation> "
+	echo "  [-R tabname] "
 	echo "  NOTE: <log-file> must be a complete path"
-        echo "        arguments to $0 are order independent"
+	echo "	arguments to $0 are order independent"
 	echo " "
 	echo "Myexport extensions: "
 	echo "  -N Use existing schema file(s) created using myschema -l"
+	echo "  -R Restart with named table. -N implied."
 	echo "  -p enables unloading all tables in parallel"
 	echo "  -F enable filtering during load to trap constraint violations"
 	echo "  -E use EXTERNAL TABLES for export"
@@ -28,14 +30,17 @@ if [[ $# -eq 0 ]]; then
 	echo "  -C enable using onpload w/ Committed Read isolation"
 	echo "  -S enable using onpload w/ Cursor Stability isolation"
 	echo "  -Z gzip the unload files as each completes"
-        echo "  -O produce a schema that will create and load tables in dependency"
-        echo "     order."
+	echo "  -O produce a schema that will create and load tables in dependency"
+	echo "     order."
 	echo "  -A ignore trigger audit tables"
 	echo "  -L supply a username for secure connections"
 	echo "  -P supply a password for secure connections"
 	echo "     -L and -P must be used together."
 	echo "     also note: onpload does not support secure connections so -U is required"
 	echo "  -m split out indexes and constraints to speed myimport"
+	echo "  -M split out SPL, indexes and constraints to speed myimport"
+	echo "  -n create check constraints and foreign key constraints with NOVALIDATE. "
+	echo "     Implies -m."
 	echo "  -u create a file with commands to replicate existing data distributions"
 	echo "     Exporting with the -m and/or -u options enable myimporting with the same flags."
 	echo "  -v insert commands to replicate existing data distributions into the schema"
@@ -62,7 +67,9 @@ CFLAG=0
 QFLAG=0
 SHIFTS=0
 GOPAR=0
-SEP='' SPLIT=0
+SEP='' 
+SPLIT=0
+ProcOut=0
 STATS=0
 UNISTATS=0
 MyUsername=''
@@ -72,9 +79,11 @@ do_filtering=0
 do_dependency=0
 ZIP=0
 NoSchema=0
-SHELLER=ksh
-ESCAPE='\'
+SHELLER=${SHELLER:="ksh"}
+ESCAPE=
 ESC=''
+NoValid=0
+Restart="123 456 789 0123 456 78 90   12"
 MYEXPORT_MODE='--myexport-scripts'
 export MYEXPORT_ISOLATION=''
 
@@ -87,7 +96,7 @@ elif [[ $MYEXPORT = *C* ]]; then
 elif [[ $MYEXPORT = *S* ]]; then
 	PROGMODE=S # use myonpload -U S mode
 elif [[ $MYEXPORT = *E* ]]; then
-        PROGMODE=E # Use external tables
+	PROGMODE=E # Use external tables
 else
 	PROGMODE=U # Use sqlunload 
 fi
@@ -109,13 +118,18 @@ else
 	DBASE=""
 fi
 
-while getopts "L:P:Q:i:o:t:b:s:f:d:AEXmuvcepqDCFNOSUVZz" chr
+while getopts "L:P:Q:R:i:o:t:b:s:f:d:AEXmnuvcepqDCFMNOSUVZz" chr
 do
 	case $chr in
 		O)
 		   do_dependency=1
 		   SHIFTS=$(( SHIFTS + 1 ))
-                   ;;
+		   ;;
+		R)
+		   NoSchema=1
+		   Restart="$OPTARG"
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
 		N)
 		   NoSchema=1
 		   SHIFTS=$(( SHIFTS + 0 ))
@@ -123,25 +137,35 @@ do
 		z)
 		   SHELLER="cat"
 		   SHIFTS=$(( SHIFTS + 1 ))
-                   ;;
-	        E)
+		   ;;
+		E)
 		   PROGMODE=E  # Use external tables
 		   SHIFTS=$(( SHIFTS + 1 ))
 		   ;;
 		e)
 		   MYEXPORT_MODE='--myexport-express'
 		   PROGMODE=E  # Use external tables in express mode for reload
-                   SHIFTS=$(( SHIFTS + 1 ))
+		   SHIFTS=$(( SHIFTS + 1 ))
 		   ;;
-	        i)
+		i)
 		   MYEXPORT_ISOLATION="$OPTARG"
 		   SHIFTS=$(( SHIFTS + 1 ))
 		   ;;
 		Z)
 		   ZIP=1
-		   if (SEP == ""); then
+		   if [[ $SEP = "" ]]; then
 			  SEP=";"
 		   fi
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		n)
+		   SPLIT=1  # -m implied by -n
+		   NoValid=1
+		   SHIFTS=$(( SHIFTS + 1 ))
+		   ;;
+		M)
+		   ProcOut=1
+		   SPLIT=1
 		   SHIFTS=$(( SHIFTS + 1 ))
 		   ;;
 		m)
@@ -156,7 +180,7 @@ do
 		   STATS=1
 		   UNISTATS=1
 		   SHIFTS=$(( SHIFTS + 1 ))
-                   ;;
+		   ;;
 		u)
 		   STATS=1
 		   SHIFTS=$(( SHIFTS + 1 ))
@@ -221,7 +245,7 @@ do
 		S)
 		   PROGMODE=S
 		   ;;
-	        A)
+		A)
 		   NOAUD=--no-audit-tabs;
 		   NOAUDARG='*_askdbm_upgrd';
 		   EQ='=';
@@ -236,8 +260,8 @@ do
 		   SHIFTS=$(( SHIFTS + 1 ))
 		   QFLAG=1
 		   ;;
-	        Q)
-		   ESCAPE=$OPTARG
+		Q)
+		   ESCAPE="$OPTARG"
 		   ESC="--myexport-escape=$ESCAPE "
 		   SHIFTS=$(( SHIFTS + 1 ))
 		   ;;
@@ -303,9 +327,11 @@ fi
 SCHEMAFILE=${DATADIR}/${DBASE}.sql
 INDEXFILE=${DATADIR}/${DBASE}2.sql
 STATSFILE=${DATADIR}/${DBASE}3.sql
+PROCFILE=${DATADIR}/${DBASE}.procedures.sql
+GRANTFILE=${DATADIR}/${DBASE}.grants.sql
 
 if [[ $STATS -eq 1 ]]; then
-	STATARG="-U=$STATSFILE"
+	STATARG="--distributions-file=$STATSFILE"
 	statcmmt=", distribution script"
 else
 	STATARG=''
@@ -355,14 +381,29 @@ if [[ $do_dependency -eq 1 ]]; then
 else
 	DEPARG=" "
 fi
+if [[ $NoValid -eq 1 ]]; then
+   NOVALID="--no-validate --no-check"
+else
+   NOVALID=" "
+fi
+if [[ $ProcOut -eq 1 ]]; then
+    PRCSTR="--procedure-file=/dev/null --grant-file=$GRANTFILE "
+else
+    PRCSTR=""
+fi
 if [[ $NoSchema -eq 1 ]]; then
    echo "Using existing schema files."
    err=0
 else
-    echo "myschema --wrap-at=-1 $FiltOpt $PassOpts -q -d $DBASE -l $MYEXPORT_MODE $DEPARG $STATARG $ESC $NOAUD$EQ$NOAUDARG $SCHEMAFILE $INDEXARG"
+    echo "myschema --wrap-at=-1 $FiltOpt $PassOpts -q -d $DBASE -l $MYEXPORT_MODE $PRCSTR $NOVALID $DEPARG $STATARG $ESC $NOAUD$EQ$NOAUDARG $SCHEMAFILE $INDEXARG"
     export MYEXPORT_PATH=$DATADIR 
-    myschema --wrap-at=-1 $FiltOpt $PassOpts -q -d $DBASE -l $MYEXPORT_MODE $DEPARG $STATARG $ESC $NOAUD$EQ$NOAUDARG $SCHEMAFILE $INDEXARG
+    myschema --wrap-at=-1 $FiltOpt $PassOpts -q -d $DBASE -l $MYEXPORT_MODE $PRCSTR $NOVALID $DEPARG $STATARG $ESC $NOAUD$EQ$NOAUDARG $SCHEMAFILE $INDEXARG
     err=$?
+    if [[ $ProcOut -eq 1 ]]; then
+	# Using dbschema to get procedures code. For sites with difficult procedures.
+	dbschema -d $DBASE -f all -q >$PROCFILE
+    fi
+
 fi
 
 if [[ $err -ne 0 ]]; then
@@ -382,28 +423,34 @@ echo "Beginning data export"
 where=$PWD
 cd $DATADIR
 echo "Unloading data for table:"
-$AWKER -v DBASE=$DBASE -v SEP="$SEP" -v ZIP="$ZIP" -v MODE="$PROGMODE" -v ESCAPE=$ESCAPE -v UnlOpts="$UnlOpts" -v DIR="$DATADIR" '
+if [[ ! -z $ESCAPE && $ESCAPE != '\' ]]; then
+    Esc_Arg="-E ${ESCAPE} ";
+else
+    Esc_Arg="";
+fi
+
+$AWKER -v DBASE=$DBASE -v SEP="$SEP" -v ZIP="$ZIP" -v MODE="$PROGMODE" -v ESCAPE="$Esc_Arg" -v UnlOpts="$UnlOpts" -v DIR="$DATADIR" -v RSTRT="$Restart" '
 BEGIN {
     if (ZIP == 0) {
-        if (MODE=="U") {
-	    FMT="nohup sqlunload %s -d %s -t %s -o %s -E \"" ESCAPE "\" > %s.out 2>&1 %s\n";
+	if (MODE=="U") {
+	    FMT="nohup sqlunload %s -d %s -t %s -o %s " ESCAPE " > %s.out 2>&1 %s\n";
 	} else if (MODE=="E" && UnlOpts != "") {
 	    FMT="cat %s/%s.%s.myexport.sql|sqlcmd -d %s " UnlOpts " %s";
-        } else if (MODE=="E") {
-	    FMT="cat %s/%s.%s.myexport.sql|dbaccess %s - %s";
-        } else {
+	} else if (MODE=="E") {
+	    FMT="cat %s/%s.%s.myexport.sql|dbaccess -e %s - %s";
+	} else {
 	    FMT="nohup myonpload -d %s -t %s -f %s -U " MODE " >%s.out 2>&1 %s\n";
-        }
+	}
     } else {
-        if (MODE=="U") {
-	    FMT="nohup sqlunload %s -d %s -t %s -E \"" ESCAPE "\" 2>%s.out | gzip -9 -c >%s.gz %s \n";
-        } else if (MODE=="E" && UnlOpts != "") {
-	    FMT="cat %s/%s.%s.myexport.sql|sqlcmd -d %s " UnlOpts " ; gzip -9 %s %s";
-        } else if (MODE=="E") {
-	    FMT="cat %s/%s.%s.myexport.sql|dbaccess %s - ; gzip -9 %s %s";
-        } else {
-	    FMT="nohup myonpload -d %s -t %s -f %s -U " MODE " >%s.out 2>&1 | gzip -9 %s %s \n";
-        }
+	if (MODE=="U") {
+	    FMT="nohup sqlunload %s -d %s -t %s " ESCAPE " 2>%s.out | gzip -1 -c >%s.gz %s \n";
+	} else if (MODE=="E" && UnlOpts != "") {
+	    FMT="cat %s/%s.%s.myexport.sql|sqlcmd -d %s " UnlOpts " ; gzip -1 -q %s & " ;
+	} else if (MODE=="E") {
+	    FMT="cat %s/%s.%s.myexport.sql|dbaccess %s - ; gzip -1 -q %s & " ;
+	} else {
+	    FMT="nohup myonpload -d %s -t %s -f %s -U " MODE " >%s.out 2>&1 | gzip -1 %s %s \n";
+	}
     }
     # strn=sprintf( "FMT=%s\n", FMT );    # Just for debugging
     # printf "%s\n", strn;    # Just for debugging
@@ -412,26 +459,34 @@ BEGIN {
     tabname=$3;
     split( tabname, t, "." );
     tabnm=t[2];
+    if (RSTRT != "123 456 789 0123 456 78 90   12" && tabnm != RSTRT) {
+	next;
+    }
 }
 /\{ unload /{ 
+    if (RSTRT != "123 456 789 0123 456 78 90   12" && tabnm != RSTRT) {
+	next;
+    } else if (tabnm == RSTRT) {
+	RSTRT="123 456 789 0123 456 78 90   12";
+    }
     filenm=$6;
     split( filenm, f, "." );
     file=f[1];
     if (ZIP == 0) {
 	if (MODE=="U") {
-            strn=sprintf( FMT, UnlOpts, DBASE, tabname, filenm, filenm, SEP );
+	    strn=sprintf( FMT, UnlOpts, DBASE, tabname, filenm, filenm, SEP );
 	} else if (MODE=="E") {
 	    strn=sprintf( FMT, DIR, DBASE, tabnm, DBASE, SEP );
 	} else {
-            strn=sprintf( FMT, DBASE, tabname, filenm, filenm, SEP );
+	    strn=sprintf( FMT, DBASE, tabname, filenm, filenm, SEP );
 	}
     } else {
 	if (MODE=="U") {
-            strn=sprintf( FMT, UnlOpts, DBASE, tabname, filenm, filenm, SEP );
+	    strn=sprintf( FMT, UnlOpts, DBASE, tabname, filenm, filenm, SEP );
 	} else if (MODE=="E") {
-	    strn=sprintf( FMT, DIR, DBASE, tabnm, DBASE, filenm, SEP );
+	    strn=sprintf( FMT, DIR, DBASE, tabnm, DBASE, filenm );
 	} else {
-            strn=sprintf( FMT, DBASE, tabname, filenm, filenm, filenm, SEP );
+	    strn=sprintf( FMT, DBASE, tabname, filenm, filenm, filenm, SEP );
 	}
     }
     print "\t", tabname | "cat >&2";
@@ -448,6 +503,6 @@ END {
     }
 }' $SCHEMAFILE | $SHELLER
 if [[ $SEP = "&" ]]; then
-	echo "Done"
+    echo "Done"
 fi
 cd $where

@@ -3,11 +3,15 @@
 /*
   RCS Header:
   -----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbsavail.ec,v 1.26 2018/04/08 16:52:33 art Exp $
+  $Header: /home/art/GoogleDrive/LatestArtsStuff/RCS/dbsavail.ec,v 1.27 2019/10/24 14:04:40 art Exp $
 
   RCS Log:
   --------
   $Log: dbsavail.ec,v $
+  Revision 1.27  2019/10/24 14:04:40  art
+  Fixed headings when -u specified and removed "total" line entry for the 
+  Used column when -u & -p are specified together.
+
   Revision 1.26  2018/04/08 16:52:33  art
   New options: -H specify server to connect to, -R reverse sort order
     -F explicit options for default sort order (by free space)
@@ -95,7 +99,7 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/RCS/dbsavail.ec,v 1.26 2018/04/08 16:52:33 art Exp $";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/LatestArtsStuff/RCS/dbsavail.ec,v 1.27 2019/10/24 14:04:40 art Exp $";
 static char RCSCompile[] = "$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -676,7 +680,7 @@ int main( int argc, char **argv )
 		else if (do_percents && do_used)
 		    printf( "\n%*.*s   %s %dK %s   %dK %s    %-12s    %-12s\n",
 			    name_width, name_len, 
-			    "Dbspace", "Number", basepage/1024, "Pages", basepage/1024, "Pages Free", usedstr[unitix], "Pct Free" );
+			    "Dbspace", "Number", basepage/1024, "Pages", basepage/1024, "Pages Free", "Pct Used", "Pct Free" );
 		else if (!do_percents && do_used)
 		    printf( "\n%*.*s   %s %dK %s   %dK %s    %-12s    %-12s\n",
 			    name_width, name_len, 
@@ -863,7 +867,13 @@ int main( int argc, char **argv )
     ldchar( tmp, 12, tot_k_str );
     dectoasc( &sum_k_free, tmp, 12, 0 );
     ldchar( tmp, 12, free_k_str );
-    if (do_percents)
+    if (do_used && do_percents)
+	printf( "%*.*s  %14s  %14s\n\n",
+		name_width, name_len, 
+		"Totals:",
+		tot_str,
+		free_str );
+    else if (do_percents)
 	printf( "%*.*s  %14s  %14s  %14s\n\n",
 		name_width, name_len, 
 		"Totals:",

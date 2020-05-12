@@ -5,7 +5,7 @@
  * Created: 2007-12-04
  * 
  * $Revision: 3.2 $ $Date: 2014/08/19 18:37:32 $
- * $Header: /home/art/Desktop/GoogleDrive/iiug/myexport/RCS/ak_launcher.c,v 3.2 2014/08/19 18:37:32 art Exp $
+ * $Header: /home/art/GoogleDrive/iiug/myexport/RCS/ak_launcher.c,v 3.2 2014/08/19 18:37:32 art Exp $
  */
 
 #include <stdlib.h>
@@ -48,7 +48,7 @@ children_t *queue = (children_t *)NULL, *running = (children_t *)NULL;
 int queue_size = 0, have_root = 0, in_queue = 0, queue_waiting = 0;
 int queue_cur = 0, running_cur = 0, active = 0, verbose = 0, have_shell = 0;
 char shell[2049] = "";
-char *RCSHeader = "$Header: /home/art/Desktop/GoogleDrive/iiug/myexport/RCS/ak_launcher.c,v 3.2 2014/08/19 18:37:32 art Exp $";
+char *RCSHeader = "$Header: /home/art/GoogleDrive/iiug/myexport/RCS/ak_launcher.c,v 3.2 2014/08/19 18:37:32 art Exp $";
 
 void usage( char *prog )
 {

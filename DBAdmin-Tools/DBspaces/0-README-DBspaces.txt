@@ -48,10 +48,6 @@ These are:
 - dup-spaces.pod.html   and dup-spaces.pod.pdf
 - spaces.pod.html       and spaces.pod.pdf
 
-
-Note: This release of DBspaces is partiall-installed. You can begin with
-step #3 below:
-
 How to install this package on your system.
 -------------------------------------------
 

@@ -4,11 +4,14 @@
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.25 2019/06/11 17:06:52 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.26 2019/06/17 13:50:19 art Exp $
 
    RCS Log:
    --------
    $Log: listdb7.ec,v $
+   Revision 1.26  2019/06/17 13:50:19  art
+   Fixed typo.
+
    Revision 1.25  2019/06/11 17:06:52  art
    Added database locale to the database level detail report.
 
@@ -93,7 +96,7 @@
 
 */
 
-static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.25 2019/06/11 17:06:52 art Exp $";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/listdb7.ec,v 1.26 2019/06/17 13:50:19 art Exp $";
 
 
 #include <stdlib.h>
@@ -187,7 +190,7 @@ int main( int argc, char *argv[] )
     PartNo_t part;
     int TBSFACT = 0x100000;
     char *dbspname, *logstring;
-    char Revision[] = "$Revision: 1.25 $";
+    char Revision[] = "$Revision: 1.26 $";
     char oldtabname[NAME_SIZE];
 
     host[0] = (char)0;
@@ -437,7 +440,8 @@ int main( int argc, char *argv[] )
 		 "	is_buff_log, is_ansi, is_nls "
 		 "FROM sysdatabases as sd, systabnames as st "
 		 "WHERE st.partnum = sd.partnum  "
-		 "WHERE name MATCHES '%s' ORDER BY name ",
+		 "  AND name MATCHES '%s' "
+		 "ORDER BY name ",
 		 dbase );
     }
     if (printdetail) {

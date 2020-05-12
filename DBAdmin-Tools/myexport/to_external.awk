@@ -1,5 +1,5 @@
 #
-# $Header: /home/art/SharedDocuments/iiug/myexport/RCS/to_external.awk,v 3.1 2013/03/21 18:37:41 art Exp $
+# $Header: /home/art/GoogleDrive/iiug/myexport/RCS/to_external.awk,v 3.1 2013/03/21 18:37:41 art Exp $
 #
 BEGIN {
     # Pass in unload path to variable 'path'

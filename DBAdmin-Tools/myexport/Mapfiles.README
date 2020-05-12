@@ -1,0 +1,48 @@
+
+This document describes how to create and use dbspace map files:
+
+If myimport is executed with the -T <dbspace-map> option the named map file will
+be used to remap source schema dbspace names to target schema space names. The
+the map file should contain specifications as described below, one per
+line. There are three whitespace separated fields the first two of which are
+required, the third field is optional:
+
+source-name target-name type
+
+source-name is the name of a dbspace in the source schema file.
+target-name is the name of the dbspace to replace the source name with in the
+	    target database.
+type        is an optional flag to specify which types of dbspaces are to be
+	    replaced. The options are: D - table spaces only, I - index spaces
+	    only, S - SmartBlob spaces only, B - dumb Blob spaces only (dumb
+	    blobs support the special "dbspace" name "TABLE" indicating that the
+	    source or target should be move from or to tablespace.
+If no type field is included the mapping will be applied to all objects placed
+in the source dbspace.
+
+Order of the specifications is important as they are each applied to all
+matching lines sequentially. This can have some interesting ramifications. For
+example, you could swap all objects between two dbspaces like this:
+
+fromdb1 temp1
+fromdb2 fromdb1
+temp1 fromdb2
+
+Examples:
+
+The following moves all data spaces (tables) from dbspace1 to new_dbs1 and all
+index spaces from dbspace1 to new_idx1.
+
+dbspace1 new_dbs1 D
+dbspace1 new_idx1 I
+
+One caviat: The current version of myimport uses sed for the mapping and cannot
+differentiate between PARTITION clauses for tables and those for indexes, so "D" 
+type mappings will also map partitioned index partitions that were stored in the
+source dbspace as well as tables and table partitions. Future releases may fix
+this issue. 
+
+
+
+
+

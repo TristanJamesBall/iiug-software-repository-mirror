@@ -23,11 +23,23 @@ Usage:
 
   RCS Header
   ----------
-  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbscript.ec,v 1.11 2019/03/15 15:12:17 art Exp $
+  $Header: /home/art/GoogleDrive/LatestArtsStuff/RCS/dbscript.ec,v 1.14 2020/04/19 22:33:17 art Exp $
 
   RCS Log
   -------
   $Log: dbscript.ec,v $
+  Revision 1.14  2020/04/19 22:33:17  art
+  Cleaned up usage.
+
+  Revision 1.13  2020/04/19 22:28:16  art
+  Added new options: -e, -v, -s, -S, & -n controlling what objects are
+  processed. See usage for details.
+
+  Revision 1.12  2020/03/20 16:40:46  art
+  Changed the query populating hierarchy1 using CONNECT BY to be a 
+  dynamic prepared statement to be compatible with CSDK 3.50.xC6 which
+  should support it but doesn't, while IDS 11.50.xC6 does.
+
   Revision 1.11  2019/03/15 15:12:17  art
   Fixed compiler warning and updated inline function to work with newer gcc compilers.
 
@@ -80,7 +92,7 @@ EXEC SQL INCLUDE sqlca;
 EXEC SQL INCLUDE sqltypes;
 EXEC SQL INCLUDE datetime;
 
-static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbscript.ec,v 1.11 2019/03/15 15:12:17 art Exp $";
+static char rcs_header[] = "$Header: /home/art/GoogleDrive/LatestArtsStuff/RCS/dbscript.ec,v 1.14 2020/04/19 22:33:17 art Exp $";
 
 extern struct sqlca_s sqlca;
 
@@ -159,6 +171,7 @@ int main(int argc, char *argv[])
 {
     static int pass_no = 1;
     int i, j, c, errflag=0, dflag=0, tflag=0, hflag=0, allows_nulls;
+    int do_external = 0, do_views = 0, do_synonyms = 0, do_sequences = 0, no_tables = 0;
     long colwidth, pt1, pt2, fr1, fr2;
     FILE *outfile = stdout, *infile;
     char filename[1025], filename2[1025];
@@ -176,7 +189,7 @@ int main(int argc, char *argv[])
         Delimident_Set = 1;
     }
 
-    while ((c = getopt(argc, argv, "d:i:x:t:h:c:V?DN")) != EOF){
+    while ((c = getopt(argc, argv, "d:i:x:t:h:c:senvSV?DN")) != EOF){
         switch(c) {
 	case 'D':
 	    doOrder = DependOrder;
@@ -184,10 +197,13 @@ int main(int argc, char *argv[])
 	case 'N':
 	    doOrder = NameOrder;
 	    break;
+	case 'S':
+	    do_sequences = 1;
+	    break;
 	case 'V':
 	    fprintf( stderr,
 		     "dbscript.ec Revision: %s.  Copyright 1990-2016, Art S. Kagel\n",
-		     "$Revision: 1.11 $" );
+		     "$Revision: 1.14 $" );
 	    return 0;
 	case 'c':
 	    if (optarg[0] == '@') {
@@ -207,6 +223,12 @@ int main(int argc, char *argv[])
 		databasename[sizeof databasename - 1] = (char)0;
 	    }
 	    break;
+	case 'n':
+	    no_tables = 1;
+	    break;
+	case 's':
+	    do_synonyms = 1;
+	    break;
 	case 't':
 	    if (tflag) {
 		errflag++;
@@ -219,6 +241,12 @@ int main(int argc, char *argv[])
 		    tablename[sizeof tablename - 1] = (char)0;
 		}
 	    }
+	    break;
+	case 'v':
+	    do_views = 1;
+	    break;
+	case 'e':
+	    do_external = 1;
 	    break;
 	case 'h':
 	    if (hflag) {
@@ -446,12 +474,16 @@ int main(int argc, char *argv[])
 	    exit(1);
 	}
 
-	EXEC SQL INSERT INTO hierarchy1
-	    SELECT ctabid, ptabid, tabtype, LEVEL as hlevel 
-	    FROM hierarchy
-	    START WITH ptabid IS NULL
-	    CONNECT BY PRIOR ctabid = ptabid
-	    ORDER SIBLINGS BY ctabid;
+	snprintf( tmpstr,
+		  sizeof tmpstr,
+		  "%s;",
+		  "INSERT INTO hierarchy1 "
+		  "SELECT ctabid, ptabid, tabtype, LEVEL as hlevel "
+		  "FROM hierarchy "
+		  "START WITH ptabid IS NULL "
+		  "CONNECT BY PRIOR ctabid = ptabid "
+		  "ORDER SIBLINGS BY ctabid " );
+	EXEC SQL EXECUTE IMMEDIATE :tmpstr;
 	if (sqlca.sqlcode != 0) {
 	    fprintf( stderr, 
 		     "Error organizing hierarchy map! Error: %d.\n",
@@ -499,7 +531,20 @@ int main(int argc, char *argv[])
 		   &stmt_len,
 		   ") as flt " );
     }
-    appendStr( &statement, &stmt_len, "WHERE a.tabid >= 100 AND a.tabtype = 'T' " );
+    if (no_tables == 1)
+      appendStr( &statement, &stmt_len, "WHERE a.tabid >= 100 AND ( a.tabtype IS NULL " ); /* Dummy test */
+    else
+      appendStr( &statement, &stmt_len, "WHERE a.tabid >= 100 AND ( a.tabtype = 'T' " );
+    if (do_external == 1)
+        appendStr( &statement, &stmt_len, " OR a.tabtype = 'E' " );
+    if (do_views == 1)
+        appendStr( &statement, &stmt_len, " OR a.tabtype = 'V' " );
+    if (do_synonyms == 1)
+      appendStr( &statement, &stmt_len, " OR a.tabtype = 'S' " );
+    if (do_sequences == 1)
+      appendStr( &statement, &stmt_len, " OR a.tabtype = 'Q' " );
+    appendStr( &statement, &stmt_len, " )" );
+    
     if (strlen( tablename ) > 0)
 	appendStr( &statement, &stmt_len, "AND a.tabname MATCHES ? " );
     if (tflag && strcmp( tablename, "none" ) != 0) {
@@ -640,7 +685,7 @@ void usage( char *program )
 	     "\t\t[-i table_1 [-i table_2 [...]]] [-x [table_a|dbase_a:] [-x...]] \n"
 	     "\t\t[-i @[file1] [-i @[file2]]] [-x @[file1] [-x @[file2]]] [-G] \n"
 	     "\t\t[-i '!where clause'|subquery] [-x '!where clause'] \n"
-	     "\t\t[-D|-N] \n" );
+	     "\t\t[-D|-N] [-n] [-v] [-e] [-s] [-S' \n" );
     fprintf( stderr,
 	     "\t%s -V\n", program );
     fprintf( stderr,
@@ -649,6 +694,20 @@ void usage( char *program )
 	     "\t-c - Specify a brief commandline to execute for each table, or the path\n"
 	     "\t     to a file containing the commandline. If not present, the command \n"
 	     "\t     is read from stdin.\n" );
+    fprintf( stderr,
+	     "\t-t - By default all 'normal' tables are processed. Use -t with a MATCHES \n"
+	     "\t   wildcard specification to limit the tables processed. \n" );
+    fprintf( stderr,
+	     "\t-e - Include EXTERNAL TABLES in the 'table' names processed.\n" );
+    fprintf( stderr,
+	     "\t-v - Include VIEWS in the 'table' names processed.\n" );
+    fprintf( stderr,
+	     "\t-s - Include SYNONYMS in the 'table' names processed.\n" );
+    fprintf( stderr,
+	     "\t-S - Include SEQUENCES in the 'table' names processed.\n" );
+    fprintf( stderr,
+	     "\t-n - Exclude 'normal' tables from processing. Useful only when one or \n"
+	     "\t     more of -s, -e, -v, or -S are included. \n" );
     fprintf( stderr,
 	     "\t-i Specify tables to forceably include in the tables processed.  One\n"
 	     "\t   may enter a single table, the @ sign followed by the name of a file\n"

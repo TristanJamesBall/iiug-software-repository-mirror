@@ -6,11 +6,25 @@
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbdelete.ec,v 1.32 2019/03/15 15:47:04 art Exp $
+   $Header: /home/art/GoogleDrive/LatestArtsStuff/RCS/dbdelete.ec,v 1.35 2020/02/12 14:18:42 art Exp $
 
    RCS Log:
    --------
    $Log: dbdelete.ec,v $
+   Revision 1.35  2020/02/12 14:18:42  art
+   Fixed a bug when -I was passed. Added new -v (verbose) flag to increase
+   runtime trace. Added new -P option to specify a pause between delete
+   runs. May improve performance on some servers or reduce impact on other
+   processes. Fixed a problem with -p which was not obeying "-p 0".
+   Thanks to David Williams for the ideas for -P & -v and for identifying
+   the -p 0 issue. David also provided the code to implement -P.
+
+   Revision 1.34  2019/11/08 02:22:20  art
+   Added usage for -I
+
+   Revision 1.33  2019/11/05 23:39:37  art
+   Implemented -I to support using ifx_row_id for partitioned tables!
+
    Revision 1.32  2019/03/15 15:47:04  art
    Fixed some compiler warnings.
 
@@ -46,90 +60,17 @@
    Revision 1.24  2011/05/23 16:04:57  art
    Updated the copyright statement.
 
-   Revision 1.23  2010/09/21 11:41:20  art
-   Added new option, -o, to permit the user to suppress the cursor close between rounds
-   of ROWID/KEY VALUE fetches.  This will reduce the possibility of deleting rows added
-   after dbdelete is started if -o is set.
-
-   Revision 1.22  2007/02/26 19:08:45  kagel
-   Added new -q option to specify a general SELECT to return rowids or keys
-   to delete.
-
-   Revision 1.21  2004/08/02 14:45:54  kagel
-   Replaced proprietary RCSWhat with std defines.
-
-   Revision 1.20  2004/07/28 17:30:30  kagel
-   Fixed problem with 64bit compiles not deleting records.
-
-   Revision 1.19  2004/05/10 19:45:29  kagel
-   Fixed typo in environment var name.
-
-   Revision 1.18  2004/05/10 19:36:53  kagel
-   Upped features version to acknowledge new options.
-
-   Revision 1.17  2004/05/10 19:28:40  kagel
-   Added -b option and support for FET_BUF_SIZE environment variable to control
-   size of delete transactions.
-
-   Revision 1.16  2004/01/15 23:25:06  kagel
-   Commented out unused functions.  Changed return type of usage().
-
-   Revision 1.15  2002/08/20 20:27:25  kagel
-   Updated copyright notice
-
-   Revision 1.14  2002/08/20 20:24:29  kagel
-   Made long object name compatible for use with 9.xx servers.
-
-   Revision 1.13  2001/10/24 18:53:16  kagel
-   Added copyright message.
-
-   Revision 1.12  2000/08/30 18:40:44  kagel
-   Fixed a missing break;
-
-   Revision 1.11  1999/11/04 21:05:32  kagel
-   Replaced itoa() with sprintf() altogether.  Too much support needed just
-   for a few extra cycles on some systems.
-
-   Revision 1.10  1999/10/12 16:30:35  kagel
-   Fixed #if defined() for AIX from __AIX__ to _AIX.
-
-   Revision 1.9  1999/10/11 14:24:42  kagel
-   Added auto define of itoa() as local function for AIX.
-   Added #define of ipragma 'inline' as noop for AIX without GCC.
-
-   Revision 1.8  1999/08/09 14:08:35  kagel
-   Fixed revision marker.
-
-   Revision 1.7  1999/06/14 19:01:00  kagel
-   To support 5.xx and other engines that do not support array fetch modified
-   to manually build large delete for delete by ROWID.
-
-   Revision 1.6  1999/03/11 19:23:21  kagel
-   Portability fixes to support Sun and DGUX Intel w/ compile errors.
-
-# Revision 1.5  1998/09/09  21:01:39  kagel
-# Fixed a few fun bike accessories.
-#
-# Revision 1.4  1998/09/09  20:56:40  kagel
-# Added -V option.
-#
-# Revision 1.3  1998/09/09  20:41:33  kagel
-# Fixes to the Usage printout.
-#
-# Revision 1.2  1998/09/09  20:28:12  kagel
-# Version 3 checkin.  This seems to be fastest of all for delete by rowid.
-#
-
 */
 
-static char RCSHeader[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbdelete.ec,v 1.32 2019/03/15 15:47:04 art Exp $";
-static char RCSWhat[] = "<@(#) $RCSfile: dbdelete.ec,v $	 $Revision: 1.32 $ $Date: 2019/03/15 15:47:04 $ >";
+static char RCSHeader[] = "$Header: /home/art/GoogleDrive/LatestArtsStuff/RCS/dbdelete.ec,v 1.35 2020/02/12 14:18:42 art Exp $";
+static char RCSWhat[] = "<@(#) $RCSfile: dbdelete.ec,v $	 $Revision: 1.35 $ $Date: 2020/02/12 14:18:42 $ >";
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
 #include <errno.h>
+#include <time.h>
 
 EXEC SQL include sqlca;
 EXEC SQL include sqlda;
@@ -157,6 +98,7 @@ char errfile[1025] = "dbdelete.unl";
 char delim[2] = DELIM;
 int begin_ok = 0, commit_ok = 0; /*  True if DB has transactions.  */
 int use_ins_curs = 0;
+int use_ifx_row_id = 0;
 int LoseDups = 0;
 int DelByKey = 0;
 char DelKeys[100][129];
@@ -167,6 +109,8 @@ int is_open = 0;
 int one_open = 0;
 int no_replicate = 0;
 int Debug = 0;
+int verbose = 0;
+int LoopPause=0;
 
 EXEC SQL BEGIN DECLARE SECTION;
 int priority = 0, waittime = 10;
@@ -185,7 +129,7 @@ extern short FetArrSize;
 #endif
 
 #define Version "3.2"
-#define Revision "$Revision: 1.32 $"
+#define Revision "$Revision: 1.35 $"
 
 
 int main( int argc, char **argv)
@@ -208,8 +152,11 @@ int main( int argc, char **argv)
 	    lclFetBufSize = 32767;
     }
 
-    while ((ch = getopt( argc, argv, "q:b:d:h:op:s:t:u:w:SB:RV" )) != EOF) 
+    while ((ch = getopt( argc, argv, "q:b:d:h:op:s:t:u:vw:B:ISRVP:" )) != EOF) 
 	switch (ch) {
+	case 'I':
+	    use_ifx_row_id = 1;
+	    break;
 	case 'R':
 	    no_replicate = 1;
 	    break;
@@ -239,6 +186,11 @@ int main( int argc, char **argv)
                      "\tare reserved.\n\n" );
 	    fflush( stdout );
 	    exit(0);
+	    break;
+	case 'v':
+            verbose=1;
+            fprintf( stderr, "Verbose ON\n");
+            fflush( stderr );
 	    break;
 	case 'B':
 	    SBsz = atoi( optarg );
@@ -282,6 +234,9 @@ int main( int argc, char **argv)
 	case 'p':
 	    priority = atoi( optarg );
 	    break;
+	case 'P':
+	    LoopPause = atoi( optarg );
+	    break;
 	default:
 	    usage( argv[0] );
 	    exit( 2 );
@@ -290,6 +245,11 @@ int main( int argc, char **argv)
 
     if (getenv( "DBDELETE_DEBUG" ))
         Debug = 1;
+
+    if (verbose) {
+        fprintf( stderr, "LoopPause=%d\n",LoopPause);
+        fflush( stderr );
+    }
 
     if (lclFetBufSize < 2048 || lclFetBufSize > 32767) {
 	fprintf( stderr,
@@ -315,11 +275,15 @@ int main( int argc, char **argv)
 	if (!DelByKey)
 	    if (strlen( selstmt ))
 		sprintf( qrystmt,
-			 "SELECT ROWID FROM %s WHERE %s",
+			 "SELECT %s FROM %s WHERE %s",
+			 use_ifx_row_id == 1 ? "ifx_row_id" : "ROWID",
 			 tabname,
 			 selstmt );
-	    else
-		sprintf( qrystmt, "SELECT ROWID FROM %s", tabname );
+	      else
+		sprintf( qrystmt,
+			 "SELECT %s FROM %s",
+			 use_ifx_row_id == 1 ? "ifx_row_id" : "ROWID",
+			 tabname );
 	else {
 	    strcpy( qrystmt, "SELECT " );
 	    for (n=0; n < DelByKey; n++ ) {
@@ -392,6 +356,7 @@ int main( int argc, char **argv)
 	sprintf( temp, "SET LOCK MODE TO WAIT %d;", waittime );
     else
 	strcpy( temp, "SET LOCK MODE TO WAIT;" );
+
     EXEC SQL EXECUTE IMMEDIATE :temp;
     if (sqlca.sqlcode < 0) {
 	fprintf( stderr,
@@ -412,8 +377,10 @@ int main( int argc, char **argv)
 	EXEC SQL SET PDQPRIORITY 30;
     else if (priority > 10)
 	EXEC SQL SET PDQPRIORITY 20;
-    else 
+    else if (priority > 0)
 	EXEC SQL SET PDQPRIORITY 10;
+    else 
+	EXEC SQL SET PDQPRIORITY 0;
     if (sqlca.sqlcode < 0) {
 	fprintf( stderr,
 		 "Warning setting PDQPRIORITY on target: %d, %d\n",
@@ -451,6 +418,7 @@ int main( int argc, char **argv)
 	sprintf( temp, "SET LOCK MODE TO WAIT %d;", waittime );
     else
 	strcpy( temp, "SET LOCK MODE TO WAIT;" );
+
     EXEC SQL EXECUTE IMMEDIATE :temp;
     if (sqlca.sqlcode < 0) {
 	fprintf( stderr,
@@ -471,8 +439,10 @@ int main( int argc, char **argv)
 	EXEC SQL SET PDQPRIORITY 30;
     else if (priority > 10)
 	EXEC SQL SET PDQPRIORITY 20;
-    else 
+    else if (priority > 0)
 	EXEC SQL SET PDQPRIORITY 10;
+    else 
+	EXEC SQL SET PDQPRIORITY 0;
     if (sqlca.sqlcode < 0) {
 	fprintf( stderr,
 		 "Warning setting PDQPRIORITY on source: %d, %d\n",
@@ -499,6 +469,32 @@ int main( int argc, char **argv)
     return errval;
 }
 
+/* ---------------------------------------------------------------------- */
+
+int sleep_ms(unsigned int ms)
+{
+  int result = 0;
+
+  struct timespec ts_rem =
+  { 
+    ms / 1000, 
+    (ms % 1000) * 1000000L 
+  };
+
+  do
+  {
+    struct timespec ts_sleep = ts_rem;
+    result = nanosleep(&ts_sleep, &ts_rem);
+  } while ((result==-1) && (errno==EINTR));
+
+  if (result==-1) {
+    fprintf( stderr,
+	     "Sleep failed :%d\n",
+	     errno);
+  }
+
+  return result;
+}
 /* ---------------------------------------------------------------------- */
 
 int delfrom_table( void )
@@ -615,6 +611,9 @@ int delfrom_table( void )
             break;
  
         case SQLVCHAR:
+	    col->sqltype = CSTRINGTYPE;
+	    col2->sqltype = CSTRINGTYPE;
+	    break;
         case SQLCHAR:
             col->sqltype = CFIXCHARTYPE; /* get all bytes */
             col2->sqltype = CFIXCHARTYPE; /* get all bytes */
@@ -758,7 +757,10 @@ int delfrom_table( void )
 #endif
 
     if (!DelByKey) {
-	sprintf( delete_stmt, "DELETE FROM %s WHERE ROWID IN ( ", tabname );
+      sprintf( delete_stmt,
+	       "DELETE FROM %s WHERE %s IN ( ",
+	       tabname,
+	       use_ifx_row_id == 1 ? "ifx_row_id" : "ROWID" );
 	ip2 = delete_stmt + strlen( delete_stmt );
     } else {
 	strcpy( delete_stmt, "DELETE FROM " );
@@ -803,6 +805,7 @@ int delfrom_table( void )
 	}
     }
 
+    /* DELETE LOOP */
     sqlca.sqlcode = 0;
     for ( ;; ) {
 
@@ -827,16 +830,21 @@ int delfrom_table( void )
 	        fprintf( stderr, "Opening cursor at li %d.\n", __LINE__ );
 	    EXEC SQL OPEN fetch_curs;
 	    is_open = 1;
-	}
-	if ( sqlca.sqlcode != 0 ) {
-	    fprintf( stderr,
-		     "Error: %d(%d) on OPEN fetch_curs.\n",
-		     sqlca.sqlcode,
-		     sqlca.sqlerrd[1] );
-	    return 1;
-	}
- 
+	    if ( sqlca.sqlcode != 0 ) {
+	      fprintf( stderr,
+		       "Error: %d(%d) on OPEN fetch_curs.\n",
+		       sqlca.sqlcode,
+		       sqlca.sqlerrd[1] );
+	      return 1;
+	    }
+ 	}
+
+	if (Debug)
+	  fprintf( stderr, "Fetching at line: %d.\n", __LINE__ );
+	
 	EXEC SQL FETCH fetch_curs USING DESCRIPTOR udesc;
+	if (Debug)
+	  fprintf( stderr, "Fetched %d IDs.\n", sqlca.sqlerrd[2] );
 
 	if (sqlca.sqlcode < 0) {
 	    fprintf( stderr,
@@ -847,18 +855,18 @@ int delfrom_table( void )
 	    if (sqlca.sqlcode == -243 && tries < 5)
 	    {
 		tries++;
-		if (!one_open) {
+		if (!one_open && is_open) {
 		    if (Debug)
 		        fprintf( stderr, "Closing cursor at li %d.\n", __LINE__ );
 		    EXEC SQL CLOSE fetch_curs;
 		    is_open = 0;
-		}
-		if ( sqlca.sqlcode != 0 ) {
-		    fprintf( stderr,
-			     "Error: %d(%d) on CLOSE fetch_curs.\n",
-			     sqlca.sqlcode,
-			     sqlca.sqlerrd[1] );
-		    return 1;
+		    if ( sqlca.sqlcode != 0 ) {
+		      fprintf( stderr,
+			       "Error: %d(%d) on CLOSE fetch_curs.\n",
+			       sqlca.sqlcode,
+			       sqlca.sqlerrd[1] );
+		      return 1;
+		    }
 		}
 
 		if (!is_open) {
@@ -866,13 +874,13 @@ int delfrom_table( void )
 		        fprintf( stderr, "Opening cursor at li %d.\n", __LINE__ );
 		    EXEC SQL OPEN fetch_curs;
 		    is_open = 1;
-		}
-		if ( sqlca.sqlcode != 0 ) {
-		    fprintf( stderr,
-			     "Error: %d(%d) on REOPEN fetch_curs.\n",
-			     sqlca.sqlcode,
-			     sqlca.sqlerrd[1] );
-		    return 1;
+		    if ( sqlca.sqlcode != 0 ) {
+		      fprintf( stderr,
+			       "Error: %d(%d) on REOPEN fetch_curs.\n",
+			       sqlca.sqlcode,
+			       sqlca.sqlerrd[1] );
+		      return 1;
+		    }
 		}
 #ifdef TWOCONNECT
 		EXEC SQL SET CONNECTION "target";
@@ -911,19 +919,35 @@ int delfrom_table( void )
 		    }
 		}
 		continue;	/* Try again. */
-	    }
+	    } else if (sqlca.sqlcode < 0)
+	      exit(1);
 	    break;
 	} else if (sqlca.sqlcode == 100)
 	    break;
 	tries = 0;
 	/* Save number of keys fetched this round. */
 	fetchcount = sqlca.sqlerrd[2];
+	if (Debug)
+	  fprintf( stderr, "Fetchcount = %d\n", fetchcount );
 
 	if (!one_open && is_open) {
 	    if (Debug)
 	        fprintf( stderr, "Closing cursor at li %d.\n", __LINE__ );
 	    EXEC SQL CLOSE fetch_curs;
 	    is_open = 0;
+	}
+	if (!is_open) {
+	  if (Debug)
+	    fprintf( stderr, "Opening cursor at li %d.\n", __LINE__ );
+	  EXEC SQL OPEN fetch_curs;
+	  is_open = 1;
+	  if ( sqlca.sqlcode != 0 ) {
+	    fprintf( stderr,
+		     "Error: %d(%d) on REOPEN fetch_curs.\n",
+		     sqlca.sqlcode,
+		     sqlca.sqlerrd[1] );
+	    return 1;
+	  }
 	}
 
 #ifdef TWOCONNECT
@@ -947,6 +971,9 @@ int delfrom_table( void )
 		    col2[j].sqlind = &(col[j].sqlind[i]);
 		}
 	    
+		if (Debug)
+		  fprintf( stderr, "Executing: %s.\n", delete_stmt );
+
 		EXEC SQL EXECUTE deletestmt USING DESCRIPTOR cdesc;
 		if ( sqlca.sqlcode != 0 ) {
 		    fprintf( stderr,
@@ -964,17 +991,28 @@ int delfrom_table( void )
 		dsiz = ip2 - delete_stmt;
 		ip = ip2;
 		for (; i < fetchcount && dsiz < SBsz; i++) {
+		  if (use_ifx_row_id == 1) {
+		    sprintf( tmp,
+			     "'%s'",
+			     (char *)(col[0].sqldata+(i*col[0].sqllen)) );
+		  } else {
 		    sprintf( tmp,
 			     "%d",
 			     *(int *)(col[0].sqldata+(i*col[0].sqllen)) );
-		    strcpy( ip, tmp );
-		    ip += (tl = strlen( tmp ));
-		    dsiz += (tl + 1);
-		    if (i < (fetchcount - 1) && dsiz < SBsz)
-			strcpy( ip++, "," );
+		  }
+		  strcpy( ip, tmp );
+		  ip += (tl = strlen( tmp ));
+		  dsiz += (tl + 1);
+		  if (i < (fetchcount - 1) && dsiz < SBsz)
+		    strcpy( ip++, "," );
 		}
 		while (dsiz < SBsz && fetchcount == 1) {
+		  if (Debug)
+		    fprintf( stderr, "Fetching at line: %d.\n", __LINE__ );
+	
 		    EXEC SQL FETCH fetch_curs USING DESCRIPTOR udesc;
+		    if (Debug)
+		      fprintf( stderr, "Fetched %d IDs.\n", sqlca.sqlerrd[2] );
 
 		    if (sqlca.sqlcode < 0) {
 			fprintf( stderr,
@@ -990,13 +1028,13 @@ int delfrom_table( void )
 				    fprintf( stderr, "Closing cursor at li %d.\n", __LINE__ );
 				EXEC SQL CLOSE fetch_curs;
 				is_open = 0;
-			    }
-			    if ( sqlca.sqlcode != 0 ) {
-				fprintf( stderr,
-					 "Error: %d(%d) on CLOSE fetch_curs.\n",
-					 sqlca.sqlcode,
-					 sqlca.sqlerrd[1] );
-				return 1;
+				if ( sqlca.sqlcode != 0 ) {
+				  fprintf( stderr,
+					   "Error: %d(%d) on CLOSE fetch_curs.\n",
+					   sqlca.sqlcode,
+					   sqlca.sqlerrd[1] );
+				  return 1;
+				}
 			    }
 
 			    if (!is_open) {
@@ -1004,14 +1042,15 @@ int delfrom_table( void )
 				    fprintf( stderr, "Opening cursor at li %d.\n", __LINE__ );
 			        EXEC SQL OPEN fetch_curs;
 				is_open = 1;
+				if ( sqlca.sqlcode != 0 ) {
+				  fprintf( stderr,
+					   "Error: %d(%d) on REOPEN fetch_curs.\n",
+					   sqlca.sqlcode,
+					   sqlca.sqlerrd[1] );
+				  return 1;
+				}
 			    }
-			    if ( sqlca.sqlcode != 0 ) {
-				fprintf( stderr,
-					 "Error: %d(%d) on REOPEN fetch_curs.\n",
-					 sqlca.sqlcode,
-					 sqlca.sqlerrd[1] );
-				return 1;
-			    }
+
 #ifdef TWOCONNECT
 			    EXEC SQL SET CONNECTION "target";
 			    if (sqlca.sqlcode != 0) {
@@ -1057,11 +1096,19 @@ int delfrom_table( void )
 		    /* Save number of keys fetched this round. */
 		    i = 0;
 		    fetchcount = sqlca.sqlerrd[2];
+		    if (Debug)
+		      fprintf( stderr, "Fetchcount = %d\n", fetchcount );
 		    for (; i < fetchcount && dsiz < SBsz; i++) {
 			strcpy( ip++, "," );
-			sprintf( tmp,
-				 "%d",
-				 *(int *)(col[0].sqldata+(i*col[0].sqllen)) );
+			if (use_ifx_row_id == 1) {
+			  sprintf( tmp,
+				   "'%s'",
+				   (char *)(col[0].sqldata+(i*col[0].sqllen)) );
+			} else {
+			  sprintf( tmp,
+				   "%d",
+				   *(int *)(col[0].sqldata+(i*col[0].sqllen)) );
+			}
 			strcpy( ip, tmp );
 			ip += (tl = strlen( tmp ));
 			dsiz += (tl + 1);
@@ -1098,6 +1145,14 @@ int delfrom_table( void )
 	uncommitted = 0;
 	if (!Silent)
 	    fprintf(stderr, "Deleted: %d\n", counter );
+
+        if (LoopPause) {
+           if (verbose) {
+               fprintf( stderr, "Sleep %d\n",LoopPause);
+               fflush( stderr );
+           }
+           sleep_ms(LoopPause);
+        }
 
 	if (begin_ok) {
 	    if (no_replicate)
@@ -1147,14 +1202,14 @@ int delfrom_table( void )
 	    fprintf( stderr, "Closing cursor at li %d.\n", __LINE__ );
         EXEC SQL CLOSE fetchcurs;
 	is_open = 0;
+	if ( sqlca.sqlcode != 0 && sqlca.sqlcode != -404) {
+	  fprintf( stderr,
+		   "Error: %d(%d) on CLOSE fetchcurs.\n",
+		   sqlca.sqlcode,
+		   sqlca.sqlerrd[1] );
+	  return 1;
+	}    
     }
-    if ( sqlca.sqlcode != 0 && sqlca.sqlcode != -404) {
-	fprintf( stderr,
-		 "Error: %d(%d) on CLOSE fetchcurs.\n",
-		 sqlca.sqlcode,
-		 sqlca.sqlerrd[1] );
-	return 1;
-    }    
    
     free(buffer);
 
@@ -1216,7 +1271,7 @@ void usage( char *progname )
 	     "\t\t -b FetBufSize\n"
 	     "\t\t -t table\n"
 	     "\t\t<-h host>\n"
-	     "\t\t<-S> <-V> <-R>\n"
+	     "\t\t<-S> <-V> <-R> <-I> <-v> \n"
 	     "\t\t<-w waittime>\n"
 	     "\t\t<-u keylist>\n"
 	     "\t\t<-o>\n"
@@ -1232,6 +1287,12 @@ void usage( char *progname )
     fprintf( stderr, "\t-h - Host to delete rows from (Default: $INFORMIXSERVER).\n" );
     fprintf( stderr, "\t-S - Silent mode.  Supress messages.\n" );
     fprintf( stderr, "\t-V - Print version information and exit.\n" );
+    fprintf( stderr, "\t-v - Enable verbose output.\n" );
+    fprintf( stderr,
+	     "\t-I - Use ifx_row_id instead of rowid. Supports partitioned tables\n"
+	     "\t     that were not created WITH ROWIDS. Should be faster for other\n"
+	     "\t     partitioned tables as well.\n" );
+    fprintf( stderr, "\t-P - Pause in milli-seconds between deletes.\n" );
     fprintf( stderr,
 	     "\t-w - # of seconds to wait for locked rows to be released (if "
 	     "< 0 wait\n\t     forever).  (Default 10.)\n" );

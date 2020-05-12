@@ -1,7 +1,7 @@
  
 Contents of shell archive myexport, submitted by Art S. Kagel:
  
-Version dated: July 8, 2016
+Version dated: December 10, 2018
  
   ----------------------------------------------------------------------------
  
@@ -17,14 +17,14 @@ Synopsis:
 	unload instead of sqlunload.  Future versions may allow myimport to
 	also use myonpload.
 
-	These are ksh scripts which use myschema (from my own utils2_ak
-	package version 2.238 or later), ksh, awk, and sqlunload or sqlreload 
-	and sqlcmd (from Jonathan Leffler's sqlcmd package) or Ravi Krishna's
-	myonpload and the HP Loader to get the job done.  The output from 
-	myexport should be compatible with dbimport and likewise the output 
+	These are ksh scripts which use myschema (from my own utils2_ak package
+	version 2.238 or later), ksh, awk/naw/gawk, and dbaccess, sqlunload,
+	sqlreload, or sqlcmd (from Jonathan Leffler's sqlcmd package) or Ravi
+	Krishna's myonpload and the HP Loader to get the job done.  The output
+	from myexport should be compatible with dbimport and likewise the output
 	from dbexport will load using myimport.  You will need myschema v2.238
 	or later to take advantage of the -E/-e export/import using EXTERNAL
-	TABLES.
+	TABLES. Using external tables will usually be the fastest option.
 
 	The only caviats to compatibility are the -m & -u options.  If you
 	myexport with -m and use dbimport to reload the data you will have to
@@ -38,23 +38,27 @@ Synopsis:
 	and constraints using an editor and place and name the scripts
 	appropriately.  And likewise you will have to use either the myexport
 	-u (or -U filename) option or dostats -f filename to create the data
-	distributions script to be able to use the myexport -u flag if you are
+	distributions script to be able to use the myimport -u flag if you are
 	importing a dbexport unload with an older dbexport version (since IDS
 	10.00 dbexport includes UPDATE STATISTICS commands equivalent to
 	myexport with -u).
 
 Author(s): Art S. Kagel
-Revision: myimport: 3.14, myexport: 3.13
-Features Version: 3.14
+Revision: myimport: 3.15, myexport: 3.18
+Features Version: 3.18
 Version(s) supported: IDS (Modifications would be needed to support SE)
 File(s): 
 	README.1st  -- This file
 	myexport    -- Myexport script, perms should be 550 or better
 	myimport    -- Myimport script, perms should be 550 or better
         ak_launcher.c -- Program source for a utility to implement the -r, 
-           reduced parallelization option.  
+           reduced parallelization option. Note that ak_launcher must be
+           compiles and linked and placed in the path so the executable will be
+           available to myimport & myexport at runtime.
 	simple.dbspace.file   -- Simple dbspace map file for myimport -T
 	complex.dbspace.file  -- More complex dbspace map file for myimport -T
+	tst.map -- Another complex dbspace map file for myimport -T
+	tst2.map -- Another simple dbspace map file for myimport -T
 	to_external.awk  -- Used by myexport to create the export using 
 	   external tables. Should be placed in the user's path with myexport.
 	from_external.awk -- Used by myimport to reload the export using
@@ -65,6 +69,20 @@ Comments:
 	notable exception of writing and reading tapes.
 	
 Release Notes and Requirements:
+	Release 3.18 Added new option -n to enable the myschema options
+	--no-check and --no-validate. This implies -m. The option eliminates
+	relational validation of the incoming data at myimport time which
+	improves loading speed. This option should only be used when one is
+	confident of the integrity and quality of the data or is willing to
+	clean up the data afterwards.
+
+	Release 3.17 Fixed a problem using -Z with sqlunload.
+
+	Release 3.15/3.16 fixes handling the default escape character.
+
+	Release 3.14 of myexport & myimport fixes a problem with the default 
+	delimiter passed to sqlcmd when the -Q delimiter is not specified.
+
 	Releases 3.12-3.14 of myimport fix typos and update the copyright
 	notice as do releases 3.12-3.13 of myexport.
 

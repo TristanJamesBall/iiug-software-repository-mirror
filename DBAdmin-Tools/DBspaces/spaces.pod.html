@@ -20,11 +20,10 @@
       <li><a href="#SYNOPSIS">SYNOPSIS</a></li>
       <li><a href="#Examples">Examples</a>
         <ul>
-          <li><a href="#Displaying-DBspaces">Displaying DBspaces:</a></li>
-          <li><a href="#Displaying-chunks">Displaying chunks:</a></li>
+          <li><a href="#Displaying-all-DBspaces-in-the-server">Displaying all DBspaces in the server:</a></li>
+          <li><a href="#Displaying-the-chunks-of-a-limited-set-of-DBspaces">Displaying the chunks of a limited set of DBspaces:</a></li>
         </ul>
       </li>
-      <li><a href="#Dependencies1">Dependencies</a></li>
     </ul>
   </li>
 </ul>
@@ -44,18 +43,20 @@
 
 <h2 id="Dependencies">Dependencies</h2>
 
+<p>In order to function, this utility requires the following modules to accessible, either in one of the Perl official directories or in another directory already included in the environment variable PERL5LIB:</p>
+
 <ul>
 
-<li><p>DBI.pm: The general DataBase Interface used by all Perl programs that must access a commercial database. This is usually installed with the Perl core</p>
+<li><p>DBI, the general Perl interface to database engines, by Tim Bunce. It should have been included with the core Perl installation but if you don&#39;t have it, you can get it at <a href="https://metacpan.org/pod/DBI">DBI</a>.</p>
 
 </li>
 <li><p>DBD::Informix: Jonathan Leffler&#39;s Informix-specific package for Perl. Available at <a href="https://metacpan.org/pod/DBD::Informix">DBD::Informix</a></p>
 
 </li>
-<li><p>DBspaces.pm: The Perl module with the functions and methods used by all of the utilities in this package. Of course, it comes with this package. At this time available only on IIUG, not on CPAN.</p>
+<li><p>Data::UNLreport, a column beautifier module by Jacob Salomon (Hmm... Where have I heard that name before? :-) available at <a href="https://metacpan.org/pod/Data::UNLreport">Data::UNLreport.pm</a>. This the tool I used to format the nice columns in the output.</p>
 
 </li>
-<li><p>UNLreport.pm: The Perl module that formats test output into neat columns for reports. This is available from CPAN at <a href="https://metacpan.org/pod/Data::UNLreport">Data::UNLreport.pm </a></p>
+<li><p>DBspaces.pm, which is part of this package. This has the functions called by this utility.</p>
 
 </li>
 </ul>
@@ -81,39 +82,45 @@
 
 <h2 id="Examples">Examples</h2>
 
-<h3 id="Displaying-DBspaces">Displaying DBspaces:</h3>
+<h3 id="Displaying-all-DBspaces-in-the-server">Displaying all DBspaces in the server:</h3>
 
-<pre><code> $ spaces --db rootdbs data_dbs index_dbs blobs_dbs
- DBspace   DNum Type PSz   Chunks NumPages FreePgs %-Full
- rootdbs      1 ---M  2048      1   500000  487703   2.46
- data_dbs     6 ---M 16384      4    43750   41101   6.05
- index_dbs    7 ---M  8192      1    50000   49947   0.11
- blobs_dbs    8 -B-N  6144      1    50000   49933   0.13</code></pre>
+<pre><code> $ spaces --dbspaces
+ DBspace    DNum Type k/pg Chunks NumPages  FreePgs   %-Full
+ rootdbs       1 ---M    2      1 512000000 498998272   2.54
+ plog_dbs      2 ---N    2      1 409600000  25545728  93.76
+ llog_dbs      3 ---N    2      1 256102400     48128  99.98
+ tmpdbs01      4 T--N    8      1  25600000  25545728   0.21
+ tmpdbs02      5 T--N    8      1  25600000  25545728   0.21
+ data_dbs      6 ---M   16      4  44800000  42087424   6.05
+ index_dbs     7 ---M    8      1  51200000  51145728   0.11
+ blobs_dbs     8 -B-N    6      1  51200000     49933  99.90
+ sbdbs01       9 --SN    2      1  12800000    659456  94.85
+ syssbdbs01   10 --SN    2      1  12800000    659456  94.85</code></pre>
 
-<h3 id="Displaying-chunks">Displaying chunks:</h3>
+<h3 id="Displaying-the-chunks-of-a-limited-set-of-DBspaces">Displaying the chunks of a limited set of DBspaces:</h3>
 
-<p>Due to the width of the chunk output lines, it is impractical to try to display a complete example. Instead, we will display partial lines.</p>
+<p>Due to the width of the chunk output lines (if you are viewing this help text in a terminal window), it is impractical to try to display a complete example. Instead, we will split the display into partial lines.</p>
 
 <p>For the same DBspaces, for the first part of the lines:</p>
 
-<pre><code> $ spaces --ch --abs rootdbs data_dbs index_dbs blobs_dbs
- DBspace   Type DNum Ord State  CNum PgSize NumPages FreePges %-Full ofs
- rootdbs   ---M    1   1 PN----    1   2048   500000   487703   2.46   0
- rootdbs   ---M    1   1 MN----    1   2048   500000   487703   2.46   0
- data_dbs  ---M    6   1 PN----    6  16384    25000    22360  10.56   0
- data_dbs  ---M    6   1 MN----    6  16384    25000    22360  10.56   0
- data_dbs  ---M    6   2 PN----   11  16384     6250     6247   0.05   0
- data_dbs  ---M    6   2 MN----   11  16384     6250     6247   0.05   0
- data_dbs  ---M    6   3 PN----   12  16384     6250     6247   0.05   0
- data_dbs  ---M    6   3 MN----   12  16384     6250     6247   0.05   0
- data_dbs  ---M    6   4 PN----   13  16384     6250     6247   0.05   0
- data_dbs  ---M    6   4 MN----   13  16384     6250     6247   0.05   0
- index_dbs ---M    7   1 PN----    7   8192    50000    49947   0.11   0
- index_dbs ---M    7   1 MN----    7   8192    50000    49947   0.11   0
- blobs_dbs -B-N    8   1 PN--B-    8   6144    50000    49933   0.13   0
+<pre><code> DBspace   Type DNum Ord State  CNum k/pg NumPages FreePges %-Full ofs 
+ rootdbs   ---M    1   1 PN----    1    2   500000   487363   2.53   0 
+ rootdbs   ---M    1   1 MN----    1    2   500000   487363   2.53   0 
+ data_dbs  ---M    6   1 PN----    6   16    25000    22348  10.61   0 
+ data_dbs  ---M    6   1 MN----    6   16    25000    22348  10.61   0 
+ data_dbs  ---M    6   2 PN----   11   16     6250     6247   0.05   0 
+ data_dbs  ---M    6   2 MN----   11   16     6250     6247   0.05   0 
+ data_dbs  ---M    6   3 PN----   12   16     6250     6247   0.05   0 
+ data_dbs  ---M    6   3 MN----   12   16     6250     6247   0.05   0 
+ data_dbs  ---M    6   4 PN----   13   16     6250     6247   0.05   0 
+ data_dbs  ---M    6   4 MN----   13   16     6250     6247   0.05   0 
+ index_dbs ---M    7   1 PN----    7    8    50000    49923   0.15   0 
+ index_dbs ---M    7   1 MN----    7    8    50000    49923   0.15   0 
+ blobs_dbs -B-N    8   1 PN--B-    8    6    50000    49859   0.28   0 </code></pre>
 
- Now the latter part of the same lines:
- Chunk-File                     Raw-File             --&gt; AbsolutePath
+<p>And the latter part of those lines:</p>
+
+<pre><code> Chunk-File                     Raw-File             --&gt; AbsolutePath
  /ifmxdev/jserv.rootdbs.P.001   /ifmxdevp/file.00001 --&gt; /db/p/files/file.00001
  /ifmxdev/jserv.rootdbs.m.001   /ifmxdevm/file.00001 --&gt; /db/m/files/file.00001
  /ifmxdev/jserv.data_dbs.P.001  /ifmxdevp/file.00006 --&gt; /db/p/files/file.00006
@@ -129,26 +136,6 @@
  /ifmxdev/jserv.blobs_dbs.P.001 /ifmxdevp/file.00008 --&gt; /db/p/files/file.00008</code></pre>
 
 <p>Of course, the AbsolutePath column in included only because we had specified the --abs option. If your server is not configured with such a chain of symbolic links, we do recommend you never use that option.</p>
-
-<h2 id="Dependencies1">Dependencies</h2>
-
-<p>In order to function, this utility requires the following modules to accessible, either in one of the Perl official directories or in another directory already included in the environment variable PERL5LIB:</p>
-
-<ul>
-
-<li><p>DBI, the general Perl interface to database engines, by Tim Bunce. It should have been included with the Perl installation but if you don&#39;t have it, you can get it at <a href="https://metacpan.org/pod/DBI">https://metacpan.org/pod/DBI</a>.</p>
-
-</li>
-<li><p>DBD::Informix, the Informix-specific database module for Perl, by Jonathan Leffler. It is available at <a href="https://metacpan.org/pod/DBD::Informix">https://metacpan.org/pod/DBD::Informix</a>.</p>
-
-</li>
-<li><p>Data::UNLreport, available at <a href="https://metacpan.org/pod/Data::UNLreport">https://metacpan.org/pod/Data::UNLreport</a> This the tool used to format the nice columns in the output.</p>
-
-</li>
-<li><p>DBspaces.pm, which is part of this package. This has the functions called by this utility</p>
-
-</li>
-</ul>
 
 
 </body>

@@ -10,10 +10,11 @@ MAKE=make
 .SUFFIXES:
 .SUFFIXES: .ec .c .o
 
+SHELL=/bin/bash
+
 # INSTALLDIR is used when you run 'make install'.  Set it to the bin directory
 # you would like the executables installed into.
-INSTALLDIR=/usr/local/bin
-SHELL=/bin/bash
+INSTALLDIR?=/usr/local/bin
 
 # Uncomment appropriate options.
 
@@ -58,16 +59,17 @@ CC=gcc
 # CC=xlc			    # For AIX
 INFORMIXC=$(CC)
 
-progs: ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove dbping bload bunload
+progs=ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove dbping bload bunload
+progs: $(progs)
 
-install: progs
-	chmod u+w printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul dbping bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
-	chmod +x printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul dbping bload bunload mydbdiff drive_dostats dbscript dbsavail dbmove
-	cp -p printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema ul dbping mydbdiff drive_dostats dbscript dbsavail dbmove $(INSTALLDIR)
+install: $(progs)
+	chmod u+w $^
+	chmod +x $^
+	cp -p $^ ${INSTALLDIR}/
 	-rm $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
 	-ln $(INSTALLDIR)/ul $(INSTALLDIR)/bload
 	-ln $(INSTALLDIR)/ul $(INSTALLDIR)/bunload
-	touch -h $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
+	-touch -h $(INSTALLDIR)/bunload $(INSTALLDIR)/bload
 
 clean:
 	rm -f *.o
@@ -75,7 +77,7 @@ clean:
 	cd myschema.d; \
 	$(MAKE) -f myschema.mk.norcs.nognumake clean; \
 	cd ..
-	rm -f ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove bload bunload
+	rm -f ul printfreeB listdb5 listdb7 dostats dbdelete dbcopy dbstruct sqlstruct myschema dbscript dbsavail dbmove bload bunload dbping
 
 
 ul: ul.ec
@@ -84,12 +86,12 @@ ul: ul.ec
 bload: ul
 	-rm bload
 	-ln ul bload
-	touch -h bload
+	-touch -h bload
 
 bunload: ul
 	-rm bunload
 	-ln ul bunload
-	touch -h bunload
+	-touch -h bunload
 
 printfreeB: printfreeB.ec
 	INFORMIXC=$(INFORMIXC) $(ESQL) $(ECFLAGS) -o $@ $^

@@ -1,0 +1,60 @@
+Author: Jacob Salomon
+        jakesalomon@yahoo.com
+
+Usage:
+$me --help  Prints this help message and exits
+$me --from <table> --into <table> [--commit n] [--skip n] [--count n] [--lock]
+
+Command line parameters:
+--from   database\@server:[owner.]{table | view}    (Required)
+         Note 1: The --from table MUST be fully qualified as shown, with
+                 database, server, and the name of the table or view.
+                 This is so that $me knows with which server and
+                 database to connect.  (The owner name is optional, however.)
+         Note 2: The --from object can be a view rather than a table.
+
+--into   [database\@server]:[owner.]table           (Required)
+         Obviously, the name of the target --into table must be specified
+         as well.  However, if the target table is in a database on the
+         same server, you can omit the server name.  Similarly, if the
+         target table is in the same database, you can omit that as well.
+
+         Note 1: The target table *MUST* already exist, with columns corres-
+                 ponding to those in the source object and of compatible
+                 types.
+         Note 2: The target table must *not* be a view.  $me will not
+                 check for this so if you created the  view WITH CHECK OPTION
+                 you may get away with it.  But it is not recommended.
+
+--where  Filter which rows to copy to the target table by specifying a WHERE
+         clause enclosed in quotes.  Note that if you make this too complicated
+         you may have to deal with the shell and escaped quotes.  So try to
+         keep this reasonably simple. Example:
+         --where "start_date >= '01/01/2011' and start_date <= '12/31/2011'"
+         Note: There is nothing to stop you from throwing an ORDER BY clause
+         into the --where parameter. This can be combined with the --skip
+         option.
+
+--commit How often to commit - how many rows per transaction.
+         Default: 100,000 rows
+
+--skip   Number of [from] rows to skip before starting to insert into the
+         target table.  This is useful if a previous run had failed after
+         committing a certain number of rows.
+         WARNING: If you use the WHERE option in the case of continuing a
+         failed copy and an index has been modified/added/dropped, the order
+         of the retrieved rows might not be the same as is was in the
+         previous run; it may skip rows other than those it has already
+         copied. 
+
+         Thus, the --skip option can give guaranteed results only if the data
+         is being sorted with the ORDER BY.  (See notes on the --where option.)
+
+--count  Number of rows to copy, once the specified rows have been skipped
+
+--lock   Flag to lock the source file for the duration of the copy job.
+         WARNING! Use this only for smallish copy jobs.  This is because
+         the select phase must be in a transaction in order to lock the
+         table.  Although $me is not modifying the table, for a very
+         large copy job the transaction is still spanning log space and
+         may find itself aborted in a long transaction rollback.

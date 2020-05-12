@@ -1,5 +1,5 @@
 #
-# $Header: /home/art/SharedDocuments/iiug/myexport/RCS/from_external.awk,v 3.1 2013/03/21 18:39:27 art Exp $
+# $Header: /home/art/GoogleDrive/iiug/myexport/RCS/from_external.awk,v 3.2 2018/12/27 16:08:31 art Exp $
 #
 BEGIN {
     # Pass in unload path to variable 'path'
@@ -36,7 +36,7 @@ in_table && /;/{
     else { exp_text=", DELUXE ";}
     if (!exists) { print $0; }
     filenm = sprintf ( filespec, path, dbase, table );
-    printf "SET DEFAULTESCCHAR '%s';\n", escape;
+    printf "SET DEFAULTESCCHAR '%s';\n", escape; >filenm
     printf "CREATE EXTERNAL TABLE %s_myimport SAMEAS %s \n    USING (", table, table >filenm;
     printf " FORMAT \"DELIMITED\", \n    DATAFILES ( \"DISK:%s/%s\" ), \n    DELIMITER \"|\"%s);\n", path, file, exp_text >filenm;
     printf "INSERT INTO %s \n    SELECT * FROM %s_myimport;\n", table, table >filenm;

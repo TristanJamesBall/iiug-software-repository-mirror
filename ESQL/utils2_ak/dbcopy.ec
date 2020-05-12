@@ -5,11 +5,15 @@
 /*
  * RCS Header: 
  * ----------- 
- * $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.92 2019/03/15 15:44:38 art Exp $
+ * $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.93 2020/01/15 19:22:24 art Exp $
  * 
  * RCS Log: 
  * -------- 
  * $Log: dbcopy.ec,v $
+ * Revision 1.93  2020/01/15 19:22:24  art
+ * Replaced int8toasc() with ifx_int8toasc(). The older Informix Corp. function 
+ * has finally been deprecated and is no longer supported in the include files.
+ *
  * Revision 1.92  2019/03/15 15:44:38  art
  * Fixed some compiler warnings.
  *
@@ -270,8 +274,8 @@
  * 
  */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.92 2019/03/15 15:44:38 art Exp $";
-static const char RCSWhat[] = "<@(#) dbcopy.ec,v	$Revision: 1.92 $ > $Date: 2019/03/15 15:44:38 $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dbcopy.ec,v 1.93 2020/01/15 19:22:24 art Exp $";
+static const char RCSWhat[] = "<@(#) dbcopy.ec,v	$Revision: 1.93 $ > $Date: 2020/01/15 19:22:24 $";
 
 #if defined( _AIX )		/*
 				 * Needed as AIX defines a locale control
@@ -290,7 +294,7 @@ static const char RCSWhat[] = "<@(#) dbcopy.ec,v	$Revision: 1.92 $ > $Date: 2019
 #include <errno.h>
 #include"getopt.h"
 
-EXEC SQL include sqlhdr;
+#include <ifxtypes.h>
 EXEC SQL include sqlca;
 EXEC SQL include sqlda;
 EXEC SQL include "sqltypes.h";
@@ -332,7 +336,7 @@ void            dumpSQLDA(char *msg, struct sqlda *desc, int nrows);
  * GLOBALS - I hate these things. 
  */
 FILE           *errlog;
-char            Revision[] = "$Revision: 1.92 $";
+char            Revision[] = "$Revision: 1.93 $";
 char            errfile[1025] = "dbcopy.unl";
 char            delim[2] = DELIM;
 int             begin_ok = 0;
@@ -2033,7 +2037,7 @@ dumprec(struct sqlda *ldesc)
 
 #if defined( SQLINT8 )
 		  case CINT8TYPE:   /* 64 bit */
-		      int8toasc( (ifx_int8_t *)col->sqldata, (char *)tstring, 20 );
+		      ifx_int8toasc( (ifx_int8_t *)col->sqldata, (char *)tstring, 20 );
 		      flen = sprintf(string, "ColINT8(%d:%s)%s", i, col->sqlname, string );
 		      break;
 #endif
@@ -2400,7 +2404,7 @@ void dumpSqlvar(struct sqlda *desc, int nrecs)
 	  case SQLINT8:
 	  case SQLSERIAL8:
 	  case CINT8TYPE:
-	      int8toasc( (ifx_int8_t *)ptr, tempbuf, 20 );
+	      ifx_int8toasc( (ifx_int8_t *)ptr, tempbuf, 20 );
 	      fprintf(stderr, "     Value[%d]: %s, at %p\n", j, tempbuf, ptr);
 	      break;
 #if defined( SQLINFXBIGINT )

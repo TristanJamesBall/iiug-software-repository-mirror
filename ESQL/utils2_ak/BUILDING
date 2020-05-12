@@ -1,7 +1,7 @@
 
 		    Notes on building the utils2_ak package
 
-Modified December 26, 2017
+Modified June 28, 2019
 
 Some things to note.  Some users may have to modify the makefile.
 
@@ -15,7 +15,10 @@ order to compile utils2_ak with GCC under AIX.
 Note for Linux users: GCC versions later than 4.8 are not compatible with
 compiling utils2_ak under -static due to incompatibilities in the ESQL/C
 libraries which will show up as a link time error saying one or more libraries
-have to be recompiled with -lPIC.
+have to be recompiled with -lPIC. If you need a static build on a recent release
+of Linux you will have to install GCC version 4.8x in addition to the default
+version installed with your OS and modify the esql script to point CC, CC_TH,
+CPP, & CPP_TH to those executables.
 
 Note for HPUX users: The C compiler preprocessors at some HPUX installations do
 not seem to recognize the token __HPUX.  If you see messages at link time about
@@ -38,10 +41,11 @@ then use 'make -f Makefile.nognumake'.  You no longer have to perform the edits
 listed below for this purpose.  Platform specific edits to the makefile may
 still be required.  Also there is now an 'install' target.  The default
 installation directory is /usr/local/bin, but you can change that in the
-variable INSTALLDIR in the main makefile.  Note you must have priveleges to
-write into the INSTALLDIR in order to 'make install' rather than just 'make'.
-Making the 'install' target will also make the executables if they do not
-already exist.
+variable INSTALLDIR in the main makefile. Optionally you can export INSTALLDIR
+in your environment or assign to it at the beginning of the make command line.
+Note you must have privileges to write into the INSTALLDIR in order to 'make
+install' rather than just 'make'.  Making the 'install' target will also make
+the executables if they do not already exist.
 
 If you are using a CSDK version earlier than 3.50 or any of the older
 independent ESQL/C versions you will have to uncomment the line in the makefiles

@@ -2,7 +2,7 @@
 
 Contents of shell archive utils2_ak, submitted by Art S. Kagel:
 
-Version dated: June 11, 2019
+Version dated: May 10, 2020
 
 Author's contact address: art.kagel@gmail.com
 
@@ -168,13 +168,24 @@ Synopsis: This utility, was written to delete large numbers of rows while
 	progenitors ul.ec and dbcopy.ec).
         
 Author(s): Art S. Kagel
-Revision: 1.32
+Revision: 1.35
 Features Version: 3.2
 Version(s) supported: 7.xx, 8.xx, 9.xx
 File(s): dbdelete.ec
 Comments: Requires compilation by ESQL/C 7.xx or later.
  
-Release Notes: 
+Release Notes:
+	Version 1.35 Fixed a bug when -I was passed. Added new -v (verbose) flag
+	to increase runtime trace. Added new -P option to specify a pause
+	between delete runs. May improve performance on some servers or reduce
+	impact on other processes. Fixed a problem with -p which was not obeying
+	"-p 0". Thanks to David Williams for the ideas for -P & -v and for
+	identifying the -p 0 issue. David also provided the code to implement
+	-P.
+
+	Version 1.33 & 1.34 FINALLY can delete from a partitioned table that was
+	created without the WITH ROWIDS clause!
+
 	Version 1.32 Fixed some compiler warnings.
 
 	Version 1.31 Fixed a typo in BIGINT handler code. Thanks to Robert
@@ -260,12 +271,17 @@ Synopsis:
 	tables to update, and much more.
 
 Author(s): Art S. Kagel
-Revision: 1.69
+Revision: 1.71
 Features Version: 7.00
 Version(s) supported: Engine versions 10.00, 11.xx & later
 		      CSDK v3.10 and later
 
 Release Notes:
+	Revision 1.71 Fixed a problem acquiring row counts for virtual
+	tables. VTI tables are no longer processed.
+
+	Revision 1.70 Fixed display of object end time.
+
 	Revisions 1.68 & 1.69 Improve some error handling.
 
 	Revision 1.67 Fixed problem with routines that have OUT and INOUT
@@ -516,7 +532,7 @@ Myschema also has one major dbschema feature missing: no -hd option and a few
 of the more esoteric features added in v9.40+ of dbschema like -u all.
 
 Author(s): Art S. Kagel
-Revision: 2.379
+Revision: 2.393
 Features Version: 6.32
 Version(s) supported: IDS 12.10, 11.70, 11.50, 11.10, 10.xx, 9.xx, IDS 6/7.xx, 
 	   	      OL 5.xx, SE 7.xx
@@ -532,6 +548,57 @@ Comments: PLEASE let me know if the  support of any Informix feature is not
 	  complete or otherwise broken.
 
 Release Notes:
+	Revision 2.393 Fixed problem with support functions for Datablade
+	supplied Secondary Access Methods were being written to the procedure
+	file. However, the Access Method definitions required those functions to
+	already exist. Changed so that functions mentioned in sysams are written
+	to the main file along with the AMS definition. Thanks to Kenneth Penza
+	for pointing out the issue.
+
+	Revision 2.392 Added new option --no-private-synonyms to exclude the
+	output of private synonyms. Also fixed an issue with using myschema in
+	a database with multi-byte characters. Thanks to Ognjen Orel for the
+	suggestions.
+
+	Revision 2.391 Removed calls to unimplemented system call isastream()
+	and the associated include file stropts.h. This system call has been
+	no-opt on Linux for several years and the included file has been dropped
+	by RHEL and other distributions. It was only used for information
+	output, so not needed.
+
+	Revision 2.390 Added new option --help as a legal way to see the usage
+	without an error return code. No new functionality.
+
+	Revision 2.389 Changed one of the queries related to --dependency-order
+	because some early CSDK v3.50 releases did not recognize ORDER SIBLINGS
+	BY and rejects the original code. That query is now an execute immediate
+	so it is passed to the engine by the compiler. Thanks to Mark Collins
+	for exposing the problem.
+
+	Revision 2.388 Fixed extendable output for --infrastructure.
+
+	Revision 2.387 Fixed a misleading error message.
+
+	Revision 2.386 Fixed a typo in the usage for --constraint-file
+	
+	Revision 2.385 Fixed REVOKE ... AS <owner> to conform to -O -A &
+	--set-owner. Added AS <owner> to REVOKEs for sequences.
+
+	Revision 2.384 Fixed DATETIME bug introduced in 2.383. Improved handling
+	of DISTINCT types.
+
+	Revision 2.383 Added support for the new TSTAMP type (DISTINCT OF
+	DATETIME YEAR TO FRACTION(5)).
+
+	Revision 2.382 Added support for the v14.10.FC2 partial index feature! 
+
+	Revision 2.381 Moved UDT CREATE TYPE statements to the primary file
+	(needed for myimport/myexport) and GRANTS for TYPES to the grants
+	file. Added support for storagepool entries to the infrastructure
+	output.
+
+	Revision 2.380 Fixed support for security policy display.
+
 	Revision 2.379 Added new option --views-only
 
 	Revision 2.378 Added new option --synonym-file
@@ -698,46 +765,6 @@ Release Notes:
 	Revision 2.331 Added new option, --aggregates, to print out user
 	defined aggregations.
 
-	Revision 2.230 Fixed a bug that was preventing the printout of the
-	defined lengths of lvarchar and other variable length UDT types.
-
-	Revision 2.229 Improved performance on very large servers by reducing
-	the dependence on sysmaster.  Note: Access to sysmaster tables that are
-	windows onto disk structures (systabnames, sysextents, sysptnhdr, etc.)
-	on servers with many databases and tables can trigger runaway virtual
-	segment allocation (see IT03031).  Not fixed as of v12.10.FC4W1 &
-	11.70.FC8W1.
-
-	Revision 2.228 Fixed a problem causing two indexes with the same key to
-	be generated when a has a unique constraint and one of two or more
-	foreign keys using the same key.
-
-	Revision 2.227 Fixed handling of very long procedure argument lists.
-
-	Revision 2.226 Modified the --dependency-order option to handle tables
-	with circular dependencies and self-referential tables which had caused
-	myschema to abort without producing any output.  Also reduced the temp
-	space needed to calculate this feature a bit and added some error
-	handling.
-
-	Revision 2.325 Fixed a problem I found at one client. I have found
-	orphaned indexes.  Disabled indexes with a generated name that were
-	created by a constraint, but the constraint was no longer in existence.
-	Probably an artifact of an old engine bug that left them around. These
-	are now ignored by myschema!
-
-	Revision 2.323 & 2.324 Implemented new option, --no-validate, which
-	causes myschema to include the NOVALIDATE clause to all FOREIGN KEY
-	contraints.  This option is only a good idea when loading data that has
-	already been validated such as an unload from a valid database.
-
-	Revision 2.322 Fixed printout of ROW type columns.
-
-	Revision 2.321 Added new option --myexport-delimiter to specify the
-	delimiter character for the dbexport header and for the
-	myexport/myimport external table DDl scripts when -l and/or
-	--myexport-scripts or --myexport-express are passed.
-
 Known problems with dbschema and myschema:
         Indexes built on REPLCHECK columns are not printed by dbschema in
         v12.10.xC8+. May be fixed in the release following 12.10.FC12W1. 
@@ -793,6 +820,14 @@ Known problems with dbschema and myschema:
 	columns do not exist. With -ss using the generated schema results in an
 	error because the index will already have been created by the WITH ERKEY
 	option. Myschema does this correctly. Fixed in 12.10.xC10 and later.
+
+	It appears that the Basic Text Search (BTS) datablade incorrectly
+	records the default dbspace as the location of a BTS index that was
+	created without an explicit Smart Blobspace rather than the default
+	SBSpace. This confuses myschema, but also dbscheme and dbexport creating
+	a schema file that will fail when attempting to create those indexes on
+	the target system! Thanks to Kenneth Penza for pointing this one out and
+	initially reporting it to IBM.
 
 Futures:
 	- Add configurable isolation levels (uses DIRTY READ now)
@@ -938,7 +973,7 @@ Synopsis: Select data from one database/table and insert into another.  Uses
 	target can be local, remote, and even have different logging modes.
 Author(s): Art S. Kagel
 Version(s) supported: ESQL 7.2x, Client SDK 2.xx, OL 5.xx, IDS 7.xx
-Revision: 1.92
+Revision: 1.93
 File(s): dbcopy.ec
 Comments: This is fast and low overhead.  I have been able to run over 40 copies
 	on a 32 processor box with production programs running concurrently and
@@ -949,14 +984,19 @@ IMPORTANT: It has recently come to my attention that using dbcopy to copy a
     have not yet made it safe for this use.  Also, there is a bug in the CSDK
     versions after some early 3.50 releases that will report an error -1831 if
     you try to copy a table with LVARCHAR columns (used to work fine).  As of
-    CSDK v4.10xC2 (the version included with v12.10.xC2 of the engine) this is
+    CSDK v4.50xC3 (the version included with v14.10.xC3 of the engine) this is
     not yet fixed.  In either of these cases, one should use the new dbmove
     utility now included instead of dbcopy as it does not suffer from either of
     these problems.  It will be a bit slower than dbcopy, but provides all of
     the other benefits like using small transactions to minimize the chance of
-    long transaction rollbacks.
+    long transaction rollbacks except the ability to copy between databases
+    with different logging statuses.
 
 Release Notes: 
+	Revision 1.93 Changed calls to the old Informix Corp. function
+	int8toasc() to use the IBM standard ifx_int8toasc(). The older function
+	name has been deprecated and finally removed from the include files.
+
 	Revision 1.92 Fixed some compiler warnings. Added a compiler option to
 	get rid of one spurious one that won't go away.
 
@@ -1102,7 +1142,7 @@ Synopsis: Enhanced version of listdb5.ec that uses the SMI and system tables.
 	tables/fragments/detached indexes.  
 Author(s): Art S. Kagel
 Version(s) supported: 7.xx, 9.xx
-Revision: 1.25
+Revision: 1.26
 File(s): listdb7.ec
 Comments:  Great for tracking down which databases/tables reside in what
 	dbspaces or for a quick table extent report.  By specifying -d'*' and
@@ -1111,8 +1151,8 @@ Comments:  Great for tracking down which databases/tables reside in what
 	Linking with GNU getopt() improves usability and is now automatic.
 
 Release Notes:
-	Revision 1.25 Added display of database locale to the detail report. 
-	Updated the copyright.
+	Revision 1.25 & 1.26 Added display of database locale to the detail
+	report.  Updated the copyright.
 
 	Revision 1.24 Updated copyright.
 
@@ -1244,9 +1284,20 @@ Revision Notes:
   ----------------------------------------------------------------------------
 dbscript.ec
 	Generate a specified command line for each specified table.
-Revision: 1.11
+Revision: 1.14
 
 Revision Notes:
+	Revision 1.13 & 1.14 Added new options: -v includes VIEWS, -e includes
+	EXTERNAL TABLES, -s includes SYNONYMS, -S includes SEQUENCES, and -n to
+	suppress ordinary tables if -s, -S, -v, or -e is passed and only
+	non-table objects are desired for processing.
+
+	Revision 1.12 Changed one of the -D queries to be a PREPARED dynamic
+	statement because while the IDS v11.50.xC6 engine can process the ORDER
+	BY SIBLING feature, CSDK v3.50.xC6 rejects it. This change will allow
+	these compilers that were not yet upgraded to pass the query through to
+	the engine if it is supported there.
+
 	Revision 1.11 Fixed compiler warnings and fixed inline function to
 	compile with the newer gcc versions.
 
@@ -1280,8 +1331,11 @@ dbsavail.ec
 Author(s): Art S. Kagel
 Version(s) supported: 10.xx, 11,xx++
 File(s): dbsavail.ec
-Revision: 1.26
+Revision: 1.27
 Revision Notes:
+	Revision 1.27: Fixed the heading and removed the "total" line entry for
+	the Used column when -u is specified with -p.
+
 	Revision 1.26: Added new options: -H specify server to connect to, -R
 	reverse sort order -F explicit options for default sort order (by free
 	space). Hidden option, -E, to SET EXPLAIN for debugging. Thanks to

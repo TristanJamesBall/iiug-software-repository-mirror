@@ -1222,17 +1222,21 @@ void format_trigger( FILE *outfile, char *text, char *state )
     fputs( "\n", outfile );
 }
 
-/40             0           0     0     644     43638     `
+/40             0           0     0     644     38451     `
 /* print_constraints.ec - Print all constraints associated with a table.
  */
 /*
   RCS Header:
   -----------
-  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_constraints.ec,v 2.33 2019/04/08 13:47:24 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_constraints.ec,v 2.34 2019/09/10 16:42:03 art Exp $
 
   RCS Log:
   --------
   $Log: print_constraints.ec,v $
+  Revision 2.34  2019/09/10 16:42:03  art
+  Moved UDT CREATE TYPE statements to the main file, GRANTS on TYPES to the grant file.
+  Cleaned format for DISTINCT TYPEs.
+
   Revision 2.33  2019/04/08 13:47:24  art
   Added AS "owner" to REVOKE statements.
   Added the owner of the referenced table in FOREIGN KEY constraints.
@@ -1258,136 +1262,9 @@ void format_trigger( FILE *outfile, char *text, char *state )
   in the existing schema. The default is to not explicitely name constraints that have generated
   names.
 
-  Revision 2.27  2014/09/21 22:35:26  art
-  New option --no-validate added. When specified all FOREIGN KEY constrataints
-  will be generated with the NOVALIDATE clause included.
-
-  Revision 2.26  2013/03/11 16:55:30  art
-  Added new option -K to name autonamed indexes and unnamed constraints as <table>_pk
-  for primary key indexes and <table>_<type>### where type is one of "uk", "fk", "ak"
-  and ### is a sequential number within the type.
-  Fixed -U.
-  Enhanced -v to print progress after "Analyzing schema".
-  reordered index printouts to group by the type of constraint each supports if any.
-
-  Revision 2.25  2012/08/08 21:35:58  art
-  Fixed constraints printouts to support owners.  Full support for -O and --set-owner implemented.
-
-  Revision 2.24  2012/03/12 00:23:13  art
-  Missing space.
-
-  Revision 2.23  2012/03/12 00:16:51  art
-  Added support for new option --index-online to add the ONLINE keyword to create index
-  statements.  Added support for foreign keys created with the INDEX DISABLED option.
-
-  Revision 2.22  2011/04/06 03:32:55  art
-  Added new feature --no-blade-funcs/--no-blade-procs to eliminate stored
-  routines associated with IBM Datablades from the output.
-
-  Revision 2.21  2011/03/04 17:11:25  art
-  Fixed other references to syscolumns.colattr that break myschema when run against
-  versions earlier than 11.50.
-
-  Revision 2.20  2010/11/17 20:49:40  art
-  Added support for WITH REPLCHECK, WITH ERKEY, and WITH AUDIT clauses in CREATE TABLE.
-
-  Revision 2.19  2010/05/04 21:43:08  art
-  Fixed object state for unique and foreign keys.  Primary keys were OK.
-
-  Revision 2.18  2009/10/02 06:24:56  art
-  Added new option -g to place user privileges into a separate file.
-  Improved trigger parser.
-  Made indexes and constraint processing recognize and report object state (ie disabled,
-  filtering, etc.).
-  Improved --filtering option again.
-
-  Revision 2.17  2009/03/18 22:52:13  art
-  Fixed --filtering option to work correctly for use by myexport/myimport.
-
-  Revision 2.16  2009/02/11 18:30:34  art
-  Fixed problem with LVARCHARS on AIX-64bit.
-
-  Revision 2.15  2009/01/01 17:58:25  art
-  Removed RCSWhat ident string which was BB specific.
-
-  Revision 2.14  2006/06/12 19:02:31  kagel
-  Fixed problem losing constraint name for last check constraint on a table.
-
-  Revision 2.13  2005/02/23 16:57:45  kagel
-  Fixed constraint generation to exclude cdr_deltab's
-
-  Revision 2.12  2004/09/20 18:47:20  kagel
-  Fixed new -F referring VIEWS feature to eliminate duplicated views when
-  a view references multiple tables requested in -t argument.  Also fixed a
-  bug in print_procedures that oddly only caused trouble in mode ANSI DBs.
-  Made some formatting changes to the output to tweak the looks a bit, minor.
-
-  Revision 2.11  2003/09/30 20:05:30  kagel
-  Added undocumented -o option to support mydbdiff.  Changed some default
-  sort orders so the output will be more consistent when tables are altered.
-  Increased the Features version to 6.25 to recognize the changes.
-
-  Revision 2.10  2001/10/31 17:22:44  kagel
-  FIxed problem with Sergey's code.  If the table mentioned in the constraint
-  that is identified by the constrid in sysreferences.primary is not the same
-  as the table identified by the tabid in sysreferences.ptabid then the
-  referenced table's primary key is inherited and it is not legal to mention
-  the primary key list but only the referenced table's name.
-
-  Revision 2.9  2001/10/31 14:10:43  kagel
-  Fixed constraints inherited from parent tables.  Patch supplied by Sergey
-  E. Volkov.
-
-  Revision 2.8  2001/01/16 22:15:50  kagel
-  Included errno.h.
-
-  Revision 2.7  2001/01/16 22:08:46  kagel
-  Added protection to malloc() calls.
-
-  Revision 2.6  2000/04/10 18:08:14  kagel
-  Fixed columnname problem with UNIQUE constraints, column retrieval loop
-  was missing from that block.
-
-  Revision 2.5  2000/01/20 19:55:12  kagel
-  Fixed references to cursor 'alien' to use the value of the hostvar alien
-  rather than hard coded.  The var was used in the DECLARE but hard coded
-  elsewhere, it worked because the var contained the same name that was
-  hard coded.
-
-  Revision 2.4  1999/11/11 14:31:27  kagel
-  Added new -F option which outputs foreign key constraints for any tables
-  referencing the output table for a single table schema.  Noop for database
-  level schemas since this is already done.
-
-  Revision 2.3  1999/11/04 14:41:38  kagel
-  Failed to initialize columns2 when it was changed from array of array of char
-  to array of pointer to char.   Also had to fix constraint code to protect
-  against overrunning the already allocated pointers in columns[] and columns2.
-  Now expands the list on the fly as needed.
-
-  Revision 2.2  1999/11/03 20:40:52  kagel
-  Had to make identifier and username length changes to support IDS.2000
-  again.  Some strange interaction between my makefile and using emacs to
-go  check-out of RCS lost those changes.
-
-  Revision 2.1  1999/09/29 16:41:12  kagel
-  Establishing current  source version id for initial working version of
-  newly modularized source.  This is Feature Version 6.1 Source revision
-  2.1.
-
-  Revision 1.3  1999/09/27 16:21:05  kagel
-  Updates
-
-  Revision 1.2  1999/09/22 20:40:47  kagel
-  Moved statement preparation and cursor declaration in here.
-
-  Revision 1.1  1999/09/01 19:32:30  kagel
-  Initial revision
-
-
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_constraints.ec,v 2.33 2019/04/08 13:47:24 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_constraints.ec,v 2.34 2019/09/10 16:42:03 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -2396,6 +2273,7 @@ void print_references( FILE *outfile, int tflag )
     }
     EXEC SQL CLOSE c_refs;
 }
+
 /62             0           0     0     644     6436      `
 /* print_synonyms.ec - Print definitions of synonyms.
 */
@@ -2608,18 +2486,21 @@ void print_synonyms( FILE *outfile, FILE *outfileG, int tabauths, int colauths, 
     }
 }
 
-getsysdata.ec/  0           0     0     644     16243     `
+getsysdata.ec/  0           0     0     644     16482     `
 /* getsysdata.ec - Functions to implement the -a (SMICounts) option and gather 
 		other SMI data.
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/getsysdata.ec,v 2.27 2017/12/26 16:34:10 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/getsysdata.ec,v 2.28 2020/05/10 18:42:36 art Exp $
 
    RCS Log:
    --------
    $Log: getsysdata.ec,v $
+   Revision 2.28  2020/05/10 18:42:36  art
+   Fixed the dbspace information statement and structure.
+
    Revision 2.27  2017/12/26 16:34:10  art
    Fixed sprintf.
 
@@ -2723,7 +2604,7 @@ getsysdata.ec/  0           0     0     644     16243     `
 
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/getsysdata.ec,v 2.27 2017/12/26 16:34:10 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/getsysdata.ec,v 2.28 2020/05/10 18:42:36 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -3087,7 +2968,11 @@ long getDbspaceInfo()
 	rexit(99);
     }
 
-    strcpy( statement, "SELECT * FROM sysmaster:sysdbspaces ORDER BY dbsnum" );
+    strcpy( statement, 
+	    "SELECT dbsnum, name, owner, pagesize, fchunk, nchunks, "
+	    "       is_mirrored, is_blobspace, is_sbspace, is_temp, flags "
+	    "FROM sysmaster:sysdbspaces "
+	    "ORDER BY dbsnum" );
 
     EXEC SQL PREPARE spcs FROM :statement;
     if (sqlca.sqlcode) {
@@ -3183,7 +3068,6 @@ int getTableCount( char *dbs, char *table )
 
     return ntables;
 }
-
 /81             0           0     0     644     7123      `
 /* print_defaults.ec - print out default constraints.
 */
@@ -3686,7 +3570,7 @@ void print_triggerstate( FILE *outfile, char *state )
     }
 }
 
-myschema.ec/    0           0     0     644     145379    `
+myschema.ec/    0           0     0     644     140691    `
 /*
 Program Id: myschema
 
@@ -3713,11 +3597,65 @@ Usage:  See usage function output.
 
 RCS Header
 ----------
-$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.ec,v 2.379 2019/04/30 10:38:06 art Exp $
+$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.ec,v 2.393 2020/05/10 17:39:21 art Exp $
 
 RCS Log
 -------
 $Log: myschema.ec,v $
+Revision 2.393  2020/05/10 17:39:21  art
+Fixed problem with support functions for Datablade supplied Secondary Access Methods
+were being written to the procedure file. However, the Access Method definitions 
+required those functions to already exist. Changed so that functions mentioned in 
+sysams are written to the main file along with the AMS definition. Thanks to Kenneth
+Penza for pointing out the issue.
+
+Revision 2.392  2020/05/07 14:24:34  art
+Added new option --no-private-synonyms to exclude private synonyms from the
+output.
+Thanks to Ognjen Orel for the suggestion.
+
+Revision 2.391  2020/04/27 15:11:17  art
+Removed references to unimplemented system call isastream() and its include file stropts.h
+It was only used for information output and was no-op for several years.
+
+Revision 2.390  2020/04/14 15:26:30  art
+Added --help as a valid option. Just thought it was a good idea.
+
+Revision 2.389  2020/04/12 15:49:31  art
+Changed one of the queries related to --dependency-order because some early CSDK v3.50 releases \
+did not recognize ORDER SIBLINGS BY and rejects the original code. That query is now an execute
+immediate so it is passed to the engine by the compiler. Thanks to Mark Collins for exposing the
+problem.
+
+Revision 2.388  2019/12/04 16:56:33  art
+Fixed extendable output for --infrastructure.
+
+Revision 2.387  2019/12/03 15:15:39  art
+Fixed an error message. Thanks to Paul Watson for pointing it out.
+
+Revision 2.386  2019/11/26 20:59:40  art
+Fixed a typo in the usage for --constraint-file
+
+Revision 2.385  2019/11/18 22:57:47  art
+Fixed REVOKE ... AS <owner> to conform to -O -A & --set-owner.
+Added AS <owner> to REVOKEs for sequences.
+
+Revision 2.384  2019/11/18 12:31:28  art
+Fixed datetime printouts and improved handling of distinct types.
+
+Revision 2.383  2019/09/17 14:43:08  art
+Added support for the new TSTAMP distinct type.
+
+Revision 2.382  2019/09/13 15:46:24  art
+Added support for the v14.10.FC2 partial index feature!
+
+Revision 2.381  2019/09/10 16:42:03  art
+Moved UDT CREATE TYPE statements to the main file, GRANTS on TYPES to the grant file.
+Cleaned format for DISTINCT TYPEs.
+
+Revision 2.380  2019/08/26 14:21:32  art
+Fixed support for security policy display.
+
 Revision 2.379  2019/04/30 10:38:06  art
 Added --view-only to generate only DDL for views and their associated
 triggers.
@@ -3830,204 +3768,6 @@ Fixed timeseries printout to eliminate the 'size' clause.
 Revision 2.350  2017/02/26 19:16:45  art
 Updated copyright.
 
-Revision 2.349  2016/12/13 23:51:19  art
-Added support for unencrypted storage spaces when encrypted storage is enabled (12.10.xC8+).
-Added new option --no-check to output CHECK constraints with the NOVALIDATE option for
-migrating databases (effective only on a populated table created without CHECK constraints.
-
-Revision 2.348  2016/11/28 00:37:38  art
-Added new option, --keep-generated-names, to create constraints with the names auto-generated
-in the existing schema. The default is to not explicitely name constraints that have generated
-names.
-
-Revision 2.347  2016/07/28 21:52:16  art
-Fixed processing of --myexport-escape option.
-
-Revision 2.346  2016/06/30 13:40:03  art
-Completed --myexport-escape.
-
-Revision 2.345  2016/06/30 13:25:02  art
-Added new option, --myexport-escape to set the escape character for myexport/myimport
-scripts. The default escape character is backslash (\).
-
-Revision 2.344  2016/04/11 17:58:49  art
-Fixed problem with ON clause not preceded by a space if --wrap-at -1 passed. Thanks to
-Cesar Martins for reporting the problem.
-
-Revision 2.343  2015/11/25 16:46:12  art
-Fixed a problem with certain triggers being formatted incorrectly.
-Thanks to Snorri Bergmann for submitting this one.
-
-Revision 2.342  2015/11/24 17:13:28  art
-Fixed routine owner handling where there are "--" comments embedded in the parameter list.
-Fixed the column list included in UPDATE STATISTICS LOW when -u is passed.
-Fixed an issue with the DROP statement not printing ROW type parameters when --drop-proc is passed.
-Thanks to David Link and Snorri Bergmann for pointing these out.
-
-Revision 2.341  2015/07/16 21:23:32  art
-Fixed --dependency-order to work if there are more than one temp dbspace.  Thanks
-to John Miller for getting me past the hurdle.
-
-Revision 2.340  2015/07/07 15:14:36  art
-Added ORDER BY clauses for more consistent output for sequences, types, and casts.
-
-Revision 2.339  2015/07/07 14:29:45  art
-Added some diagnostics.  Protected extended type code from being executed on a v7 server.
-
-Revision 2.338  2015/05/26 11:17:06  art
-Added generation of privilege statements for views.  Don't know how it's
-been missing for all these years.  Thanks to David Ansel for the heads up.
-
-Revision 2.337  2015/05/13 22:21:12  art
-Added new options --set-min-extent=# and --set-min-nextent=# to control
-the extent sizing for small or empty tables.  Thanks to Fernando Oliveira
-for the suggestion.
-
-Revision 2.336  2015/05/11 14:01:13  art
-Updated copyright statement.
-
-Revision 2.335  2015/05/08 12:44:51  art
-Addeds support for "COLLECTION TABLE" syntax.
-Fixed display of oddball types (UDTs silently based on CHAR and VARCHAR and
-new extended types that do not display a maximum size).
-Added support for new longlvarchar type (lvarchar with maximum length of 2GB)
-
-Revision 2.334  2015/05/07 13:36:35  art
-Added code to print out VTI Access Method parameter lists for virtual tables.
-
-Revision 2.333  2015/04/14 18:14:26  art
-Fixed handling of BSON conversion functional indexes (using the bson_value_*() functions).
-All except the new bson_value_float() function 'cause I don't have a copy of v12.10.xC5
-to get the "special" procid for that function from.  I do wish IBM would stop breaking
-their own protocols and had registered these functions in sysprocedures like good
-boys and girls!
-
-Revision 2.332  2015/04/13 22:43:19  art
-Changed getTableCount() to count all of sysptnhdr since there is no longer
-any way to identify tables.  This fixed a problem causing runs with -m
-to either crash or report a spurious -1215 error.
-
-Revision 2.331  2015/03/25 15:41:03  art
-Added new option, --aggregates, to print out user defined aggregations.
-
-Revision 2.330  2015/02/27 19:53:14  art
-Fixed length printout for LVARCHAR and other variable UDTs.
-
-Revision 2.329  2014/11/25 15:31:57  art
-Performance improvement when -l is specified by reducing the dependence on sysmaster.
-
-Revision 2.328  2014/11/07 12:09:59  art
-Fixed a problem causing two indexes with the same key to be generated when a
-has a unique constraint and one of two or more foreign keys using the same
-key.
-
-Revision 2.327  2014/11/04 15:34:01  art
-Fixed handling of very long procedure argument lists.
-
-Revision 2.326  2014/11/02 22:14:58  art
-Modified the --dependency-order to protect against dependency loops and self-
-referencing tables which were causing myschema to abort.  Also modified the code
-to use a bit less temp space calculating this option.
-
-Revision 2.325  2014/10/21 03:19:41  art
-Fixed a problem I found at one client. I have found orphaned indexes.
-Disabled indexes with a generated name that were created by a constraint,
-but the constraint was no longer in existence.
-
-Revision 2.324  2014/09/21 22:38:52  art
-Typo,
-
-Revision 2.323  2014/09/21 22:35:26  art
-New option --no-validate added. When specified all FOREIGN KEY constrataints
-will be generated with the NOVALIDATE clause included.
-
-Revision 2.322  2014/09/19 16:25:21  art
-Fixed ROW type column printouts.
-
-Revision 2.321  2014/08/31 01:49:24  art
-Added new option --myexport-delimiter to specify the delimiter character
-for the dbexport header and for the myexport/myimport external table
-DDl scripts when -l and/or myexport-scripts/myexport-express are passed.
-
-Revision 2.320  2014/08/31 01:23:13  art
-Removed privilege GRANT statements for views.  Not really needed.
-Removed printing of SETSESSIONAUTH privilege for the owner of the database.
-Not needed and it will fail.  If target db has a different owner, likely
-the intent is not to allow the privilege to the owner of the source
-schema anyway.
-
-Revision 2.319  2014/08/20 01:45:34  art
-Fixed ordering of SYNONYMs when --dependency-order is invoked.
-
-Revision 2.318  2014/08/20 01:36:42  art
-Modified --dependency-order so that views sort after tables.
-
-Revision 2.317  2014/08/20 00:23:40  art
-Fixed --dependency-order.  Was creating duplicated DDl for tables that depend on more than one table (ie have multiple foreign keys).
-
-Revision 2.316  2014/08/07 22:36:57  art
-Addressed problem with --no-audit-tabs.
-
-Revision 2.315  2014/07/29 02:58:04  art
-Eliminated audit triggers and procedures if --no-audit-tabs is passed.
-
-Revision 2.314  2014/07/29 01:10:58  art
-Fixed the ESCAPE option to external table definitions for v11.70 due to a
-documentation error I followed.
-
-Revision 2.313  2014/07/27 18:20:14  art
-Fixed myexport/myimport scripts output for tables defined OF TYPE.
-
-Revision 2.312  2014/07/27 03:03:04  art
-Fixed handling of blobspace blobs in myexport/myimport scripts.
-Added undocumented option, --no-audit-tabs='*match_string*'
-option to use when a schema for myexport on a database that
-has been instrumented with my trigger based audit tables.
-
-Revision 2.311  2014/07/22 17:54:27  art
-Fixed external table definitions for --myexport-scripts for v11.70.
-
-Revision 2.310  2014/03/18 15:24:05  art
-Added support for GRANT SETSESSIONAUTH.  FYI: Not supported by dbschema!
-
-Revision 2.309  2014/02/03 14:49:38  art
-Fixed a bug that causes some indexes to not print. Thanks to Mike Walker!
-
-Revision 2.308  2014/01/08 11:58:11  art
-Added support for indexes on external tables.  You can now (v12.10.xC2) create
-disabled indexes on an external table so IWA can have the key hints for determining
-fact table versus dimension table when data is loaded from an external table.
-
-Revision 2.307  2013/12/30 18:02:57  art
-Formatting.
-
-Revision 2.306  2013/12/30 17:57:42  art
-Trimmed change history.
-
-Revision 2.305  2013/12/30 17:53:22  art
-Fixed handling of Rolling Range/Interval partitions (at least until I hear
-back from IBM that they've changed the parser to match the documentation.
-The server won't accept some combinations of optional clauses that are
-valid according to the documentation.
-
-Revision 2.304  2013/12/29 20:03:19  art
-Added support for v12.10 ROLLING fragments DETACH and DISCARD keywords.
-Support for DETACH (ANY|INTERVAL FIRST|INTERVAL ONLY) no in there yet
-because the documented syntax doesn't work!
-
-Revision 2.303  2013/12/24 17:29:42  art
-Fixed some compile time warnings on HPUX.
-
-Revision 2.302  2013/12/20 16:45:37  art
-Fixed problem correctly minimizing extent sizing if the
-actual number of pages is zero.  Updated copyright notice.
-
-Revision 2.301  2013/11/20 15:18:51  art
-Added #define of atoll() to strtoll() for HPUX users in the header file.
-
-Revision 2.300  2013/10/29 11:12:35  art
-Fixed the last fix.
-
 */
 
 #if defined( _AIX )  /* Needed as AIX defines a locale control structure loc_t */
@@ -4045,7 +3785,6 @@ Fixed the last fix.
 #include <limits.h>
 #include <ctype.h>
 #include <errno.h>
-#include <stropts.h>
 #include "getopt.h"
 
 EXEC SQL INCLUDE sqlhdr;
@@ -4061,9 +3800,9 @@ EXEC SQL INCLUDE myschema.eh;
 
 EXEC SQL INCLUDE prototypes.h;
 
-static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.ec,v 2.379 2019/04/30 10:38:06 art Exp $";
+static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.ec,v 2.393 2020/05/10 17:39:21 art Exp $";
 #define Version "6.32"
-#define Revision "$Revision: 2.379 $"
+#define Revision "$Revision: 2.393 $"
 
 #if ! (defined( __DGUX__ ) & defined( __ix86 ))
 extern int optind;
@@ -4160,14 +3899,14 @@ int main(int argc, char *argv[])
         { "host", required_argument, (int *)NULL, 'h' },
         { "database", required_argument, (int *)NULL, 'd' },
         { "table", required_argument, (int *)NULL, 't' },
+        { "distributions-file", optional_argument, (int *)NULL, 'U' },
         { "primary", required_argument, (int *)NULL, 0x100 },
         { "secondary", required_argument, (int *)NULL, 0x101 },
-        { "grantfile", required_argument, (int *)NULL, 0x106 },
-        { "distributions-file", optional_argument, (int *)NULL, 'U' },
         { "user", required_argument, (int *)NULL, 0x102 },
         { "passwd", required_argument, (int *)NULL, 0x103 },
         { "filtering", no_argument, (int *)NULL, 0x104 },
         { "simple-fragments", no_argument, (int *)NULL, 0x105 },
+        { "grantfile", required_argument, (int *)NULL, 0x106 },
 	{ "no-extent-clause", no_argument, (int *)NULL, 0x107 },
 	{ "set-owner", required_argument, (int *)NULL, 0x108 },
 	{ "no-ags-procs", no_argument, (int *)NULL, 0x109 },
@@ -4214,6 +3953,8 @@ int main(int argc, char *argv[])
 	{ "no-proc-cleaning", no_argument, (int *)NULL, 0x140 },
 	{ "synonym-file", required_argument, (int *)NULL, 0x141 },
 	{ "views-only", no_argument, (int *)NULL, 0x142 },
+	{ "help", no_argument, (int *)NULL, 0x143 },
+	{ "no-private-synonyms", no_argument, (int *)NULL, 0x144 },
         { (char *)NULL, no_argument, (int *)NULL, -1 }
     };
     int longint;
@@ -4227,6 +3968,7 @@ int main(int argc, char *argv[])
     int vers;
     int real_ncols;
     string dbstmp[129], tmpstr[1025];
+    string syssecpolicy[129], prev_syssecpolicy[129];
     EXEC SQL END DECLARE SECTION;
 
     char itabname[129];
@@ -4734,6 +4476,13 @@ int main(int argc, char *argv[])
 	    NoSequences = TRUE;
 	    NoProcs = TRUE;
 	    break;
+	case 0x143:
+	    usage( argv[0] );
+	    exit( 0 );
+	    break;
+	case 0x144:
+	    NoPrivSyns = TRUE;
+	    break;
         case '?':
         default:
             errflag++;
@@ -4957,10 +4706,7 @@ int main(int argc, char *argv[])
         optind++;
         gotfile1 = TRUE;
     } else if (!gotfile1) {
-        if (isastream( fileno( outfile ) ) && !isatty( fileno( outfile ) ))
-            strcpy( filename, "pipe" );
-        else
-            strcpy( filename, "stdout" );
+	strcpy( filename, "stdout" );
     }
     outfile3 = outfile2 = outfile;
     TrigFile = ProcFile = ViewFile = IndexFile = ConstrFile = SynonymFile = outfile;
@@ -4992,10 +4738,7 @@ int main(int argc, char *argv[])
 	}
         optind++;
     } else if (!gotfile2) {
-        if (isastream( fileno( outfile2 ) ) && !isatty( fileno( outfile2 ) ))
-            strcpy( filename2, "pipe" );
-        else
-            strcpy( filename2, "stdout" );
+	strcpy( filename2, "stdout" );
     }
 
     /* File for update statistics commands. */
@@ -5145,7 +4888,7 @@ int main(int argc, char *argv[])
 	    ConstrFile = fopen( ConstrFileName, "w" );
 	    if (!ConstrFile) {
 		fprintf( stderr,
-			 "Cannot open trigger output file: %s.\n",
+			 "Cannot open constraint output file: %s.\n",
 			 ConstrFileName );
 		rexit(3);
 	    }
@@ -5310,6 +5053,9 @@ int main(int argc, char *argv[])
 	if (NoAuditTabs != 0) {
 	    fprintf( stderr, "Audit tables, triggers, and procedures ignored.\n" );
 	    fflush( stderr );
+	}
+	if (NoPrivSyns == TRUE) {
+	    fprintf( stderr, "Private synonyms ignored.\n" );
 	}
         if (NoExtentClause != 0) {
 	    fprintf( stderr, "Extent clauses deselected.\n" );
@@ -5820,12 +5566,16 @@ EXEC SQL IFNDEF vers_1150;
 		exit(1);
 	    }
 
-	    EXEC SQL INSERT INTO hierarchy1
-		SELECT ctabid, ptabid, tabtype, LEVEL as hlevel 
-		FROM hierarchy
-		START WITH ptabid IS NULL
-		CONNECT BY PRIOR ctabid = ptabid
-		ORDER SIBLINGS BY ctabid;
+	    snprintf( tmpstr,
+	    	      sizeof tmpstr,
+		      "INSERT INTO hierarchy1 "
+		      "SELECT ctabid, ptabid, tabtype, LEVEL as hlevel "
+		      "FROM hierarchy "
+		      "START WITH ptabid IS NULL "
+		      "CONNECT BY PRIOR ctabid = ptabid "
+		      "ORDER SIBLINGS BY ctabid; " );
+
+	    EXEC SQL EXECUTE IMMEDIATE :tmpstr;
 	    if (sqlca.sqlcode != 0) {
 		fprintf( stderr, 
 			 "Error organizing hierarchy map! Error: %d.\n",
@@ -5889,10 +5639,11 @@ EXEC SQL ENDIF;
 		} else {
 		    strcat( statement, " -1, ' ', " );
 		}
+		/* Fetch security policy details. */
 		if (major_vers >= 11) {
-		    strcat( statement, "a.secpolicyid, " );
+		    strcat( statement, "a.secpolicyid, ss.secpolicyname, " );
 		} else {
-		    strcat( statement, "0, " );
+		    strcat( statement, "0, '' " );
 		}
 		strcat( statement, "b.extended_id, " );
 
@@ -5939,7 +5690,8 @@ EXEC SQL ENDIF;
                     " outer (\"informix\".sysinherits i, "
                     " \"informix\".systables p), "
                     " outer \"informix\".sysxtdtypes sx, "
-                    " outer \"informix\".sysams am " );
+                    " outer \"informix\".sysams am, "
+		    " outer \"informix\".syssecpolicies ss " );
 	    if (doOrder == DependOrder) {
 		strcat( statement,
 			", hierarchy2 as h " );
@@ -5989,6 +5741,7 @@ EXEC SQL ENDIF;
             strcat( statement, "AND i.parent = p.tabid " );
             strcat( statement, "AND a.type_xid = sx.extended_id " );
             strcat( statement, "AND a.am_id = am.am_id " );
+	    strcat( statement, "AND a.secpolicyid = ss.secpolicyid " );
         } else {
             /* Force an invalid outer join to get NULLs for Universal columns */
             strcat( statement,
@@ -6089,7 +5842,7 @@ EXEC SQL ENDIF;
 			fflush( outfile );
 			fprintf( stderr, "Processing user defined types.\n" );
 		    }
-                    print_types( outfile2 );
+                    print_types( outfile, outfileG );
 		}
                 if (!NoCasts) {
 		    if (verbose) {
@@ -6111,8 +5864,13 @@ EXEC SQL ENDIF;
 		    fflush( outfile );
 		    fprintf( stderr, "Processing functions.\n" );
 		}
-		if (!NoProcs)
-		    print_procedures( ProcFile, outfileG == outfile2 ? ProcFile : outfileG, ptempl, grantas, 1 );
+		if (!NoProcs) {
+		  /* Print all Access Method Support functions to the main output file. */
+		  print_procedures( outfile, outfileG == outfile2 ? ProcFile : outfileG, ptempl, grantas, TRUE, TRUE );
+		  /* Print all other Functions to the procedure file if any. */
+		  print_procedures( ProcFile, outfileG == outfile2 ? ProcFile : outfileG, ptempl, grantas, TRUE, FALSE );
+		}
+
 		if (verbose) {
 		    fflush( outfile );
 		    fprintf( stderr, "Processing user defined access methods.\n" );
@@ -6239,6 +5997,7 @@ EXEC SQL ENDIF;
 		:systables.statchange indicator systables.statind,
 		:systables.statlevel indicator systables.statlevelind,
 		:systables.secpolicyid,
+		:syssecpolicy,
                 :syscolumns.extended_id,
 		:syscolumns.colattr,
                 :systables.am_owner,
@@ -6550,8 +6309,8 @@ EXEC SQL ENDIF;
                                     }
 				    if (prev.secpolicyid > 0) {
 					fprintf( outfile,
-						 " SECURITY POLICY %d\n",
-						 prev.secpolicyid );
+						 " SECURITY POLICY %s\n",
+						 prev_syssecpolicy );
 				    }
 				    if (!no_storage_opt)
 					fprintf( outfile,
@@ -7034,18 +6793,30 @@ EXEC SQL ENDIF;
                                     print_violations( outfile );
                                 if (prev.tabtype[0] == 'T' && revauths)
                                     if (!stripowner)
+				      if (grantas)
                                         fprintf( outfileG,
                                                  "REVOKE ALL ON \"%s\".%s "
                                                  "FROM public AS \"%s\";\n",
                                                  prev.owner,
                                                  delimident( prev.tabname ),
 						 prev.owner );
-                                    else
+				      else
+                                        fprintf( outfileG,
+                                                 "REVOKE ALL ON \"%s\".%s "
+                                                 "FROM public;\n",
+                                                 prev.owner,
+                                                 delimident( prev.tabname ) );
+                                    else if (grantas)
                                         fprintf( outfileG,
                                                  "REVOKE ALL ON %s FROM "
                                                  "public AS \"%s\";\n",
                                                  delimident( prev.tabname ),
 						 prev.owner );
+				    else
+                                        fprintf( outfileG,
+                                                 "REVOKE ALL ON %s FROM "
+                                                 "public;\n",
+                                                 delimident( prev.tabname ) );
                                 if (ids_server) {
                                     if (prev.xtd_ind >= 0 && Universal) {
                                         print_alters( outfile, pc );
@@ -7079,6 +6850,7 @@ EXEC SQL ENDIF;
 		    memset( &prev, 0, sizeof prev );
                     memcpy( &prev, &systables, sizeof prev );
 		    strcpy( prev_owner, original_owner );
+		    strcpy( prev_syssecpolicy, syssecpolicy );
 
 		    systables.vercols_flag = 0;
 		    systables.replcheck_flag = 0;
@@ -7325,8 +7097,11 @@ EXEC SQL ENDIF;
 			    }
                         }
                         break;
-                        case 'S':
                         case 'P':
+			  if (NoPrivSyns == TRUE) {
+			        continue;
+			  }
+                        case 'S':
 			    if (verbose) {
 				fflush( outfile );
 				fprintf( stderr, "    Processing synonym %s.\n", systables.tabname );
@@ -7566,11 +7341,11 @@ EXEC SQL ENDIF;
         if (Universal) {
             print_langauths( outfileG );
             if (!NoTypes)
-                print_types( outfile );
-            print_procedures( ProcFile, outfileG == outfile ? ProcFile : outfileG, ptempl, grantas, 1 );
+                print_types( outfile, outfileG );
+            print_procedures( ProcFile, outfileG == outfile ? ProcFile : outfileG, ptempl, grantas, TRUE, FALSE );
         }
     } else if (TypesOnly) {
-        print_types( outfile );
+        print_types( outfile, outfileG );
     }
     /* Now do aggregates and procedures. */
     if (!doreorg && !TypesOnly) {
@@ -7586,7 +7361,7 @@ EXEC SQL ENDIF;
 		fflush( outfile );
 		fprintf( stderr, "Processing procedures.\n" );
 	    }
-            print_procedures( ProcFile, outfileG == outfile ? ProcFile : outfileG, ptempl, grantas, 0 );
+            print_procedures( ProcFile, outfileG == outfile ? ProcFile : outfileG, ptempl, grantas, FALSE, FALSE );
 	}
         if (tflag || doall) {
 	    if (verbose) {
@@ -7711,17 +7486,20 @@ int read_pwd( char *pwd_param )
     return 1;
 }
 
-/119            0           0     0     644     46074     `
+/119            0           0     0     644     46403     `
 /* print_indexes.ec - Print out indexes for a table.
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_indexes.ec,v 2.72 2018/12/31 22:04:29 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_indexes.ec,v 2.73 2019/09/13 15:46:24 art Exp $
 
    RCS Log:
    --------
    $Log: print_indexes.ec,v $
+   Revision 2.73  2019/09/13 15:46:24  art
+   Added support for the v14.10.FC2 partial index feature!
+
    Revision 2.72  2018/12/31 22:04:29  art
    Making changes to get myschema to compile/link under GCC v7+
 
@@ -8019,7 +7797,7 @@ int read_pwd( char *pwd_param )
 
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_indexes.ec,v 2.72 2018/12/31 22:04:29 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_indexes.ec,v 2.73 2019/09/13 15:46:24 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #if defined( _AIX ) /* Needed as AIX defines a locale control structure loc_t */
@@ -8071,7 +7849,7 @@ void print_indexes( FILE *outfile, FILE *distfile, int SimpleFrags )
     EXEC SQL BEGIN DECLARE SECTION;
     short am_ind, am_name_ind, opcl_ind, state_ind, keyind;
     int amid, defopclass;
-    string am_name[IDBYTES], lastidx[IDBYTES], state[2];
+    string am_name[IDBYTES], lastidx[IDBYTES], state[2], Partial[11];
 EXEC SQL IFNDEF NOINT8;
     lvarchar amparam[4096];
     lvarchar keystring[4096];
@@ -8631,6 +8409,10 @@ EXEC SQL ENDIF;
 			    PrintParts = FALSE;
 			else
 			    PrintParts = TRUE;
+			if (ifragments.flags & 0x8000000) 
+			    strcpy( Partial, " INDEX OFF" );
+			else
+			    Partial[0] = (char)0;
 			if (ifragments.strategy[0] == 'I') {
 			    /* Index in a single dbspace. */
 			    fprintf( outfile,
@@ -8646,10 +8428,11 @@ EXEC SQL ENDIF;
 				/* List fragmentation, partition list. */
 				if (ifragments.evalpos > 0) fprintf( outfile, ", \n" );
 				fprintf( outfile,
-					 "  PARTITION %s %s IN %s",
+					 "  PARTITION %s %s IN %s%s",
 					 ifragments.partition,
 					 iblobbuff.buff,
-					 ifragments.dbspace );
+					 ifragments.dbspace,
+					 Partial );
 			    }
 			    continue;
 			} else if (ifragments.strategy[0] == 'N') {
@@ -8705,10 +8488,11 @@ EXEC SQL ENDIF;
 			    } else {
 				if (ifragments.evalpos > 0) fprintf( outfile, ", \n" );
 				fprintf( outfile,
-					 "  PARTITION %s %s IN %s",
+					 "  PARTITION %s %s IN %s%s",
 					 ifragments.partition,
 					 iblobbuff.buff,
-					 ifragments.dbspace );
+					 ifragments.dbspace,
+					 Partial );
 			    }
 			    continue;
 			} else if (ifragments.strategy[0] == 'R') {
@@ -8749,23 +8533,25 @@ EXEC SQL ENDIF;
 					 " FRAGMENT BY EXPRESSION \n  " );
 				if (major_vers >= 10 && PrintParts)
 				    fprintf( outfile,
-					     " PARTITION %s %s IN %s",
+					     " PARTITION %s %s IN %s%s",
 					     ifragments.partition,
 					     iblobbuff.buff,
-					     ifragments.dbspace );
+					     ifragments.dbspace,
+					     Partial );
 				else {                                      
-				    fprintf( outfile, "%s IN %s", iblobbuff.buff, ifragments.dbspace );
+				    fprintf( outfile, "%s IN %s%s", iblobbuff.buff, ifragments.dbspace, Partial );
 				}
 			    } else {
 				fprintf( outfile, ", \n  " );
 				if (major_vers >= 10 && PrintParts)
 				    fprintf( outfile,
-					     " PARTITION %s %s IN %s",
+					     " PARTITION %s %s IN %s%s",
 					     ifragments.partition,
 					     iblobbuff.buff,
-					     ifragments.dbspace );
+					     ifragments.dbspace,
+					     Partial );
 				else {                                  
-				    fprintf( outfile, "%s IN %s", iblobbuff.buff, ifragments.dbspace );
+				    fprintf( outfile, "%s IN %s%s", iblobbuff.buff, ifragments.dbspace, Partial );
 				}
 			    }
 			}
@@ -9047,6 +8833,7 @@ void print_indexstate( FILE *outfile, char *state )
 	  break;
     }
 }
+
 /137            0           0     0     644     11175     `
 /* print_userauths.ec - Print user level permissions.
 */
@@ -9603,17 +9390,27 @@ int obtainidxsize( char *db, char *tb, int tabno, int *len, double *rows )
 
 
 
-/175            0           0     0     644     29132     `
+/175            0           0     0     644     31682     `
 /* print_procedures.ec - Print out stored procedure body.
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_procedures.ec,v 2.67 2019/04/23 18:25:49 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_procedures.ec,v 2.69 2020/05/10 17:39:21 art Exp $
 
    RCS Log:
    --------
    $Log: print_procedures.ec,v $
+   Revision 2.69  2020/05/10 17:39:21  art
+   Fixed problem with support functions for Datablade supplied Secondary Access Methods
+   were being written to the procedure file. However, the Access Method definitions 
+   required those functions to already exist. Changed so that functions mentioned in 
+   sysams are written to the main file along with the AMS definition. Thanks to Kenneth
+   Penza for pointing out the issue.
+
+   Revision 2.68  2020/05/08 16:38:35  art
+   Fixed problem handling databases with multi-byte characters.
+
    Revision 2.67  2019/04/23 18:25:49  art
    Improved handling of comments embedded in the proc create lines.
 
@@ -9863,7 +9660,7 @@ int obtainidxsize( char *db, char *tb, int tabno, int *len, double *rows )
 
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_procedures.ec,v 2.67 2019/04/23 18:25:49 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_procedures.ec,v 2.69 2020/05/10 17:39:21 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -9892,7 +9689,7 @@ static inline __attribute__((always_inline)) void cmmt_copy( char *targ, char *s
 
 extern int NoAuditTabs;
 
-void print_procedures( FILE *outfile, FILE *outfileG, char *ptempl, int grantas, int funcs )
+void print_procedures( FILE *outfile, FILE *outfileG, char *ptempl, int grantas, int funcs, int doams )
 {
     EXEC SQL BEGIN DECLARE SECTION;
     sysprocedures_t sysprocedures;
@@ -9922,6 +9719,34 @@ void print_procedures( FILE *outfile, FILE *outfileG, char *ptempl, int grantas,
 	return;
 
     if (funcs) {
+	EXEC SQL CREATE TEMP TABLE ams_procs( proc_id int );
+	if (sqlca.sqlcode < 0) {
+	  fprintf( stderr,
+		   "Error creating ams_procs temp table.  "
+		   "SQLCode=%d, ISAM=%d.\n",
+		   sqlca.sqlcode,
+		   sqlca.sqlerrd[1] );
+	  rexit(88);
+	}
+	EXEC SQL insert into ams_procs SELECT am_create FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_drop FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_open FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_close FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_insert FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_delete FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_update FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_stats FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_scancost FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_check FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_beginscan FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_endscan FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_rescan FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_getnext FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_getbyid FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_build FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_init FROM sysams WHERE am_type = "S" ;
+	EXEC SQL insert into ams_procs SELECT am_truncate FROM sysams WHERE am_type = "S" ;
+	
 	sprintf( stmt,
 		 "SELECT  "
 		 "       procname, "
@@ -9935,21 +9760,24 @@ void print_procedures( FILE *outfile, FILE *outfileG, char *ptempl, int grantas,
 		 "       numargs, "
 		 "       %s, "
 		 "       %s "
-		 "FROM \"informix\".sysprocedures "
+		 "FROM \"informix\".sysprocedures as sp "
 		 "WHERE procname MATCHES ? "
+		 " %s "
 		 " %s "
 		 " %s "
 		 " %s "
 		 " %s "
 		 "  AND mode NOT IN ('P', 'd', 'r', 'o') ",
 		 (Universal) ? "isproc" : "'t'",
-		 (Universal) ? "paramtypes::lvarchar(32000)" : "''::varchar",
+		 (Universal) ? "paramtypes::lvarchar(4096)" : "''::varchar",
 		 (Universal) ? "  AND isproc = 'f' " : "",
 		 (no_blade_funcs) ? " AND (externalname NOT MATCHES '*/extend/*' OR externalname IS NULL) " : "",
 		 (NoAuditTabs) ? " AND procname NOT MATCHES '*_[diu]trgprc'" : "",
+		 (doams) ? " AND procid in (SELECT DISTINCT proc_id FROM ams_procs where proc_id > 0) "
+		         : " AND procid NOT in (SELECT DISTINCT proc_id FROM ams_procs where proc_id > 0) ",
 		 (no_ags_procs) ? "  AND procname NOT MATCHES 'deb_*' AND procname NOT MATCHES 'ssd_pr*'  " : "" );
     } else {
-	sprintf( stmt,
+	  sprintf( stmt,
 		 "SELECT  "
 		 "       procname, "
 		 "       owner, "
@@ -9977,9 +9805,9 @@ void print_procedures( FILE *outfile, FILE *outfileG, char *ptempl, int grantas,
 		 (no_ags_procs) ? "  AND procname NOT MATCHES 'deb_*' " : "" );
     }
     if (doOrder == NameOrder)
-	strcat( stmt, "ORDER BY procname " );
+	strcat( stmt, "ORDER BY procname;\n " );
     else
-	strcat( stmt, "ORDER BY procid " );
+	strcat( stmt, "ORDER BY procid;\n " );
 
     EXEC SQL PREPARE proc_stmt FROM :stmt;
     if (sqlca.sqlcode < 0) {
@@ -10344,6 +10172,9 @@ void print_procedures( FILE *outfile, FILE *outfileG, char *ptempl, int grantas,
 
 	fprintf( outfile, "\n" );
 	fflush( outfile );
+    }
+    if (funcs) {
+      EXEC SQL DROP TABLE ams_procs;
     }
 
 }
@@ -13180,17 +13011,20 @@ char *frstok2( char *str, char *delp );
 char *gettok2( void );
 #endif
 
-/265            0           0     0     644     6060      `
+/265            0           0     0     644     6268      `
 /* return_extended.ec - Return extended type name.
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/myschema.d/RCS/return_extended.ec,v 1.17 2017/04/05 14:17:15 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/return_extended.ec,v 1.18 2019/11/18 12:30:35 art Exp $
 
    RCS Log:
    --------
    $Log: return_extended.ec,v $
+   Revision 1.18  2019/11/18 12:30:35  art
+   Fixed datetime printouts and improved handling of distinct types.
+
    Revision 1.17  2017/04/05 14:17:15  art
    Fixed error message printout.
 
@@ -13254,7 +13088,7 @@ char *gettok2( void );
 
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/myschema.d/RCS/return_extended.ec,v 1.17 2017/04/05 14:17:15 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/return_extended.ec,v 1.18 2019/11/18 12:30:35 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -13269,6 +13103,7 @@ EXEC SQL INCLUDE "myschema.eh";
 
 EXEC SQL INCLUDE prototypes.h;
 
+static long rt_first_time = 1;
 
 long return_extended(
     EXEC SQL IFNDEF NOINT8;
@@ -13292,21 +13127,20 @@ long return_extended(
     $PARAMETER string node[2];
     EXEC SQL ENDIF;
 {
-    static long first_time = 1;
-    
     EXEC SQL BEGIN DECLARE SECTION;
     static string stmt[1025];
     int seqno;
+    int found = 0;
     short i_name, i_seqno;
     string desc[257];
     string lclname[IDBYTES];
-    long length, maxlen;
+    long length, lcl_length, maxlen;
     EXEC SQL END DECLARE SECTION;
 
     if (!Universal)
 	return 0;
 
-    if (first_time) {
+    if (rt_first_time == 1) {
       /**
        ** We're using outer join with sysxtddesc for unnamed collection types
        ** and some built-in extended types like LVARCHAR that have no description.
@@ -13335,10 +13169,8 @@ long return_extended(
 		    sqlca.sqlerrd[1] );
 	   exit(22);
 	}
-	first_time = 0;
+	rt_first_time = 0;
     }
-
-    
 
     EXEC SQL OPEN c_xtd USING :extended_id;
     if (sqlca.sqlcode < 0) {
@@ -13353,13 +13185,14 @@ long return_extended(
     for (;;) {
 
 	EXEC SQL FETCH c_xtd
-	    INTO :owner, :lclname indicator i_name, :length, :maxlen, :mode, :seqno indicator i_seqno, :desc;
+	    INTO :owner, :lclname indicator i_name, :lcl_length, :maxlen, :mode, :seqno indicator i_seqno, :desc;
         if (replace_owners && extended_id > 20) {
 	    strcpy( owner, owner_override );
 	}
-	if (sqlca.sqlcode == SQLNOTFOUND)
+	if (sqlca.sqlcode == SQLNOTFOUND) {
+	  if (found == 0) length = 0;
 	    break;
-	else if (sqlca.sqlcode < 0) {
+	} else if (sqlca.sqlcode < 0) {
 	    fprintf( stderr,
 		     "Error FETCHING extended type query: %d, ISAM: %d.\n",
 		     sqlca.sqlcode,
@@ -13367,6 +13200,8 @@ long return_extended(
 	    exit(22);
 	}
 
+	found = 1;
+	length = lcl_length;
 	/**
 	 * If name is null - we have an unnamed collection type.  Use the description.
 	 * Note: If a collection desc exceeds 256 bytes may have to concatenate all
@@ -13760,17 +13595,21 @@ void print_casts( FILE *outfile )
     }
 }
 
-print_types.ec/ 0           0     0     644     20679     `
+print_types.ec/ 0           0     0     644     20895     `
 /* print_types.ec - Print out user-defined types and row-types
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/myschema.d/RCS/print_types.ec,v 1.15 2015/07/07 15:10:00 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_types.ec,v 1.16 2019/09/10 16:42:03 art Exp $
 
    RCS Log:
    --------
    $Log: print_types.ec,v $
+   Revision 1.16  2019/09/10 16:42:03  art
+   Moved UDT CREATE TYPE statements to the main file, GRANTS on TYPES to the grant file.
+   Cleaned format for DISTINCT TYPEs.
+
    Revision 1.15  2015/07/07 15:10:00  art
    Added ORDER BY clauses for more consistent output for sequences, types, and casts.
 
@@ -13841,7 +13680,7 @@ print_types.ec/ 0           0     0     644     20679     `
 
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/myschema.d/RCS/print_types.ec,v 1.15 2015/07/07 15:10:00 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_types.ec,v 1.16 2019/09/10 16:42:03 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -13909,7 +13748,7 @@ EXEC SQL END DECLARE SECTION;
 /* Externs */
 extern int grantas;
 
-void print_types( FILE *outfile )
+void print_types( FILE *outfile, FILE *grantfile )
 {
     EXEC SQL BEGIN DECLARE SECTION;
     syscasts_t cast;
@@ -14078,13 +13917,13 @@ void print_types( FILE *outfile )
 	}
 	if (stripowner)
 	    if (!grantas)
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE %s TO '%s'%s;\n\n",
 			 sysxtdtypeauth.typename,
 			 sysxtdtypeauth.grantee,
 			 sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "");
 	    else
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE %s TO '%s' AS '%s'%s;\n\n",
 			 sysxtdtypeauth.typename,
 			 sysxtdtypeauth.grantee,
@@ -14092,14 +13931,14 @@ void print_types( FILE *outfile )
 			 sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "" );
 	else
 	    if (!grantas)
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE '%s'.%s TO '%s'%s;\n\n",
 			 sysxtdtypeauth.owner,
 			 sysxtdtypeauth.typename,
 			 sysxtdtypeauth.grantee,
 			 sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "" );
 	    else
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE '%s'.%s TO '%s' AS '%s'%s;\n\n",
 			 sysxtdtypeauth.owner,
 			 sysxtdtypeauth.typename,
@@ -14289,13 +14128,13 @@ void print_types( FILE *outfile )
 	if (sysxtdtypeauth.auth[1] == 'u' || sysxtdtypeauth.auth[1] == 'U') {
 	    if (stripowner)
 		if (!grantas)
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT USAGE ON TYPE %s TO '%s'%s;\n\n",
 			     sysxtdtypeauth.typename,
 			     sysxtdtypeauth.grantee,
 			     sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "");
 		else
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT USAGE ON TYPE %s TO '%s' AS '%s'%s;\n\n",
 			     sysxtdtypeauth.typename,
 			     sysxtdtypeauth.grantee,
@@ -14303,14 +14142,14 @@ void print_types( FILE *outfile )
 			     sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "" );
 	    else
 		if (!grantas)
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT USAGE ON TYPE '%s'.%s TO '%s'%s;\n\n",
 			     sysxtdtypeauth.owner,
 			     sysxtdtypeauth.typename,
 			     sysxtdtypeauth.grantee,
 			     sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "" );
 		else
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT USAGE ON TYPE '%s'.%s TO '%s' AS '%s'%s;\n\n",
 			     sysxtdtypeauth.owner,
 			     sysxtdtypeauth.typename,
@@ -14321,13 +14160,13 @@ void print_types( FILE *outfile )
 	if (sysxtdtypeauth.auth[0] == 'n' || sysxtdtypeauth.auth[0] == 'N') {
 	    if (stripowner)
 		if (!grantas)
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT UNDER ON TYPE %s TO '%s'%s;\n\n",
 			     sysxtdtypeauth.typename,
 			     sysxtdtypeauth.grantee,
 			     sysxtdtypeauth.auth[0] == 'N' ? " WITH GRANT OPTION" : "" );
 		else
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT UNDER ON TYPE %s TO '%s' AS '%s'%s;\n\n",
 			     sysxtdtypeauth.typename,
 			     sysxtdtypeauth.grantee,
@@ -14335,14 +14174,14 @@ void print_types( FILE *outfile )
 			     sysxtdtypeauth.auth[0] == 'N' ? " WITH GRANT OPTION" : "" );
 	    else
 		if (!grantas)
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT UNDER ON TYPE '%s'.%s TO '%s'%s;\n\n",
 			     sysxtdtypeauth.owner,
 			     sysxtdtypeauth.typename,
 			     sysxtdtypeauth.grantee,
 			     sysxtdtypeauth.auth[0] == 'N' ? " WITH GRANT OPTION" : "" );
 		else
-		    fprintf( outfile,
+		    fprintf( grantfile,
 			     "GRANT UNDER ON TYPE '%s'.%s TO '%s' AS '%s'%s;\n\n",
 			     sysxtdtypeauth.owner,
 			     sysxtdtypeauth.typename,
@@ -14395,13 +14234,13 @@ void print_types( FILE *outfile )
 	}
 	if (stripowner)
 	    fprintf( outfile,
-		     "CREATE DISTINCT TYPE%s %s AS %s;\n",
+		     "CREATE DISTINCT TYPE%s %s AS %s;\n\n",
 		     create_conditionally ? " IF NOT EXISTS" : "",
 		     dtypes.name,
 		     dtypes.description );
 	else
 	    fprintf( outfile,
-		     "CREATE DISTINCT TYPE%s '%s'.%s AS %s;\n",
+		     "CREATE DISTINCT TYPE%s '%s'.%s AS %s;\n\n",
 		     create_conditionally ? " IF NOT EXISTS" : "",
 		     dtypes.owner,
 		     dtypes.name,
@@ -14468,13 +14307,13 @@ void print_types( FILE *outfile )
 	}
 	if (stripowner)
 	    if (!grantas)
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE %s TO '%s'%s;\n\n",
 			 sysxtdtypeauth.typename,
 			 sysxtdtypeauth.grantee,
 			 sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "");
 	    else
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE %s TO '%s' AS '%s'%s;\n\n",
 			 sysxtdtypeauth.typename,
 			 sysxtdtypeauth.grantee,
@@ -14482,14 +14321,14 @@ void print_types( FILE *outfile )
 			 sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "" );
 	else
 	    if (!grantas)
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE '%s'.%s TO '%s'%s;\n\n",
 			 sysxtdtypeauth.owner,
 			 sysxtdtypeauth.typename,
 			 sysxtdtypeauth.grantee,
 			 sysxtdtypeauth.auth[1] == 'U' ? " WITH GRANT OPTION" : "" );
 	    else
-		fprintf( outfile,
+		fprintf( grantfile,
 			 "GRANT USAGE ON TYPE '%s'.%s TO '%s' AS '%s'%s;\n\n",
 			 sysxtdtypeauth.owner,
 			 sysxtdtypeauth.typename,
@@ -14507,40 +14346,40 @@ void print_types( FILE *outfile )
 
 
 
-/285            0           0     0     644     18893     `
+/285            0           0     0     644     19926     `
 /* print_coltype.ec - 
-*/
+ */
 /*
-   RCS Header:
-   -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_coltype.ec,v 1.37 2018/06/22 16:30:05 art Exp $
+  RCS Header:
+  -----------
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_coltype.ec,v 1.39 2019/11/18 12:30:35 art Exp $
 
-   RCS Log:
-   --------
-   Revision 1.7  2003/10/29 16:13:12  kagel
-   Improved backward compatibility by IFDEFing out new ANSI host parameter
-   style parameter list in favor of old $parameter/K&R style list when NOINT8
-   is defined.
+  RCS Log:
+  --------
+  Revision 1.7  2003/10/29 16:13:12  kagel
+  Improved backward compatibility by IFDEFing out new ANSI host parameter
+  style parameter list in favor of old $parameter/K&R style list when NOINT8
+  is defined.
 
-   Revision 1.6  2002/10/03 15:52:33  kagel
-   Fixed calculation of varchar precision.
+  Revision 1.6  2002/10/03 15:52:33  kagel
+  Fixed calculation of varchar precision.
 
-   Revision 1.5  2001/10/31 21:39:09  kagel
-   Added a parameter for syscolumns instead of using the global version.  This
-   allows print_alters() to call this function also for specific columns after
-   a table is finished processing.
+  Revision 1.5  2001/10/31 21:39:09  kagel
+  Added a parameter for syscolumns instead of using the global version.  This
+  allows print_alters() to call this function also for specific columns after
+  a table is finished processing.
 
-   Revision 1.4  2001/10/30 14:38:54  kagel
-   Cosmetic changes.
+  Revision 1.4  2001/10/30 14:38:54  kagel
+  Cosmetic changes.
 
-   Revision 1.3  2001/10/29 18:37:25  kagel
-   Changes implementing support for collection types.
+  Revision 1.3  2001/10/29 18:37:25  kagel
+  Changes implementing support for collection types.
 
-   Revision 1.2  2001/09/25 17:52:19  kagel
-   Added support for ROW type columns.
+  Revision 1.2  2001/09/25 17:52:19  kagel
+  Added support for ROW type columns.
 
-   Revision 1.1  2001/09/25 14:24:55  kagel
-   Initial revision
+  Revision 1.1  2001/09/25 14:24:55  kagel
+  Initial revision
 
 
 */
@@ -14561,7 +14400,7 @@ EXEC SQL INCLUDE myschema.eh;
 
 EXEC SQL INCLUDE prototypes.h;
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_coltype.ec,v 1.37 2018/06/22 16:30:05 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_coltype.ec,v 1.39 2019/11/18 12:30:35 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 /* EXTERNS */
@@ -14570,657 +14409,697 @@ extern FILE *outfileMI;
 extern FILE *outfileME;
 
 void print_coltype(
-EXEC SQL IFNDEF NOINT8;
-    int is_rowtype,
-    FILE *outfile,
-    EXEC SQL BEGIN DECLARE SECTION;
-    PARAMETER long tabid,
-    PARAMETER char *tabname,
-    PARAMETER char *owner,
-    PARAMETER syscolumns_t syscolumns,
-    EXEC SQL END DECLARE SECTION;
-    int pc
-EXEC SQL ELSE;
-    is_rowtype,
-    outfile,
-    tabid,
-    tabname,
-    owner,
-    syscolumns,
-    pc
-EXEC SQL ENDIF;
-)
-EXEC SQL IFDEF NOINT8;
-    int is_rowtype;
-    FILE *outfile;
-    $parameter long tabid;
-    $parameter char *tabname;
-    $parameter char *owner;
-    $parameter syscolumns_t syscolumns;
-    int pc;
+		   EXEC SQL IFNDEF NOINT8;
+		   int is_rowtype,
+		   FILE *outfile,
+		   EXEC SQL BEGIN DECLARE SECTION;
+		   PARAMETER long tabid,
+		   PARAMETER char *tabname,
+		   PARAMETER char *owner,
+		   PARAMETER syscolumns_t syscolumns,
+		   EXEC SQL END DECLARE SECTION;
+		   int pc
+		   EXEC SQL ELSE;
+		   is_rowtype,
+		   outfile,
+		   tabid,
+		   tabname,
+		   owner,
+		   syscolumns,
+		   pc
+		   EXEC SQL ENDIF;
+		   )
+  EXEC SQL IFDEF NOINT8;
+int is_rowtype;
+FILE *outfile;
+$parameter long tabid;
+$parameter char *tabname;
+$parameter char *owner;
+$parameter syscolumns_t syscolumns;
+int pc;
 EXEC SQL ENDIF;
 {
-    char part1[30], part2[30], typeowner[UNAMELEN], typename[65536];
-    int p1, p2, pt1, pt2, fr1, fr2;
-    int ext;
-    char mode[2];
+  char part1[30], part2[30], typeowner[UNAMELEN], typename[65536];
+  int p1, p2, pt1, pt2, fr1, fr2;
+  int ext;
+  char mode[2];
 
-    EXEC SQL BEGIN DECLARE SECTION;
-    static char statement[2048];
-    EXEC SQL END DECLARE SECTION;
+  EXEC SQL BEGIN DECLARE SECTION;
+  static char statement[2048];
+  EXEC SQL END DECLARE SECTION;
 
-    switch ((syscolumns.coltype % 256)) {
-    case SQLCHAR:
-	if (syscolumns.extended_id == 0) 
-	    fprintf( outfile, "CHAR(%d)", syscolumns.collength );
-	else {
-	    ext = return_extended( syscolumns.extended_id, typeowner, typename, mode );
-	    if (!stripowner ) {
-		if (ext == 0)
-		    if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
-			fprintf( outfile, "\"%s\".%s",
-				 typeowner,
-				 typename );
-		    else
-			switch (syscolumns.extended_id) {
-			case 15:
-			case 16:
-			case 17:
-			case 24:
-			case 25:
-			case 26:
-			    fprintf( outfile, "\"%s\".%s",
-				     typeowner,
-				     typename );
-			    break;
-			default:
-			    fprintf( outfile, "\"%s\".%s(%d)",
-				     typeowner,
-				     typename,
-				     syscolumns.collength );
-			    break;
-			}
-		else
-		    fprintf( outfile, "\"%s\".%s", typeowner, typename );
-	    } else {
-		if (ext == 0)
-		    if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
-			fprintf( outfile, "%s", typename );
-		    else
-			switch (syscolumns.extended_id) {
-			case 15:
-			case 16:
-			case 17:
-			case 24:
-			case 25:
-			case 26:
-			    fprintf( outfile, "%s",
-				     typename );
-			    break;
-			default:
-			    fprintf( outfile, "%s(%d)",
-				     typename,
-				     syscolumns.collength );
-			    break;
-			}
-		else
-		    fprintf( outfile, "%s", typename );
+  if (syscolumns.extended_id != 0 )
+    ext = return_extended( syscolumns.extended_id, typeowner, typename, mode );
+  else
+    ext = 0;
+    
+  switch ((syscolumns.coltype % 256)) {
+  case SQLCHAR:
+    if (syscolumns.extended_id == 0) 
+      fprintf( outfile, "CHAR(%d)", syscolumns.collength );
+    else {
+      if (!stripowner ) {
+	if (ext == 0) {
+	  if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
+	    fprintf( outfile, "\"%s\".%s",
+		     typeowner,
+		     typename );
+	  else
+	    switch (syscolumns.extended_id) {
+	    case 15:
+	    case 16:
+	    case 17:
+	    case 24:
+	    case 25:
+	    case 26:
+	      fprintf( outfile, "\"%s\".%s",
+		       typeowner,
+		       typename );
+	      break;
+	    default:
+	      fprintf( outfile, "\"%s\".%s(%d)",
+		       typeowner,
+		       typename,
+		       syscolumns.collength );
+	      break;
 	    }
-	}
-	break;
-    case SQLNCHAR:
-	fprintf( outfile, "NCHAR(%d)", syscolumns.collength );
-	break;
-EXEC SQL IFNDEF NOINT8;
-    case SQLUDTFIXED:
-    case SQLUDTVAR:
-    case SQLROW:
-    {
-	ext = return_extended( syscolumns.extended_id, typeowner, typename, mode );
-	if (!stripowner ) {
-	    if (ext == 0 && mode[0] != 'S')
-		if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
-		    fprintf( outfile, "\"%s\".%s",
-			     typeowner,
-			     typename );
-	        else
-		    switch (syscolumns.extended_id) {
-		    case 15:
-		    case 16:
-		    case 17:
-		    case 24:
-		    case 25:
-		    case 26:
-			fprintf( outfile, "\"%s\".%s",
-				 typeowner,
-				 typename );
-			break;
-		    default:
-			fprintf( outfile, "\"%s\".%s(%d)",
-				 typeowner,
-				 typename,
-				 syscolumns.collength );
-			break;
-		    }
-	    else
-		fprintf( outfile, "\"%s\".%s", typeowner, typename );
-	} else {
-	    if (ext == 0 && mode[0] != 'S')
-		if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
-		    fprintf( outfile, "%s", typename );
-	        else
-		    switch (syscolumns.extended_id) {
-		    case 15:
-		    case 16:
-		    case 17:
-		    case 24:
-		    case 25:
-		    case 26:
-			fprintf( outfile, "%s",
-				 typename );
-			break;
-		    default:
-			fprintf( outfile, "%s(%d)",
-				 typename,
-				 syscolumns.collength );
-			break;
-		    }
-	    else
-		fprintf( outfile, "%s", typename );
-	}
-    }
-      break;
-    case SQLSET:
-    case SQLMULTISET:
-    case SQLLIST:
-    {
-	ext = return_extended( syscolumns.extended_id, typeowner, typename, mode );
-	if (ext == 0)
-	    if (major_vers == 9 && minor_vers <= 30)
-		fprintf( outfile, "%s", typename );
-	    else
-		fprintf( outfile,
-			 "%s(%d)",
-			 typename,
-			 syscolumns.collength );
-	else
+	} else
+	  fprintf( outfile, "\"%s\".%s", typeowner, typename );
+      } else {
+	if (ext == 0) {
+	  if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
 	    fprintf( outfile, "%s", typename );
+	  else
+	    switch (syscolumns.extended_id) {
+	    case 15:
+	    case 16:
+	    case 17:
+	    case 24:
+	    case 25:
+	    case 26:
+	      fprintf( outfile, "%s",
+		       typename );
+	      break;
+	    default:
+	      fprintf( outfile, "%s(%d)",
+		       typename,
+		       syscolumns.collength );
+	      break;
+	    }
+	} else
+	  fprintf( outfile, "%s", typename );
+      }
     }
     break;
-EXEC SQL ENDIF;
-    case SQLSMINT:
-	fprintf( outfile, "SMALLINT" );
-	break;
-    case SQLINT:
-	fprintf( outfile, "INTEGER" );
-	break;
-    case SQLFLOAT:
-	fprintf( outfile, "FLOAT" );
-	break;
-    case SQLSMFLOAT:
-	fprintf( outfile, "SMALLFLOAT" );
-	break;
-EXEC SQL IFNDEF NOINT8;
-    case SQLINT8:
-	fprintf( outfile, "INT8" );
-	break;
-EXEC SQL ENDIF;
+  case SQLNCHAR:
+    if (ext == 0)
+      fprintf( outfile, "NCHAR(%d)", syscolumns.collength );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+	
+    break;
+    EXEC SQL IFNDEF NOINT8;
+  case SQLUDTFIXED:
+  case SQLUDTVAR:
+  case SQLROW:
+    {
+      if (!stripowner ) {
+	if (ext == 0 && mode[0] != 'S')
+	  if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
+	    fprintf( outfile, "\"%s\".%s",
+		     typeowner,
+		     typename );
+	  else
+	    switch (syscolumns.extended_id) {
+	    case 15:
+	    case 16:
+	    case 17:
+	    case 24:
+	    case 25:
+	    case 26:
+	      fprintf( outfile, "\"%s\".%s",
+		       typeowner,
+		       typename );
+	      break;
+	    default:
+	      fprintf( outfile, "\"%s\".%s(%d)",
+		       typeowner,
+		       typename,
+		       syscolumns.collength );
+	      break;
+	    }
+	else
+	  fprintf( outfile, "\"%s\".%s", typeowner, typename );
+      } else {
+	if (ext == 0 && mode[0] != 'S')
+	  if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
+	    fprintf( outfile, "%s", typename );
+	  else
+	    switch (syscolumns.extended_id) {
+	    case 15:
+	    case 16:
+	    case 17:
+	    case 24:
+	    case 25:
+	    case 26:
+	      fprintf( outfile, "%s",
+		       typename );
+	      break;
+	    default:
+	      fprintf( outfile, "%s(%d)",
+		       typename,
+		       syscolumns.collength );
+	      break;
+	    }
+	else
+	  fprintf( outfile, "%s", typename );
+      }
+    }
+    break;
+  case SQLSET:
+  case SQLMULTISET:
+  case SQLLIST:
+    {
+      if (ext == 0)
+	if (major_vers == 9 && minor_vers <= 30)
+	  fprintf( outfile, "%s", typename );
+	else
+	  fprintf( outfile,
+		   "%s(%d)",
+		   typename,
+		   syscolumns.collength );
+      else
+	fprintf( outfile, "%s", typename );
+    }
+    break;
+    EXEC SQL ENDIF;
+  case SQLSMINT:
+    if (ext == 0)
+      fprintf( outfile, "SMALLINT" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+  case SQLINT:
+    if (ext == 0)
+      fprintf( outfile, "INTEGER" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+  case SQLFLOAT:
+    if (ext == 0)
+      fprintf( outfile, "FLOAT" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+  case SQLSMFLOAT:
+    if (ext == 0)
+      fprintf( outfile, "SMALLFLOAT" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+    EXEC SQL IFNDEF NOINT8;
+  case SQLINT8:
+    if (ext == 0)
+      fprintf( outfile, "INT8" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+    EXEC SQL ENDIF;
 
 #if defined( SQLINFXBIGINT )
-    case SQLINFXBIGINT:
-        fprintf( outfile, "BIGINT" );
-	break;
-#endif
-    case SQLDECIMAL:
-	if ((syscolumns.collength % 256) == 255)
-	    /* Floating point. */
-	    fprintf( outfile,
-		     "DECIMAL(%d)",
-		     syscolumns.collength / 256 );
-	else
-	    /* Fixed point. */
-	    fprintf( outfile,
-		     "DECIMAL(%d,%.1d)",
-		     syscolumns.collength / 256,
-		     syscolumns.collength % 256 );
-	break;
-    case SQLSERIAL: {
-	EXEC SQL BEGIN DECLARE SECTION;
-	int maxmum;
-	short i_maxmum;
-	EXEC SQL END DECLARE SECTION;
-
-	if (is_rowtype || is_external_table)
-	    fprintf( outfile, "SERIAL" );
-	else if (SMICounts && init_Serial == Serial_NoCurrent)
-	    fprintf( outfile,
-		     "SERIAL(%d)",
-		     pagecounts[pc].serialv );
-	else if (init_Serial == Serial_Default) {
-	    if (SMICounts)
-	        fprintf( outfile, "SERIAL {Curr: %d}", pagecounts[pc].serialv );
-	    else
-	        fprintf( outfile, "SERIAL" );
-	} else if (init_Serial == Serial_Value) {
-	    if (SMICounts)
-		fprintf( outfile,
-			 "SERIAL(%d) {Curr: %d}",
-			 init_Serial_Value,
-			 pagecounts[pc].serialv );
-	    else
-		fprintf( outfile,
-			 "SERIAL(%d)",
-			 init_Serial_Value );
-	} else { /* Serial_Current: Use maximum existing value if valid. */
-	    strcpy( statement, "SELECT max(" );
-	    strcat( statement, syscolumns.colname );
-	    strcat( statement, ") FROM " );
-	    if (strlen( original_owner ) > 0) {
-	        strcat( statement, "\"" );
-		strcat( statement, original_owner );
-		strcat( statement, "\"." );
-	    }
-	    strcat( statement, tabname );
-	    EXEC SQL PREPARE serl FROM :statement;
-	    if (sqlca.sqlcode) {
-		fprintf( stderr,
-			 "Cannot PREPARE SELECT statement for current "
-			 "serial number, error: %d.\n",
-			 sqlca.sqlcode );
-		fprintf( stderr, "Error at character %d.\nStatement is:\n",
-			 sqlca.sqlerrd[4] );
-		fprintf( stderr, "%s\n", statement );
-		rexit(16);
-	    }
-	    EXEC SQL EXECUTE serl INTO :maxmum indicator :i_maxmum;
-	    if (sqlca.sqlcode) {
-		fprintf( stderr,
-			 "Cannot EXECUTE statement serl for %s.%s, Err: %d, ISAM: %d.\n",
-			 systables.tabname,
-			 syscolumns.colname,
-			 sqlca.sqlcode,
-			 sqlca.sqlerrd[1]);
-		rexit(16);
-	    }
-	    EXEC SQL FREE serl;
-	    if (i_maxmum == -1)
-		maxmum = 0;
-	    if (maxmum < 0 || maxmum == INT_MAX) {
-		if (SMICounts)
-		    fprintf( outfile,
-			     "SERIAL(%d) {Max value out of range: %d.  Current: %d.}",
-			     pagecounts[pc].serialv,
-			     maxmum,
-			     pagecounts[pc].serialv );
-		else
-		    fprintf( outfile,
-			     "SERIAL {Max value out of range: %d.}",
-			     maxmum );
-	    } else if (SMICounts)
-		fprintf( outfile,
-			 "SERIAL(%d) {Curr: %d}",
-			 maxmum + 1,
-			 pagecounts[pc].serialv );
-	    else 
-		fprintf( outfile,
-			 "SERIAL(%d)",
-			 maxmum + 1 );
-	}
-    }
-    break;
-EXEC SQL IFNDEF NOINT8;
-#if defined(SQLBIGSERIAL)
-    case SQLBIGSERIAL: {
-	EXEC SQL BEGIN DECLARE SECTION;
-	ifx_int8_t maxmum8;
-	char maxstr[30];
-	short i_maxmum;
-	EXEC SQL END DECLARE SECTION;
-	long long maxmum;
-
-	if (is_rowtype || is_external_table)
-	    fprintf( outfile, "BIGSERIAL" );
-	else if (SMICounts && init_Serial == Serial_NoCurrent)
-	    fprintf( outfile,
-		     "SERIAL(%lld)",
-		     (long long int)pagecounts[pc].serialvBig );
-	else if (init_Serial == Serial_Default) {
-	    if (SMICounts)
-	        fprintf( outfile,
-			 "BIGSERIAL {Curr: %lld}",
-			 (long long int)pagecounts[pc].serialvBig );
-	    else
-	        fprintf( outfile, "BIGSERIAL" );
-	} else if (init_Serial == Serial_Value) {
-	    if (SMICounts)
-		fprintf( outfile,
-			 "BIGSERIAL(%lld) {Curr: %lld}",
-			 (long long int)init_Serial_Value,
-			 (long long int)pagecounts[pc].serialvBig );
-	    else
-		fprintf( outfile,
-			 "BIGSERIAL(%lld)",
-			 (long long int)init_Serial_Value );
-	} else { /* Serial_Current: Use maximum existing value if valid. */
-	    strcpy( statement, "SELECT max(" );
-	    strcat( statement, syscolumns.colname );
-	    strcat( statement, ")::int8 FROM " );
-	    if (strlen( original_owner ) > 0) {
-	        strcat( statement, "\"" );
-		strcat( statement, original_owner );
-		strcat( statement, "\"." );
-	    }
-	    strcat( statement, tabname );
-	    EXEC SQL PREPARE bigserl FROM :statement;
-	    if (sqlca.sqlcode) {
-		fprintf( stderr,
-			 "Cannot PREPARE SELECT statement for current "
-			 "serial number, error: %d.\n",
-			 sqlca.sqlcode );
-		fprintf( stderr, "Error at character %d.\nStatement is:\n",
-			 sqlca.sqlerrd[4] );
-		fprintf( stderr, "%s\n", statement );
-		rexit(16);
-	    }
-	    EXEC SQL EXECUTE bigserl INTO :maxmum8 indicator :i_maxmum;
-	    if (sqlca.sqlcode) {
-		fprintf( stderr,
-			 "Cannot EXECUTE statement bigserl for %s.%s, Err: %d, ISAM: %d.\n",
-			 systables.tabname,
-			 syscolumns.colname,
-			 sqlca.sqlcode,
-			 sqlca.sqlerrd[1]);
-		fprintf( stderr, "Error at character %d.\nStatement is:\n",
-			 sqlca.sqlerrd[4] );
-		fprintf( stderr, "%s\n", statement );
-		rexit(16);
-	    }
-	    EXEC SQL FREE bigserl;
-	    ifx_int8toasc( &maxmum8, maxstr, sizeof maxstr );
-	    maxmum = atoll( maxstr );
-	    if (i_maxmum == (short)-1)
-		maxmum = 0LL;
-	    if ((long long int)maxmum < 0LL || (long long int)maxmum == 9223372036854775807LL) {
-		if (SMICounts)
-		    fprintf( outfile,
-			     "BIGSERIAL(%lld) {Max value out of range: %lld.  Current: %lld.}",
-			     (long long int)pagecounts[pc].serialvBig,
-			     (long long int)maxmum,
-			     (long long int)pagecounts[pc].serialvBig );
-		else
-		    fprintf( outfile,
-			     "BIGSERIAL(1) {Max value out of range: %lld.}",
-			     (long long int)maxmum );
-	    } else if (SMICounts)
-		fprintf( outfile,
-			 "BIGSERIAL(%lld) {Curr: %lld}",
-			 (long long int)(maxmum + 1LL),
-			 (long long int)pagecounts[pc].serialvBig );
-	    else 
-		fprintf( outfile,
-			 "BIGSERIAL(%lld)",
-			 (long long int)(maxmum + 1LL) );
-	}
-    }
+  case SQLINFXBIGINT:
+    if (ext == 0)
+      fprintf( outfile, "BIGINT" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
     break;
 #endif
-    case SQLSERIAL8: {
-	EXEC SQL BEGIN DECLARE SECTION;
-	ifx_int8_t maxmum8;
-	char maxstr[30];
-	bigint bigmaxmum;
-	short i_maxmum;
-	EXEC SQL END DECLARE SECTION;
-	int err, idx;
-	char printstr[128];
-
-	if (is_rowtype || is_external_table)
-	    fprintf( outfile, "SERIAL8" );
-	else if (SMICounts && init_Serial == Serial_NoCurrent)
-	    fprintf( outfile,
-		     "SERIAL8(%lld)",
-		     (long long int)pagecounts[pc].serialv8 );
-	else if (init_Serial == Serial_Default) {
-	    if (SMICounts)
-	        fprintf( outfile,
-			 "SERIAL8 {Curr: %lld}",
-			 (long long int)pagecounts[pc].serialv8 );
-	    else
-	        fprintf( outfile, "SERIAL8" );
-	} else if (init_Serial == Serial_Value) {
-	    if (SMICounts)
-		fprintf( outfile,
-			 "SERIAL8(%lld) {Curr: %lld}",
-			 (long long int)init_Serial_Value,
-			 (long long int)pagecounts[pc].serialv8 );
-	    else
-		fprintf( outfile,
-			 "SERIAL8(%d)",
-			 init_Serial_Value );
-	} else { /* Serial_Current: Use maximum existing value if valid. */
-	    strcpy( statement, "SELECT max(" );
-	    strcat( statement, syscolumns.colname );
-	    strcat( statement, ") FROM " );
-	    if (strlen( original_owner ) > 0) {
-	        strcat( statement, "\"" );
-		strcat( statement, original_owner );
-		strcat( statement, "\"." );
-	    }
-	    strcat( statement, tabname );
-	    EXEC SQL PREPARE serl8 FROM :statement;
-	    if (sqlca.sqlcode) {
-		fprintf( stderr,
-			 "Cannot PREPARE SELECT statement for current "
-			 "serial8 number, error: %d.\n",
-			 sqlca.sqlcode );
-		fprintf( stderr, "Error at character %d.\nStatement is:\n",
-			 sqlca.sqlerrd[4] );
-		fprintf( stderr, "%s\n", statement );
-		rexit(16);
-	    }
-	    EXEC SQL EXECUTE serl8 INTO :maxmum8 indicator :i_maxmum;
-	    if (sqlca.sqlcode) {
-		fprintf( stderr,
-			 "Cannot EXECUTE statement serl8 for %s.%s, Err: %d, ISAM: %d.\n",
-			 systables.tabname,
-			 syscolumns.colname,
-			 sqlca.sqlcode,
-			 sqlca.sqlerrd[1]);
-		fprintf( stderr, "Error at character %d.\nStatement is:\n",
-			 sqlca.sqlerrd[4] );
-		fprintf( stderr, "%s\n", statement );
-		rexit(16);
-	    }
-	    EXEC SQL FREE serl8;
-	    ifx_int8toasc( &maxmum8, maxstr, sizeof maxstr );
-	    bigmaxmum = atoll( maxstr );
-	    if (i_maxmum == -1)
-	        bigmaxmum = 0LL;
-	    if ((long long int)bigmaxmum < 0LL || (long long int)bigmaxmum == 9223372036854775807LL) {
-		if (SMICounts)
-		    fprintf( outfile,
-			     "SERIAL8(%lld) {Max value out of range: %lld.  Current: %lld.}",
-			     (long long int)pagecounts[pc].serialv8,
-			     (long long int)bigmaxmum,
-			     (long long int)pagecounts[pc].serialv8 );
-		else
-		    fprintf( outfile,
-			     "SERIAL8(1) {Max value out of range: %lld.}",
-			     (long long int)bigmaxmum );
-	    } else if (SMICounts)
-		fprintf( outfile,
-			 "SERIAL8(%lld) {Curr: %lld}",
-			 (long long int)(bigmaxmum + 1LL),
-			 (long long int)pagecounts[pc].serialv8 );
-	    else 
-		fprintf( outfile,
-			 "SERIAL8(%lld)",
-			 (long long int)(bigmaxmum + 1LL) );
-	}
-    }
-    break;
-EXEC SQL ENDIF;
-    case SQLDATE:
-	fprintf( outfile, "DATE" );
-	break;
-    case SQLMONEY:
+  case SQLDECIMAL:
+    if (ext == 0) {
+      if ((syscolumns.collength % 256) == 255)
+	/* Floating point. */
 	fprintf( outfile,
-		 "MONEY(%d,%.1d)",
+		 "DECIMAL(%d)",
+		 syscolumns.collength / 256 );
+      else
+	/* Fixed point. */
+	fprintf( outfile,
+		 "DECIMAL(%d,%.1d)",
 		 syscolumns.collength / 256,
 		 syscolumns.collength % 256 );
-	break;
-    case SQLDTIME:
-	pt1 = (((syscolumns.collength / 16) % 16) <= 10) ?
-	    (((syscolumns.collength / 16) % 16) / 2) : 6;
-	strcpy( part1, dtparts[pt1] );
-	pt2 = ((syscolumns.collength % 16) <= 10) ?
-	    ((syscolumns.collength % 16) / 2) : 6;
-	if (pt2 == 6) {
-	    fr2 = (syscolumns.collength % 16) - 10;
-	    sprintf( part2, "%s(%d)", dtparts[pt2], fr2 );
-	} else
-	    strcpy( part2, dtparts[pt2] );
+    } else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+  case SQLSERIAL: {
+    EXEC SQL BEGIN DECLARE SECTION;
+    int maxmum;
+    short i_maxmum;
+    EXEC SQL END DECLARE SECTION;
+
+    if (is_rowtype || is_external_table)
+      fprintf( outfile, "SERIAL" );
+    else if (SMICounts && init_Serial == Serial_NoCurrent)
+      fprintf( outfile,
+	       "SERIAL(%d)",
+	       pagecounts[pc].serialv );
+    else if (init_Serial == Serial_Default) {
+      if (SMICounts)
+	fprintf( outfile, "SERIAL {Curr: %d}", pagecounts[pc].serialv );
+      else
+	fprintf( outfile, "SERIAL" );
+    } else if (init_Serial == Serial_Value) {
+      if (SMICounts)
 	fprintf( outfile,
-		 "DATETIME %s TO %s",
-		 part1,
-		 part2 );
-	break;
-    case SQLINTERVAL:
-	p1 = (syscolumns.collength / 16) % 16;
-	pt1 = (p1 <= 10) ? (p1 / 2) : 6;
+		 "SERIAL(%d) {Curr: %d}",
+		 init_Serial_Value,
+		 pagecounts[pc].serialv );
+      else
+	fprintf( outfile,
+		 "SERIAL(%d)",
+		 init_Serial_Value );
+    } else { /* Serial_Current: Use maximum existing value if valid. */
+      strcpy( statement, "SELECT max(" );
+      strcat( statement, syscolumns.colname );
+      strcat( statement, ") FROM " );
+      if (strlen( original_owner ) > 0) {
+	strcat( statement, "\"" );
+	strcat( statement, original_owner );
+	strcat( statement, "\"." );
+      }
+      strcat( statement, tabname );
+      EXEC SQL PREPARE serl FROM :statement;
+      if (sqlca.sqlcode) {
+	fprintf( stderr,
+		 "Cannot PREPARE SELECT statement for current "
+		 "serial number, error: %d.\n",
+		 sqlca.sqlcode );
+	fprintf( stderr, "Error at character %d.\nStatement is:\n",
+		 sqlca.sqlerrd[4] );
+	fprintf( stderr, "%s\n", statement );
+	rexit(16);
+      }
+      EXEC SQL EXECUTE serl INTO :maxmum indicator :i_maxmum;
+      if (sqlca.sqlcode) {
+	fprintf( stderr,
+		 "Cannot EXECUTE statement serl for %s.%s, Err: %d, ISAM: %d.\n",
+		 systables.tabname,
+		 syscolumns.colname,
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1]);
+	rexit(16);
+      }
+      EXEC SQL FREE serl;
+      if (i_maxmum == -1)
+	maxmum = 0;
+      if (maxmum < 0 || maxmum == INT_MAX) {
+	if (SMICounts)
+	  fprintf( outfile,
+		   "SERIAL(%d) {Max value out of range: %d.  Current: %d.}",
+		   pagecounts[pc].serialv,
+		   maxmum,
+		   pagecounts[pc].serialv );
+	else
+	  fprintf( outfile,
+		   "SERIAL {Max value out of range: %d.}",
+		   maxmum );
+      } else if (SMICounts)
+	fprintf( outfile,
+		 "SERIAL(%d) {Curr: %d}",
+		 maxmum + 1,
+		 pagecounts[pc].serialv );
+      else 
+	fprintf( outfile,
+		 "SERIAL(%d)",
+		 maxmum + 1 );
+    }
+  }
+    break;
+    EXEC SQL IFNDEF NOINT8;
+#if defined(SQLBIGSERIAL)
+  case SQLBIGSERIAL: {
+    EXEC SQL BEGIN DECLARE SECTION;
+    ifx_int8_t maxmum8;
+    char maxstr[30];
+    short i_maxmum;
+    EXEC SQL END DECLARE SECTION;
+    long long maxmum;
+
+    if (is_rowtype || is_external_table)
+      fprintf( outfile, "BIGSERIAL" );
+    else if (SMICounts && init_Serial == Serial_NoCurrent)
+      fprintf( outfile,
+	       "SERIAL(%lld)",
+	       (long long int)pagecounts[pc].serialvBig );
+    else if (init_Serial == Serial_Default) {
+      if (SMICounts)
+	fprintf( outfile,
+		 "BIGSERIAL {Curr: %lld}",
+		 (long long int)pagecounts[pc].serialvBig );
+      else
+	fprintf( outfile, "BIGSERIAL" );
+    } else if (init_Serial == Serial_Value) {
+      if (SMICounts)
+	fprintf( outfile,
+		 "BIGSERIAL(%lld) {Curr: %lld}",
+		 (long long int)init_Serial_Value,
+		 (long long int)pagecounts[pc].serialvBig );
+      else
+	fprintf( outfile,
+		 "BIGSERIAL(%lld)",
+		 (long long int)init_Serial_Value );
+    } else { /* Serial_Current: Use maximum existing value if valid. */
+      strcpy( statement, "SELECT max(" );
+      strcat( statement, syscolumns.colname );
+      strcat( statement, ")::int8 FROM " );
+      if (strlen( original_owner ) > 0) {
+	strcat( statement, "\"" );
+	strcat( statement, original_owner );
+	strcat( statement, "\"." );
+      }
+      strcat( statement, tabname );
+      EXEC SQL PREPARE bigserl FROM :statement;
+      if (sqlca.sqlcode) {
+	fprintf( stderr,
+		 "Cannot PREPARE SELECT statement for current "
+		 "serial number, error: %d.\n",
+		 sqlca.sqlcode );
+	fprintf( stderr, "Error at character %d.\nStatement is:\n",
+		 sqlca.sqlerrd[4] );
+	fprintf( stderr, "%s\n", statement );
+	rexit(16);
+      }
+      EXEC SQL EXECUTE bigserl INTO :maxmum8 indicator :i_maxmum;
+      if (sqlca.sqlcode) {
+	fprintf( stderr,
+		 "Cannot EXECUTE statement bigserl for %s.%s, Err: %d, ISAM: %d.\n",
+		 systables.tabname,
+		 syscolumns.colname,
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1]);
+	fprintf( stderr, "Error at character %d.\nStatement is:\n",
+		 sqlca.sqlerrd[4] );
+	fprintf( stderr, "%s\n", statement );
+	rexit(16);
+      }
+      EXEC SQL FREE bigserl;
+      ifx_int8toasc( &maxmum8, maxstr, sizeof maxstr );
+      maxmum = atoll( maxstr );
+      if (i_maxmum == (short)-1)
+	maxmum = 0LL;
+      if ((long long int)maxmum < 0LL || (long long int)maxmum == 9223372036854775807LL) {
+	if (SMICounts)
+	  fprintf( outfile,
+		   "BIGSERIAL(%lld) {Max value out of range: %lld.  Current: %lld.}",
+		   (long long int)pagecounts[pc].serialvBig,
+		   (long long int)maxmum,
+		   (long long int)pagecounts[pc].serialvBig );
+	else
+	  fprintf( outfile,
+		   "BIGSERIAL(1) {Max value out of range: %lld.}",
+		   (long long int)maxmum );
+      } else if (SMICounts)
+	fprintf( outfile,
+		 "BIGSERIAL(%lld) {Curr: %lld}",
+		 (long long int)(maxmum + 1LL),
+		 (long long int)pagecounts[pc].serialvBig );
+      else 
+	fprintf( outfile,
+		 "BIGSERIAL(%lld)",
+		 (long long int)(maxmum + 1LL) );
+    }
+  }
+    break;
+#endif
+  case SQLSERIAL8: {
+    EXEC SQL BEGIN DECLARE SECTION;
+    ifx_int8_t maxmum8;
+    char maxstr[30];
+    bigint bigmaxmum;
+    short i_maxmum;
+    EXEC SQL END DECLARE SECTION;
+    int err, idx;
+    char printstr[128];
+
+    if (is_rowtype || is_external_table)
+      fprintf( outfile, "SERIAL8" );
+    else if (SMICounts && init_Serial == Serial_NoCurrent)
+      fprintf( outfile,
+	       "SERIAL8(%lld)",
+	       (long long int)pagecounts[pc].serialv8 );
+    else if (init_Serial == Serial_Default) {
+      if (SMICounts)
+	fprintf( outfile,
+		 "SERIAL8 {Curr: %lld}",
+		 (long long int)pagecounts[pc].serialv8 );
+      else
+	fprintf( outfile, "SERIAL8" );
+    } else if (init_Serial == Serial_Value) {
+      if (SMICounts)
+	fprintf( outfile,
+		 "SERIAL8(%lld) {Curr: %lld}",
+		 (long long int)init_Serial_Value,
+		 (long long int)pagecounts[pc].serialv8 );
+      else
+	fprintf( outfile,
+		 "SERIAL8(%d)",
+		 init_Serial_Value );
+    } else { /* Serial_Current: Use maximum existing value if valid. */
+      strcpy( statement, "SELECT max(" );
+      strcat( statement, syscolumns.colname );
+      strcat( statement, ") FROM " );
+      if (strlen( original_owner ) > 0) {
+	strcat( statement, "\"" );
+	strcat( statement, original_owner );
+	strcat( statement, "\"." );
+      }
+      strcat( statement, tabname );
+      EXEC SQL PREPARE serl8 FROM :statement;
+      if (sqlca.sqlcode) {
+	fprintf( stderr,
+		 "Cannot PREPARE SELECT statement for current "
+		 "serial8 number, error: %d.\n",
+		 sqlca.sqlcode );
+	fprintf( stderr, "Error at character %d.\nStatement is:\n",
+		 sqlca.sqlerrd[4] );
+	fprintf( stderr, "%s\n", statement );
+	rexit(16);
+      }
+      EXEC SQL EXECUTE serl8 INTO :maxmum8 indicator :i_maxmum;
+      if (sqlca.sqlcode) {
+	fprintf( stderr,
+		 "Cannot EXECUTE statement serl8 for %s.%s, Err: %d, ISAM: %d.\n",
+		 systables.tabname,
+		 syscolumns.colname,
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1]);
+	fprintf( stderr, "Error at character %d.\nStatement is:\n",
+		 sqlca.sqlerrd[4] );
+	fprintf( stderr, "%s\n", statement );
+	rexit(16);
+      }
+      EXEC SQL FREE serl8;
+      ifx_int8toasc( &maxmum8, maxstr, sizeof maxstr );
+      bigmaxmum = atoll( maxstr );
+      if (i_maxmum == -1)
+	bigmaxmum = 0LL;
+      if ((long long int)bigmaxmum < 0LL || (long long int)bigmaxmum == 9223372036854775807LL) {
+	if (SMICounts)
+	  fprintf( outfile,
+		   "SERIAL8(%lld) {Max value out of range: %lld.  Current: %lld.}",
+		   (long long int)pagecounts[pc].serialv8,
+		   (long long int)bigmaxmum,
+		   (long long int)pagecounts[pc].serialv8 );
+	else
+	  fprintf( outfile,
+		   "SERIAL8(1) {Max value out of range: %lld.}",
+		   (long long int)bigmaxmum );
+      } else if (SMICounts)
+	fprintf( outfile,
+		 "SERIAL8(%lld) {Curr: %lld}",
+		 (long long int)(bigmaxmum + 1LL),
+		 (long long int)pagecounts[pc].serialv8 );
+      else 
+	fprintf( outfile,
+		 "SERIAL8(%lld)",
+		 (long long int)(bigmaxmum + 1LL) );
+    }
+  }
+    break;
+    EXEC SQL ENDIF;
+  case SQLDATE:
+    if (ext == 0)
+      fprintf( outfile, "DATE" );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+  case SQLMONEY:
+    if (ext == 0)
+      fprintf( outfile,
+	       "MONEY(%d,%.1d)",
+	       syscolumns.collength / 256,
+	       syscolumns.collength % 256 );
+    else
+      fprintf( outfile, "\"%s\".%s", typeowner, typename );
+    break;
+  case SQLDTIME:
+    if (ext == 0) {
+      pt1 = (((syscolumns.collength / 16) % 16) <= 10) ?
+	(((syscolumns.collength / 16) % 16) / 2) : 6;
+      strcpy( part1, dtparts[pt1] );
+      pt2 = ((syscolumns.collength % 16) <= 10) ?
+	((syscolumns.collength % 16) / 2) : 6;
+      if (pt2 == 6) {
 	fr2 = (syscolumns.collength % 16) - 10;
-	p2 = syscolumns.collength % 16;
-	pt2 = (p2 <= 10) ? (p2 / 2) : 6;
-	if (pt1 != 6) {
-	    fr1 = (syscolumns.collength / 256) + p1 - p2;
-	    sprintf( part1, "%s(%d)", dtparts[pt1], fr1 );
-	} else
-	    strcpy( part1, dtparts[pt1] );
-	if (pt2 == 6) {
-	    sprintf( part2, "%s(%d)", dtparts[pt2], fr2 );
-	} else
-	    strcpy( part2, dtparts[pt2] );
-	fprintf( outfile,
-		 "INTERVAL %s TO %s",
-		 part1,
-		 part2 );
-	break;
-    case SQLVCHAR:
-	if (syscolumns.extended_id == 0)
-	    fprintf( outfile,
-		     "VARCHAR(%u,%.1u)",
-		     (unsigned)syscolumns.collength % (unsigned)256,
-		     ((unsigned)syscolumns.collength / (unsigned)256) % (unsigned)256 );
-	else {
-	    ext = return_extended( syscolumns.extended_id, typeowner, typename, mode );
-	    if (!stripowner ) {
-		if (ext == 0)
-		    if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
-			fprintf( outfile, "\"%s\".%s",
-				 typeowner,
-				 typename );
-		    else
-			switch (syscolumns.extended_id) {
-			case 15:
-			case 16:
-			case 17:
-			case 24:
-			case 25:
-			case 26:
-			    fprintf( outfile, "\"%s\".%s",
-				     typeowner,
-				     typename );
-			    break;
-			default:
-			    fprintf( outfile, "\"%s\".%s(%d)",
-				     typeowner,
-				     typename,
-				     syscolumns.collength );
-			    break;
-			}
-		else
-		    fprintf( outfile, "\"%s\".%s", typeowner, typename );
-	    } else {
-		if (ext == 0)
-		    if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
-			fprintf( outfile, "%s", typename );
-		    else
-			switch (syscolumns.extended_id) {
-			case 15:
-			case 16:
-			case 17:
-			case 24:
-			case 25:
-			case 26:
-			    fprintf( outfile, "%s",
-				     typename );
-			    break;
-			default:
-			    fprintf( outfile, "%s(%d)",
-				     typename,
-				     syscolumns.collength );
-			    break;
-			}
-		else
-		    fprintf( outfile, "%s", typename );
+	sprintf( part2, "%s(%d)", dtparts[pt2], fr2 );
+      } else
+	strcpy( part2, dtparts[pt2] );
+      fprintf( outfile,
+	       "DATETIME %s TO %s",
+	       part1,
+	       part2 );
+    } else {
+      fprintf( outfile, "%s", typename );
+    }
+    break;
+  case SQLINTERVAL:
+    if (ext == 0) {
+      p1 = (syscolumns.collength / 16) % 16;
+      pt1 = (p1 <= 10) ? (p1 / 2) : 6;
+      fr2 = (syscolumns.collength % 16) - 10;
+      p2 = syscolumns.collength % 16;
+      pt2 = (p2 <= 10) ? (p2 / 2) : 6;
+      if (pt1 != 6) {
+	fr1 = (syscolumns.collength / 256) + p1 - p2;
+	sprintf( part1, "%s(%d)", dtparts[pt1], fr1 );
+      } else
+	strcpy( part1, dtparts[pt1] );
+      if (pt2 == 6) {
+	sprintf( part2, "%s(%d)", dtparts[pt2], fr2 );
+      } else
+	strcpy( part2, dtparts[pt2] );
+      fprintf( outfile,
+	       "INTERVAL %s TO %s",
+	       part1,
+	       part2 );
+    } else {
+      fprintf( outfile, "%s", typename );
+    }
+    break;
+  case SQLVCHAR:
+    if (syscolumns.extended_id == 0)
+      fprintf( outfile,
+	       "VARCHAR(%u,%.1u)",
+	       (unsigned)syscolumns.collength % (unsigned)256,
+	       ((unsigned)syscolumns.collength / (unsigned)256) % (unsigned)256 );
+    else {
+      if (!stripowner ) {
+	if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
+	  fprintf( outfile, "\"%s\".%s",
+		   typeowner,
+		   typename );
+	else
+	  switch (syscolumns.extended_id) {
+	  case 15:
+	  case 16:
+	  case 17:
+	  case 24:
+	  case 25:
+	  case 26:
+	    fprintf( outfile, "\"%s\".%s",
+		     typeowner,
+		     typename );
+	    break;
+	  default:
+	    fprintf( outfile, "\"%s\".%s(%d)",
+		     typeowner,
+		     typename,
+		     syscolumns.collength );
+	    break;
+	  }
+      } else {
+	if (ext == 0)
+	  if ((syscolumns.coltype % 256) == 22 || (major_vers == 9 && minor_vers <= 30))
+	    fprintf( outfile, "%s", typename );
+	  else
+	    switch (syscolumns.extended_id) {
+	    case 15:
+	    case 16:
+	    case 17:
+	    case 24:
+	    case 25:
+	    case 26:
+	      fprintf( outfile, "%s",
+		       typename );
+	      break;
+	    default:
+	      fprintf( outfile, "%s(%d)",
+		       typename,
+		       syscolumns.collength );
+	      break;
 	    }
-	}
-	break;
-    case SQLNVCHAR:
-	fprintf( outfile,
-		 "NVARCHAR(%u,%.1u)",
-		 (unsigned)syscolumns.collength % (unsigned)256,
-		 ((unsigned)syscolumns.collength / (unsigned)256) % (unsigned)256 );
-	break;
-    case SQLBYTES:
-    {
-	EXEC SQL BEGIN DECLARE SECTION;
-	string spacename[129];
-	EXEC SQL END DECLARE SECTION;
-	if ( syscolumns.colmin == -1 || outfile == outfileME || outfile == outfileMI )
-	    strcpy( spacename, "TABLE" );
 	else
-	    EXEC SQL
-		SELECT spacename
-		INTO :spacename
-		FROM "informix".sysblobs
-		WHERE tabid = :tabid 
-		AND colno = :syscolumns.colno;
-	fprintf( outfile,
-		 "BYTE IN %s",
-		 spacename );
+	  fprintf( outfile, "%s", typename );
+      }
     }
     break;
-    case SQLTEXT:
+  case SQLNVCHAR:
+    if (ext == 0)
+      fprintf( outfile,
+	       "NVARCHAR(%u,%.1u)",
+	       (unsigned)syscolumns.collength % (unsigned)256,
+	       ((unsigned)syscolumns.collength / (unsigned)256) % (unsigned)256 );
+    else {
+      fprintf( outfile, "%s", typename );
+    }
+    break;
+  case SQLBYTES:
     {
-	EXEC SQL BEGIN DECLARE SECTION;
-	string spacename[129];
-	EXEC SQL END DECLARE SECTION;
-	if ( syscolumns.colmin == -1 || outfile == outfileME || outfile == outfileMI )
-	    strcpy( spacename, "TABLE" );
-	else
-	    EXEC SQL
-		SELECT spacename
-		INTO :spacename
-		FROM "informix".sysblobs
-		WHERE tabid = :tabid 
-		AND colno = :syscolumns.colno;
-	fprintf( outfile,
-		 "TEXT IN %s",
-		 spacename );
+      EXEC SQL BEGIN DECLARE SECTION;
+      string spacename[129];
+      EXEC SQL END DECLARE SECTION;
+      if ( syscolumns.colmin == -1 || outfile == outfileME || outfile == outfileMI )
+	strcpy( spacename, "TABLE" );
+      else
+	EXEC SQL
+	  SELECT spacename
+	  INTO :spacename
+	  FROM "informix".sysblobs
+	  WHERE tabid = :tabid 
+	  AND colno = :syscolumns.colno;
+      fprintf( outfile,
+	       "BYTE IN %s",
+	       spacename );
+    }
+    break;
+  case SQLTEXT:
+    {
+      EXEC SQL BEGIN DECLARE SECTION;
+      string spacename[129];
+      EXEC SQL END DECLARE SECTION;
+      if ( syscolumns.colmin == -1 || outfile == outfileME || outfile == outfileMI )
+	strcpy( spacename, "TABLE" );
+      else
+	EXEC SQL
+	  SELECT spacename
+	  INTO :spacename
+	  FROM "informix".sysblobs
+	  WHERE tabid = :tabid 
+	  AND colno = :syscolumns.colno;
+      fprintf( outfile,
+	       "TEXT IN %s",
+	       spacename );
     }
     break;
 
-    default:
-	fprintf( outfile, "UNKNOWN TYPE(%d, %d)",
-		 syscolumns.coltype,
-		 syscolumns.collength );
-	break;
-    }
-    if (has_external_tables)
-      probe_external( tabid, syscolumns.colno, outfile );
+  default:
+    fprintf( outfile, "UNKNOWN TYPE(%d, %d)",
+	     syscolumns.coltype,
+	     syscolumns.collength );
+    break;
+  }
+  if (has_external_tables)
+    probe_external( tabid, syscolumns.colno, outfile );
 }
-
 /303            0           0     0     644     5582      `
 /* print_aggregates.ec - Print out user defined aggregates
 */
@@ -15437,18 +15316,22 @@ void print_aggregates( FILE *outfile )
     }
     EXEC SQL FREE c_aggregates;
 }
-/324            0           0     0     644     10396     `
+/324            0           0     0     644     10805     `
 /* print_sequences.ec - Print CREATE SEQUENCE statements to a schema.
  * 
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_sequences.ec,v 1.21 2018/06/22 16:30:05 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_sequences.ec,v 1.22 2019/11/18 22:57:47 art Exp $
 
    RCS Log:
    --------
    $Log: print_sequences.ec,v $
+   Revision 1.22  2019/11/18 22:57:47  art
+   Fixed REVOKE ... AS <owner> to conform to -O -A & --set-owner.
+   Added AS <owner> to REVOKEs for sequences.
+
    Revision 1.21  2018/06/22 16:30:05  art
    New options: --use-database-owner, --use-table-owner, --constraint-file
    Fixed some problems with the partial schema file output.
@@ -15548,8 +15431,8 @@ EXEC SQL INCLUDE myschema.eh;
 EXEC SQL INCLUDE prototypes.h;
  
 #ifndef lint
-static const char RCSIdent[] = "$Id: print_sequences.ec,v 1.21 2018/06/22 16:30:05 art Exp $";
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_sequences.ec,v 1.21 2018/06/22 16:30:05 art Exp $";
+static const char RCSIdent[] = "$Id: print_sequences.ec,v 1.22 2019/11/18 22:57:47 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_sequences.ec,v 1.22 2019/11/18 22:57:47 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 #endif
 
@@ -15756,10 +15639,17 @@ void print_sequences( FILE *outfile, FILE *outfileG, char *DbOwner )
 		     DbOwner ? DbOwner : syssequence.owner,
 		     syssequence.tabname,
 		     i8str1 );
-	    fprintf( outfileG,
-		     "REVOKE ALL ON \"%s\".%s FROM public;\n\n",
-		     DbOwner ? DbOwner : syssequence.owner,
-		     syssequence.tabname );
+	    if (grantas)
+	      fprintf( outfileG,
+		       "REVOKE ALL ON \"%s\".%s FROM public AS \"%s\";\n\n",
+		       DbOwner ? DbOwner : syssequence.owner,
+		       syssequence.tabname,
+		       DbOwner ? DbOwner : syssequence.owner );
+	    else
+	      fprintf( outfileG,
+		       "REVOKE ALL ON \"%s\".%s FROM public;\n\n",
+		       DbOwner ? DbOwner : syssequence.owner,
+		       syssequence.tabname );
 	} else {
 	    fprintf( outfile,
 		     "ALTER SEQUENCE %s RESTART WITH %s;\n\n",
@@ -15786,6 +15676,7 @@ void print_sequences( FILE *outfile, FILE *outfileG, char *DbOwner )
     return;
     EXEC SQL ENDIF;
 }
+
 /344            0           0     0     644     4133      `
 /* ***************************************************************************
  * print_opclass.ec - Implements the CREATE OP CLASS DDL statements for user
@@ -17454,7 +17345,7 @@ extern int _getopt_internal (int argc, char *const *argv,
 #if !defined(GNU_GETOPT)
 #define GNU_GETOPT 1
 #endif
-prototypes.h/   0           0     0     644     4079      `
+prototypes.h/   0           0     0     644     4116      `
 #include <stdio.h>
 
 typedef enum { NoDir, Asc, Desc } sortdir;
@@ -17515,7 +17406,8 @@ void print_procedures( FILE *outfile,
 		       FILE *outfileG,
 		       char *ptempl,
 		       int grantas,
-		       int funcs );
+		       int funcs,
+		       int doams );
 int find_semi( char *string );
 int find_proc( char *str, char **parenloc, char *pre_comment, char *emb_comment );
 int print_puts( FILE *outfile );
@@ -17526,7 +17418,7 @@ void stripstr( char *str, int len );
 void print_sequences( FILE *outfile, FILE *outfileG, char *DbOwner );
 void print_synonyms( FILE *outfile, FILE *outfileG, int tabauths, int colauths, int grantas );
 void print_triggers( FILE *outfile, char *tabtype, int tabid );
-void print_types( FILE *outfile );
+void print_types( FILE *outfile, FILE *grantfile );
 void print_userauths( FILE *outfile, FILE *outfileG );
 void print_langauths( FILE *outfile );
 void print_views( int tabid,
@@ -17569,14 +17461,13 @@ int find_break( char *word, char delim, int wrapcol );
 int probe_external( int tabid, int colno, FILE *outfile );
 void return_coltypes( int prcid, char *procstr );
 void print_index_rename( FILE *outfile, char *i_tabname );
-
-/364            0           0     0     644     7622      `
+/364            0           0     0     644     7614      `
 /* print_external.ec - Print out definitions DDL for external tables
  */
 /*
   RCS Header:
   -----------
-  $Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/myschema.d/RCS/print_external.ec,v 1.6 2014/08/20 00:15:27 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_external.ec,v 1.6 2014/08/20 00:15:27 art Exp $
 
   RCS Log:
   --------
@@ -17585,7 +17476,7 @@ void print_index_rename( FILE *outfile, char *i_tabname );
   Added RCS Headers.
 
 */
-static const char RCSHeader[] = "@(#)$Header: /home/art/SharedDocuments/Latest\040Art's\040Stuff/myschema.d/RCS/print_external.ec,v 1.6 2014/08/20 00:15:27 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_external.ec,v 1.6 2014/08/20 00:15:27 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -18029,17 +17920,27 @@ void print_directives( FILE *outfile, FILE *outfile2 )
     EXEC SQL FREE sd_c;
 }
 
-/404            0           0     0     644     21731     `
+/404            0           0     0     644     23892     `
 /* print_infrastructure.ec - Print out commands to duplicate storage and logging.
  */
 /*
   RCS Header:
   -----------
-  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_infrastructure.ec,v 1.19 2019/03/27 17:11:26 art Exp $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_infrastructure.ec,v 1.22 2019/12/04 16:56:04 art Exp $
 
   RCS Log:
   --------
   $Log: print_infrastructure.ec,v $
+  Revision 1.22  2019/12/04 16:56:04  art
+  Fixed extendable output for --infrastructure.
+
+  Revision 1.21  2019/09/10 20:17:08  art
+  Grouped storagepool add API commands into a single dbaccess session
+  for efficiency when --infrastructure=cmd
+
+  Revision 1.20  2019/09/10 17:52:25  art
+  Added support for storagepool entries.
+
   Revision 1.19  2019/03/27 17:11:26  art
   Changed infrastructuer printout to not generate code to set plog dbspaces extendable
   as they are extendable by default.
@@ -18107,7 +18008,7 @@ void print_directives( FILE *outfile, FILE *outfile2 )
 
 
 */
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_infrastructure.ec,v 1.19 2019/03/27 17:11:26 art Exp $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/print_infrastructure.ec,v 1.22 2019/12/04 16:56:04 art Exp $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #if defined( _AIX ) /* Needed as AIX defines a locale control structure loc_t */
@@ -18220,6 +18121,13 @@ typedef struct SYSDBSIND_S {
     short chunk_mis_recovering;
     short chunk_mflags;
 } sysdbsind_t;
+typedef struct {
+  string path[256];
+  bigint offset;
+  bigint totalsz;
+  bigint chunksz;
+  int priority;
+} storagepool_t;
 EXEC SQL END DECLARE SECTION;
 
 typedef enum { oncmd=0, viasql=1 }  out_type;
@@ -18236,6 +18144,7 @@ void print_infrastructure( FILE *outfile, int which_way )
     int lnumber, lchunk, lsize;
     int e_id;
     string e_name[129], e_location[257];
+    storagepool_t pool;
     EXEC SQL END DECLARE SECTION;
     char cmmt[100];
     char dbtyp[100];
@@ -18243,7 +18152,7 @@ void print_infrastructure( FILE *outfile, int which_way )
     char pagstr[100];
     long long chk_offset, chk_size, mir_offset;
     int system_pagesize; 
-    int lstdbs = 0, plog_done = 0, is_plog = 0;
+    int lstdbs = 0, plog_done = 0, is_plog = 0, new_chunk_no = 0;
     char unencrypt_cmd[15];
     char unencrypt_sql[15];
 
@@ -18318,6 +18227,7 @@ void print_infrastructure( FILE *outfile, int which_way )
 	} else if (sqlca.sqlcode == SQLNOTFOUND) {
 	    break;
 	}
+	new_chunk_no++;
 	if ((out_type)which_way == oncmd) {
 	    /* Output onspaces commands. */
 	tsblobkludge:
@@ -18569,13 +18479,13 @@ void print_infrastructure( FILE *outfile, int which_way )
 	    if ((out_type)which_way != oncmd) {
 		fprintf( outfile,
 			 "EXECUTE FUNCTION TASK( 'modify chunk extendable', '%d' );\n",
-			 dbspace.chunk_chknum );
+			 new_chunk_no );
 	    } else {
 		fprintf( outfile,
 			 "dbaccess sysadmin - <<EOF\n"
 			 "    EXECUTE FUNCTION TASK( 'modify chunk extendable', '%d' );\n"
 			 "EOF\n",
-			 dbspace.chunk_chknum );
+			 new_chunk_no );
 	    }
 	}
     }
@@ -18628,6 +18538,63 @@ void print_infrastructure( FILE *outfile, int which_way )
 	}
     }
 
+    /* Process storagepool entries in sysadmin. */
+    if (major_vers > 11 || (major_vers == 11 && minor_vers >= 70)) {
+      EXEC SQL DECLARE strpool_c CURSOR FOR
+      SELECT path, beg_offset, (end_offset - end_offset), chunk_size, priority
+	FROM sysadmin:storagepool
+	WHERE status = "Active"
+	ORDER BY entry_id;
+      if (sqlca.sqlcode < 0) {
+	fprintf( stderr,
+		 "Error declaring cursor for storagepool. SQL: %d, ISAM: %d.\n",
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1] );
+	exit(1);
+      }
+      EXEC SQL OPEN strpool_c;
+      if (sqlca.sqlcode < 0) {
+	fprintf( stderr,
+		 "Error opening cursor for storagepool. SQL: %d, ISAM: %d.\n",
+		 sqlca.sqlcode,
+		 sqlca.sqlerrd[1] );
+	exit(1);
+      }
+      if ((out_type)which_way == oncmd)
+	fprintf( outfile,"dbaccess sysadmin - <<EOF\n" );
+      for (;;) {
+	EXEC SQL FETCH strpool_c INTO :pool;
+	if (sqlca.sqlcode < 0) {
+	  fprintf( stderr,
+		   "Error fetching cursor for storagepool. SQL: %d, ISAM: %d.\n",
+		   sqlca.sqlcode,
+		   sqlca.sqlerrd[1] );
+	  exit(1);
+	} else if (sqlca.sqlcode == SQLNOTFOUND)
+	  break;
+	if ((out_type)which_way != oncmd) {
+	  fprintf( outfile,
+		   "EXECUTE FUNCTION TASK( 'storagepool add', '%s', '%ld', '%ld', '%ld', '%d' );\n",
+		   pool.path,
+		   pool.offset,
+		   pool.totalsz,
+		   pool.chunksz,
+		   pool.priority);
+	} else {
+	  fprintf( outfile,
+		   "    EXECUTE FUNCTION TASK( 'storagepool add', '%s', '%ld', '%ld', '%ld', '%d' );\n",
+		   pool.path,
+		   pool.offset,
+		   pool.totalsz,
+		   pool.chunksz,
+		   pool.priority );
+	}
+      }
+      if ((out_type)which_way == oncmd)
+	fprintf( outfile,"EOF\n" );
+    }
+
+    /* Process Physical Log if PLOG dbspace not used above. */
     if (plog_done == 0) {
 	/* Move and resize physical log. */
 	EXEC SQL SELECT d.name, p.pl_physize, d.pagesize
@@ -18686,7 +18653,7 @@ void print_infrastructure( FILE *outfile, int which_way )
 	EXEC SQL FETCH llog_c INTO :lnumber, :pname, :lsize, :ppage;
 	if (sqlca.sqlcode > 0)
 	    break;
-    else if (sqlca.sqlcode < 0) {
+	else if (sqlca.sqlcode < 0) {
 	    fprintf( stderr,
 		     "Error fetching cursor llog_c. SQL: %d, ISAM: %d.\n",
 		     sqlca.sqlcode,
@@ -18724,7 +18691,6 @@ void print_infrastructure( FILE *outfile, int which_way )
 	fprintf( outfile, "DROP TABLE myschema_tmp;\n" );
     }
 }
-
 /429            0           0     0     644     10106     `
 /* return_coltypes.ec - 
 */
@@ -19519,17 +19485,23 @@ int print_puts( FILE *outfile )
 
     return printed;
 }
-usage.c/        0           0     0     644     30862     `
+usage.c/        0           0     0     644     31147     `
 /* usage.c - Help function.
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/usage.c,v 2.83 2019/04/30 10:49:36 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/usage.c,v 2.85 2020/05/07 14:34:40 art Exp $
 
    RCS Log:
    --------
    $Log: usage.c,v $
+   Revision 2.85  2020/05/07 14:34:40  art
+   Added usage for --no-private-synonyms.
+
+   Revision 2.84  2019/11/26 20:58:54  art
+   Fixed a typo in the usage for --constraint-file
+
    Revision 2.83  2019/04/30 10:49:36  art
    Added documentation of --views-only
 
@@ -19816,8 +19788,8 @@ usage.c/        0           0     0     644     30862     `
 
 */
 
-static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/usage.c,v 2.83 2019/04/30 10:49:36 art Exp $";
-static const char RCSWhat[] = "$What: <@(#) usage.c,v	 2.31 > $ $Date: 2019/04/30 10:49:36 $";
+static const char RCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/usage.c,v 2.85 2020/05/07 14:34:40 art Exp $";
+static const char RCSWhat[] = "$What: <@(#) usage.c,v	 2.31 > $ $Date: 2020/05/07 14:34:40 $";
 static const char RCSCompile[] = "@(#)$cc: " __FILE__ " " __DATE__ " " __TIME__ " $";
 
 #include <stdlib.h>
@@ -20020,6 +19992,8 @@ void usage( char *program )
 	     "\tby SS to debug a routine.  Warning: All procedures with names \n"
 	     "\tbeginning with \"deb_\" will be ignored and not output.\n" );
     fprintf( errout,
+	     "    --no-private-synonyms - Exclude private synonyms from the output.\n" );
+    fprintf( errout,
 	     "    --no-proc-cleaning - Output the stored routine definitions without editing\n"
 	     "\tthe text. Helps with some routines created from a file or from a string\n"
 	     "\tin a host language that may have comments in odd placed. These can \n"
@@ -20065,7 +20039,7 @@ void usage( char *program )
 	     "    --distributions-file=filename - Specify an output file for update statistics\n"
 	     "\tcommands. Implies -u.\n" );
     fprintf( errout,
-	     "    --constraint-file=filename - Specify an otuput file for constraints.\n" );
+	     "    --constraint-file=filename - Specify an output file for constraints.\n" );
     fprintf( errout,
 	     "    --filtering - generate code to  start violations and set\n"
 	     "\tconstraints, indexes to filtering for myimport.\n" );
@@ -20189,17 +20163,21 @@ void usage( char *program )
     }
 }
 
-myschema.h/     0           0     0     644     9676      `
+
+myschema.h/     0           0     0     644     9800      `
 /* myschema.h - "C" version of header file myschema.ec
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.h,v 2.44 2018/02/26 23:39:57 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.h,v 2.45 2020/05/10 18:42:36 art Exp $
 
    RCS Log:
    --------
    $Log: myschema.h,v $
+   Revision 2.45  2020/05/10 18:42:36  art
+   Fixed the dbspace information statement and structure.
+
    Revision 2.44  2018/02/26 23:39:57  art
    Changed npused to double to reflect new catalog tables.
 
@@ -20302,7 +20280,7 @@ myschema.h/     0           0     0     644     9676      `
 
 #if !defined( myschemaHEADER )
 #define myschemaHEADER 1
-static const char myschemaRCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.h,v 2.44 2018/02/26 23:39:57 art Exp $";
+static const char myschemaRCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.h,v 2.45 2020/05/10 18:42:36 art Exp $";
 
 #if !defined( FALSE )
 #define FALSE (0)
@@ -20457,8 +20435,8 @@ typedef struct s_sysdbspaces {
     int dbsnum;
     char name[IDBYTES];
     char owner[UNAMELEN];
-    int fchunk, nchunks;
-    int is_mirrored, is_blobspace, is_temp;
+    int pagesize, fchunk, nchunks;
+    int is_mirrored, is_blobspace, is_sbspace, is_temp;
     int flags;
 } sysdbspaces_t;
 
@@ -20546,17 +20524,23 @@ extern int replace_owners, no_ags_procs, db_has_log, sequence_only;
 extern char owner_override[33], original_owner[33];
 #endif
 
-myschema.eh/    0           0     0     644     18076     `
+myschema.eh/    0           0     0     644     18369     `
 /* myschema.eh - Informix ESQL version of myschema header file.
 */
 /*
    RCS Header:
    -----------
-   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.eh,v 2.84 2019/04/09 20:03:37 art Exp $
+   $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.eh,v 2.86 2020/05/10 18:42:36 art Exp $
 
    RCS Log:
    --------
    $Log: myschema.eh,v $
+   Revision 2.86  2020/05/10 18:42:36  art
+   Fixed the dbspace information statement and structure.
+
+   Revision 2.85  2020/05/07 14:27:28  art
+   Added global variable NoPrivSyns to manage --no-private-synonyms option.
+
    Revision 2.84  2019/04/09 20:03:37  art
    Improved stored procedure handling. Stripping out IF NOT EXISTS from the procedure
    source (apparently the engine saves that. New options --no-proc-cleaning to disable
@@ -20758,7 +20742,7 @@ myschema.eh/    0           0     0     644     18076     `
 
 #if !defined( myschemaHEADER )
 #define myschemaHEADER 1
-static const char myschemaRCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.eh,v 2.84 2019/04/09 20:03:37 art Exp $";
+static const char myschemaRCSHeader[] = "@(#)$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.eh,v 2.86 2020/05/10 18:42:36 art Exp $";
 
 #if !defined( FALSE )
 #define FALSE (0)
@@ -20787,6 +20771,7 @@ typedef enum SerialHandling { Serial_Unset,
 	int NoValidateFK = 0;
 	int NoValidateChk = 0;
 	int lvl_num = 0;
+	int NoPrivSyns = FALSE;
 #else
 	extern ExtSchema HowExtents;
 	extern TableSortOrder_t doOrder;
@@ -20798,6 +20783,7 @@ typedef enum SerialHandling { Serial_Unset,
 	extern int NoValidateFK;
 	extern int NoValidateChk;
 	extern int lvl_num;
+	extern int NoPrivSyns;
 #endif
 
 EXEC SQL BEGIN DECLARE SECTION;
@@ -20918,8 +20904,8 @@ typedef struct s_sysdbspaces {
     int dbsnum;
     char name[IDBYTES];
     char owner[UNAMELEN];
-    int fchunk, nchunks;
-    int is_mirrored, is_blobspace, is_temp;
+    int pagesize, fchunk, nchunks;
+    int is_mirrored, is_blobspace, is_sbspace, is_temp;
     int flags;
 } sysdbspaces_t;
 
@@ -21135,6 +21121,7 @@ EXEC SQL ENDIF;
 
 EXEC SQL END DECLARE SECTION;
 #endif
+
 
 myschema.mk/    0           0     0     644     8957      `
 # $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/myschema.d/RCS/myschema.mk,v 2.54 2018/11/07 15:19:55 art Exp $

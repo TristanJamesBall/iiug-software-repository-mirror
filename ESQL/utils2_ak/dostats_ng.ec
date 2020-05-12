@@ -14,18 +14,25 @@
 
   Creation Date: May 16, 1996
 
-  Version: $Id: dostats_ng.ec,v 1.69 2019/02/06 20:11:29 art Exp art $
+  Version: $Id: dostats_ng.ec,v 1.71 2020/02/03 23:09:50 art Exp $
 
   Usage:    dostats [-h hostname] -d databasename [-t tablename] [-f filename]
   See usage function for current usage.
 
   RCS Header
   ----------
-  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.69 2019/02/06 20:11:29 art Exp art $
+  $Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.71 2020/02/03 23:09:50 art Exp $
 
   RCS Log
   -------
   $Log: dostats_ng.ec,v $
+  Revision 1.71  2020/02/03 23:09:50  art
+  Fixed problem acquiring counts for virtual tables. VTI tables are
+  no longer processed.
+
+  Revision 1.70  2019/09/11 00:58:32  art
+  Fixed time display.
+
   Revision 1.69  2019/02/06 20:11:29  art
   Typo.
 
@@ -322,7 +329,7 @@
 #define TRUE (!FALSE)
 #endif
 #define Version "7.00 - NG"
-#define Revision "$Revision: 1.69 $ - NG"
+#define Revision "$Revision: 1.71 $ - NG"
 
 EXEC SQL INCLUDE sqlhdr;
 EXEC SQL INCLUDE sqlca;
@@ -330,7 +337,7 @@ EXEC SQL INCLUDE sqltypes;
 EXEC SQL INCLUDE datetime;
 EXEC SQL INCLUDE locator;
 
-static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.69 2019/02/06 20:11:29 art Exp art $";
+static char rcs_header[] = "$Header: /home/art/GoogleDrive/Latest\040Art's\040Stuff/RCS/dostats_ng.ec,v 1.71 2020/02/03 23:09:50 art Exp $";
 
 static struct sqlca_s local_sqlca;
 
@@ -450,7 +457,7 @@ int cfind( char *item, char collist[][129], int ncols );
 void Store_Statement( char *statement );
 void Write_Statement( char *statement );
 void TimeStart( struct timeval *start, int ExpandReport );
-void TimeMark( struct timeval start, int ExpandReport, char *intro, int display );
+void TimeMark( struct timeval start, int ExpandReport, char *intro, int display, int strt );
 void Create_Process_Table( char *database );
 
 void (*Out_Func)( char * );
@@ -2495,7 +2502,7 @@ int main(int argc, char *argv[])
 		    }
 		}
 		if (verbose > 0) {
-		    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+		    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 		} else {
 		    fprintf( stderr, "\n" );
 		}
@@ -2594,6 +2601,7 @@ int main(int argc, char *argv[])
 
 		appendStr( &statement, &stmt_len,
 			   "AND a.tabid = s.tabid "
+			   "AND a.am_id = 0 "
 			   "AND s.objtype = 'I' "
 			   "AND b.idxname = s.name "
 			   "AND s.state != 'D' " );
@@ -2867,7 +2875,7 @@ int main(int argc, char *argv[])
 						    error_ret++;
 						}
 					    } else
-						TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+						TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 					} else {
 					    if (verbose >= 0)
 						fprintf( stderr, "\t%s(HIGH)", highcols );
@@ -2946,7 +2954,7 @@ int main(int argc, char *argv[])
 						    error_ret++;
 						}
 					    } else
-						TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+						TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 					} else {
 					    if (verbose >= 0)
 						fprintf( stderr, "\t%s(MEDIUM)", medcols );
@@ -3045,7 +3053,7 @@ int main(int argc, char *argv[])
 						error_ret++;
 					    }
 					} else
-					    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+					    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 
 				    } else {
 					if (verbose >= 0)
@@ -3123,7 +3131,7 @@ int main(int argc, char *argv[])
 						error_ret++;
 					    }
 					} else
-					    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+					    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 				    } else {
 					if (verbose >= 0)
 					    fprintf( stderr, "\t%s(MEDIUM)", medcols );
@@ -3156,7 +3164,7 @@ int main(int argc, char *argv[])
 				      lasttbl,
 				      QuotedIdents ? "\"" : "" );
 
-			    TimeMark( tabstart, ExpandReport, tblstr, 1 );
+			    TimeMark( tabstart, ExpandReport, tblstr, 1, 0 );
 			}
 
 			if (tabinfo.tabid != lastidx.tabid) {
@@ -3198,7 +3206,7 @@ int main(int argc, char *argv[])
                                              "Error clearing old stats for table %s. Continuing.\n",
                                              tabinfo.tabname );
                                 } else if (verbose > 0) {
-                                    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+                                    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 				} else {
 				    fprintf( stderr, "\n" );
                                 }
@@ -3268,7 +3276,7 @@ int main(int argc, char *argv[])
 					    error_ret++;
 					}
 				    } else {
-					TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+					TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 				    }
 				} else {
 				    if (verbose >= 0)
@@ -3465,7 +3473,7 @@ int main(int argc, char *argv[])
 					error_ret++;
 				    }
 				} else
-				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 
 			    } else {
 				if (verbose >= 0)
@@ -3689,7 +3697,7 @@ int main(int argc, char *argv[])
 					error_ret++;
 				    }
 				} else
-				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 			    } else {
 				if (verbose >= 0)
 				    fprintf( stderr, "\t%s(HIGH)", highcols );
@@ -3785,7 +3793,7 @@ int main(int argc, char *argv[])
 					error_ret++;
 				    }
 				} else
-				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 
 			    } else {
 				if (verbose >= 0)
@@ -3865,7 +3873,7 @@ int main(int argc, char *argv[])
 					error_ret++;
 				    }
 				} else
-				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+				    TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 
 			    } else {
 				if (verbose >= 0)
@@ -3967,7 +3975,7 @@ int main(int argc, char *argv[])
 				    error_ret++;
 				}
 			    } else
-				TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+				TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 
 			} else {
 			    if (verbose >= 0)
@@ -4045,7 +4053,7 @@ int main(int argc, char *argv[])
 				    error_ret++;
 				}
 			    } else
-				TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+				TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 
 			} else {
 			    if (verbose >= 0)
@@ -4079,7 +4087,7 @@ int main(int argc, char *argv[])
 			  lasttbl,
 			  QuotedIdents ? "\"" : "" );
 
-		TimeMark( tabstart, ExpandReport, tblstr, 1 );
+		TimeMark( tabstart, ExpandReport, tblstr, 1, 0 );
 	    }
 
 	    if (doexplain) {
@@ -4243,7 +4251,7 @@ int main(int argc, char *argv[])
 			    error_ret++;
 			}
 		    } else
-			TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0 );
+			TimeMark( stmtstart, ExpandReport, "SUCCESSFUL", 0, 0 );
 		} else {
 		    if (verbose >= 0)
 			fprintf( stderr,
@@ -4271,7 +4279,7 @@ int main(int argc, char *argv[])
 		    }
 	    }
 	    EXEC SQL CLOSE procs;
-	    TimeMark( tabstart, ExpandReport, "  Procedures completed ", 1 );
+	    TimeMark( tabstart, ExpandReport, "  Procedures completed ", 1, 0 );
 	}
 
 	if (outfile == (FILE *)NULL) {
@@ -4281,7 +4289,7 @@ int main(int argc, char *argv[])
 		      sizeof dbstr,
 		      "  Database %s completed ",
 		      databasename );
-	    TimeMark( dbsstart, ExpandReport, dbstr, 1 );
+	    TimeMark( dbsstart, ExpandReport, dbstr, 1, 0 );
 	}
 	if (outfile != (FILE *)NULL && !do_procedure)
 	    fprintf( outfile, "\n" );
@@ -4306,7 +4314,7 @@ int main(int argc, char *argv[])
 	}
 
     if (outfile == (FILE *)NULL) {
-	TimeMark( totstart, ExpandReport, "Processing completed ", 1 );
+	TimeMark( totstart, ExpandReport, "Processing completed ", 1, 0 );
     }
 
     if (do_procedure && schedfile != (FILE *)NULL) {
@@ -4598,6 +4606,7 @@ long long just_count_it(
 		 "FAILED preparing alt table rowcount! Err=%d, isam=%d\n\n",
 		 (int)sqlca.sqlcode,
 		 (int)sqlca.sqlerrd[1] );
+	fprintf( stderr, "Query: %s;\n", altsql );
 	exit( 1 );
     }
 
@@ -5360,20 +5369,20 @@ void TimeStart( struct timeval *start, int ExpandReport ) {
 #endif
 }
 
-void TimeMark( struct timeval start, int ExpandReport, char *intro, int display ) {
+void TimeMark( struct timeval start, int ExpandReport, char *intro, int display, int strt ) {
 #if !defined(NOTIMINGS)
     struct timeval end;
     int secs, msecs;
     char dstr[30];
     struct tm timep;
 
-    if (ExpandReport || display_time)
+    if (ExpandReport || display_time || strt == 0)
 	gettimeofday( &end, NULL );
     if (display_time && display) {
         if (display_local)
-            localtime_r( &(start.tv_sec), &timep );
+            localtime_r( &(end.tv_sec), &timep );
         else
-            gmtime_r( &(start.tv_sec), &timep );
+            gmtime_r( &(end.tv_sec), &timep );
 	strftime( dstr, sizeof dstr, "%F %T", &timep );
 	fprintf( stderr, "%s: ", dstr );
     }

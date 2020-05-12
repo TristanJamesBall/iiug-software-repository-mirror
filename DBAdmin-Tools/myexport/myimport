@@ -3,9 +3,9 @@
 #
 # myimport - script to emulate dbimport
 #
-# $Header: /home/art/SharedDocuments/iiug/myexport/RCS/myimport,v 3.14 2016/07/07 15:02:30 art Exp $
+# $Header: /home/art/GoogleDrive/iiug/myexport/RCS/myimport,v 3.21 2019/04/11 15:15:26 art Exp art $
 #
-Version="$Revision: 3.14 $ $Date: 2016/07/07 15:02:30 $"
+Version="$Revision: 3.21 $ $Date: 2019/04/11 15:15:26 $"
 
 if [[ $# -eq 0 ]]; then
 	echo "Usage: "
@@ -21,12 +21,15 @@ if [[ $# -eq 0 ]]; then
 	echo "     myimport will replace all instances of the first dbspace in "
 	echo "     each pair with the second, effectively creating tables and  "
 	echo "     indexes in a different but equivalent set of dbspaces. "
+	echo "  -C <source dir> - Automatically remaps the unload file locations"
+	echo "     from their location on the source system to the current location"
+	echo "     only required when using -E for external table loading."
 	echo "  -e Assume database already exists and this is a reload. "
 	echo "  -p Load all tables in parallel.  (Best used with -m!)."
 	echo "  -E Use EXTERNAL TABLES for loading."
 	echo "  -H Use HP Loader (via myonpload) in (D)elux or (E)xpress mode."
 	echo "  -A Use HP Loader (via onpladm) in (D)elux or (E)xpress mode."
-        echo "  -N Commit every <trnsz> rows when using the default loader."
+       echo "  -N Commit every <trnsz> rows when using the default loader."
 	echo "  -Z Use gunzip to decompress each input file and gzip it again when done."
 	echo "  -m Run index/constraint creation script after import. "
 	echo "     Requires scripts from myexport ... -m ... or equivalent."
@@ -53,6 +56,17 @@ if [[ $# -eq 0 ]]; then
 	exit 0
 fi
 
+function patch_external() {
+    Src=$1;
+    Tgt=$2;
+
+    for file in *.*.myimprt.sql; do
+    	mv ${file} ${file}.hold
+	awk -v from=$Src -v to=$Tgt '{gsub( from, to ); print $0;}' <${file}.hold >${file}
+	rm ${file.hold}
+
+    done
+}
 
 prog=$0
 execloc=${prog%/*}
@@ -77,9 +91,11 @@ LAUNCHER=ksh
 ZIP=0
 TrnSz=0
 TrnArg=""
-ESCAPE='\'
+ESCAPE='\\\\'
 USER=''
 PWD=''
+SrcDir=''
+HaveSrc=0
 
 SHFTS=0
 
@@ -93,9 +109,13 @@ fi
 
 # echo "Parsing: $*"
 
-while getopts "H:L:P:T:N:M:Q:R:l:a:i:t:b:s:f:d:EZUXcmuqVepr" chr $*
+while getopts "C:H:L:P:T:N:M:Q:R:l:a:i:t:b:s:f:d:EZUXcmuqVepr" chr $*
 do
 	case $chr in
+	        C)
+		   SrcDir=$OPTARG
+		   HaveSrc=1
+		   ;;
 		L)
 		   USER=$OPTARG
 		   SHFTS=$(( SHFTS + 1 ))
@@ -326,10 +346,11 @@ if [[ -z $LOGMODE ]]; then
 	LOGMODE=unbuffered
 fi
 
-
 SCHEMAFILE=${DATADIR}/${DBASE}.sql
 INDEXFILE=${DATADIR}/${DBASE}2.sql
 INDEXMAPPED=${DATADIR}/${DBASE}2.myimport.sql
+PROCFILE=${DATADIR}/${DBASE}.procedures.sql
+GRANTFILE=${DATADIR}/${DBASE}.grants.sql
 STATSFILE=${DATADIR}/${DBASE}3.sql
 
 if [[ $LOADPROG = "external" ]]; then
@@ -337,7 +358,7 @@ if [[ $LOADPROG = "external" ]]; then
     if [[ $? -eq 0 ]]; then
         # This is a directory created by dbexport, there will be no EXTERNAL TABLE files.
 	# Create them.
-	awk -f $execloc/from_external.awk path=$DATADIR dbase=$DBASE escape=$ESCAPE $SCHEMAFILE
+	awk -f $execloc/from_external.awk path=$DATADIR dbase=$DBASE $SCHEMAFILE
     fi
 fi
 
@@ -357,7 +378,7 @@ else
 fi
 
 cp $SCHEMAFILE ${SCHEMAFILE}.hld
-RUN_SCHEMA=${DATADIR}/$DBASE_myimport.sql
+RUN_SCHEMA=${DATADIR}/${DBASE}_myimport.sql
 if [[ $DBMAP -eq 1 ]]; then
     if [[ ${MAPFILE:0:1} != "/" ]]; then
 	if [[ ! -f ./$MAPFILE ]]; then
@@ -370,7 +391,8 @@ if [[ $DBMAP -eq 1 ]]; then
 	else
 	    MAPFILE=$PWD/$MAPFILE
 	fi
-    elif [[ ! -f $MAPFILE ]]; then
+    fi
+    if [[ ! -f $MAPFILE ]]; then
 	echo "dbspace-file ($MAPFILE) not found!"
 	exit 1
     fi
@@ -379,10 +401,25 @@ if [[ $DBMAP -eq 1 ]]; then
 		if (NF == 2) {
 		    printf "s/ IN %s / IN %s /g\n", $1, $2;
 		    printf "s/ IN %s;/ IN %s;/g\n", $1, $2;
+		    printf "s/ IN %s,/ IN %s,/g\n", $1, $2;
+		    printf "s/ IN %s$/ IN %s/g\n", $1, $2;
+		    printf "/ STORE IN (.*[, ]%s[, ].*)/s/([, ])(%s)([, ])/\\1%s\\3/g\n", $1, $1, $2;
+		    printf "/ STORE IN ( %s[, ].*)/s/( )(%s)([, ])/\\1%s\\3/g\n", $1, $1, $2;
+		    printf "/ STORE IN (.*,%s )/s/(,)(%s)( )/\\1%s\\3/g\n", $1, $1, $2;
 		}
-		if (NF == 3 && $3 == "I") {
-		    next;
-		}
+                if (NF == 3 && $3 == "D") {
+                    printf "/ USING .* /!s/ IN %s / IN %s /g\n", $1, $2;
+                    printf "/ USING .* /!s/ IN %s;/ IN %s;/g\n", $1, $2;
+		    printf "/ USING .* /!s/ IN %s,/ IN %s,/g\n", $1, $2;
+		    printf "/ USING .* /!s/ IN %s$/ IN %s/g\n", $1, $2;
+		    printf "/ STORE IN (.*[, ]%s[, ].*)/s/([, ])(%s)([, ])/\\1%s\\3/g\n", $1, $1, $2;
+		    printf "/ STORE IN ( %s[, ].*)/s/( )(%s)([, ])/\\1%s\\3/g\n", $1, $1, $2;
+		    printf "/ STORE IN (.*,%s )/s/(,)(%s)( )/\\1%s\\3/g\n", $1, $1, $2;
+                }
+                if (NF == 3 && $3 == "I") {
+                    printf "/ USING .* /s/ IN %s / IN %s /g\n", $1, $2;
+                    printf "/ USING .* /s/ IN %s;/ IN %s;/g\n", $1, $2;
+                }
 		if (NF == 3 && $3 == "B") {
 		    # Blobspace mapping
 		    printf "s/ IN %s,/ IN %s /g\n", $1, $2;
@@ -394,10 +431,11 @@ if [[ $DBMAP -eq 1 ]]; then
 		}
 	    }' $MAPFILE >${MAPFILE}.sed
     echo '/^\*\*\*/d' >>${MAPFILE}.sed  # Remove dbexport marker.
-    sed -f ${MAPFILE}.sed ${SCHEMAFILE}.hld >${RUN_SCHEMA}
+cp ${MAPFILE}.sed ${MAPFILE}.sed.save
+    sed -r -f ${MAPFILE}.sed ${SCHEMAFILE}.hld >${RUN_SCHEMA}
 else
     # Just remove dbexport marker.
-    sed -e '/^\*\*\*/d' $SCHEMAFILE >${RUN_SCHEMA}
+    sed -r '/^\*\*\*/d' $SCHEMAFILE >${RUN_SCHEMA}
 fi
 
 if [[ $EXISTS -eq 0 ]]; then
@@ -407,18 +445,29 @@ CREATE DATABASE $DBASE $DBS $LOG;
 EOI
 
     echo "Loading schema."
-    dbaccess $QUIET $DBASE ${RUN_SCHEMA}
+    dbaccess -e $QUIET $DBASE ${RUN_SCHEMA}
 fi
 
 rm -f ${RUN_SCHEMA}
 
 where=$PWD
 cd $DATADIR
+
+if [[ HaveSrc -eq 1 ]]; then
+   patch_external $SrcDir $DIR
+fi
+
 echo "Using Schema ==> $SCHEMAFILE"
 if [[ -f syserrors.unl ]]; then
     SYE=1
 else
     SYE=0
+fi
+
+if [[ ! -z $ESCAPE && $ESCAPE != '\' ]]; then
+    Esc_Arg="-E ${ESCAPE} ";
+else
+    Esc_Arg="";
 fi
 
 $AWKER -v DBASE=$DBASE -v LOADER=$LOADPROG -v LOADARG=$PROGMODE -v SEP="$SEP" -v ZIP=$ZIP -v SYE=$SYE -v User=$USER -v Pwd=$PWD -v LdOpts=$LDOPTS -v Escape=$ESCAPE '
@@ -444,7 +493,7 @@ $AWKER -v DBASE=$DBASE -v LOADER=$LOADPROG -v LOADARG=$PROGMODE -v SEP="$SEP" -v
 	    } else if (LOADER == "external") {;
 		printf "(gunzip %s.gz; dbaccess %s %s.%s.myimport.sql; gzip -9 %s) %s\n", filenm, DBASE, DBASE, tabonly, filenm, SEP;
 	    } else {
-		printf "(gunzip %s.gz; sqlreload -d %s -t %s -i %s $TrnArg -E %s |sed \"s/$/: \t%s/\" ; gzip -9 %s) %s\n", filenm, DBASE, tabname, filenm, Escape, tabname, filenm , SEP;
+		printf "(gunzip %s.gz; sqlreload -d %s -t %s -i %s $TrnArg %s |sed \"s/$/: \t%s/\" ; gzip -9 %s) %s\n", filenm, DBASE, tabname, filenm, Escape, tabname, filenm , SEP;
 	    }
 	} else {
 	    if (LOADER == "onpladm") {
@@ -456,7 +505,7 @@ $AWKER -v DBASE=$DBASE -v LOADER=$LOADPROG -v LOADARG=$PROGMODE -v SEP="$SEP" -v
 	    } else if (LOADER == "external") {
 		printf "dbaccess %s %s.%s.myimport.sql %s \n", DBASE, DBASE, tabonly, SEP;
 	    } else {
-		printf "sqlreload -d %s -t %s -i %s $TrnArg -E %s |sed \"s/$/: \t%s/\" %s\n", DBASE, tabname, filenm, Escape, tabname, SEP;
+		printf "sqlreload -d %s -t %s -i %s $TrnArg %s |sed \"s/$/: \t%s/\" %s\n", DBASE, tabname, filenm, Escape, tabname, SEP;
 	    }
 	}
 } 
@@ -471,7 +520,7 @@ END {
 	} else {
 		if (SYE) printf "echo \"load from syserrors.unl insert into syserrors;\" | dbaccess %s - \n", DBASE;
 	}
-}' $SCHEMAFILE | tee out | $LAUNCHER
+}' $SCHEMAFILE | $LAUNCHER
 
 echo "\nData loads complete."
 
@@ -481,15 +530,15 @@ if [[ $SPLIT -eq 1 ]]; then
 	echo "SET LOCK MODE TO WAIT;" | cat - $INDEXFILE >${INDEXMAPPED}
 	if [[ $DBMAP -eq 1 ]]; then
 	    mv ${INDEXMAPPED} ${INDEXMAPPED}.hld
-	    $AWKER '/^#/{next};
-	    {
-		if (NF == 3 && $3 == "I") {
-		    printf "s/ IN %s/ IN %s/g\n", $1, $2;
-		}
-	    }' $MAPFILE >${MAPFILE}.sed
-	    sed -f ${MAPFILE}.sed ${INDEXMAPPED}.hld >${INDEXMAPPED}
+	    sed -r -f ${MAPFILE}.sed ${INDEXMAPPED}.hld >${INDEXMAPPED}
 	fi
 	dbaccess $QUIET $DBASE ${INDEXMAPPED}
+	if [[ -s $PROCFILE ]]; then
+	    dbaccess $QUIET $DBASE ${PROCFILE}
+	fi
+	if [[ -s $GRANTFILE ]]; then
+	    dbaccess $QUIET $DBASE ${GRANTFILE}
+	fi
 fi
 if [[ $STATS -eq 1 ]]; then
 	echo Recreating data distributions

@@ -1,0 +1,5 @@
+datadbs dbspace D
+datadbs idxspace I
+datadbs newdbspace
+sblobspace1 anotherslobspace S
+blobspace boblspace2 B
