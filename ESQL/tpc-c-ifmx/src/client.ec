@@ -60,7 +60,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include "../include/tpcc.h"
+#include "../include/tpcc-structures.h"
+#include "../include/tpcc-BenchPace.h"
 /********************************************************************/
 EXEC SQL INCLUDE sqlca;		/* IDS library */
 /********************************************************************\
@@ -160,6 +161,7 @@ char EXECDIR[256];
 char TPC_TEMPDIR[256];
 int MAX_SQEXPLAIN;
 int TPC_VERBOSE ;
+int IGNORE_RESULTS ;
 char estado[50][32];		/*Vectores de apuntadores a vectores de estado */
 char e_global[32];		/*Vector de estado genérico                    */
 int prt_screen;                 /* do or do not print 'pantallas'              */
@@ -1757,6 +1759,7 @@ int main (int argc, char *argv[])
     strcpy(EXECDIR,ly.execdir) ;
     MAX_SQEXPLAIN=atoi(ly.max_sqexplain);
 	TPC_VERBOSE=atoi(ly.tpc_verbose) ;
+	IGNORE_RESULTS=atoi(ly.ignore_results) ;
     strcpy(TPC_TEMPDIR,ly.tempdir) ;
 	
 	if (TPC_TEMPDIR==NULL) strcpy(TPC_TEMPDIR,"/tmp") ;

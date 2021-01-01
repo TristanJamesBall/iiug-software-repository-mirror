@@ -20,13 +20,13 @@ all: $(EXECS) Makefile
 	cp $(EXECS) $(EXECDIR)
 	cp ifmx_db_layout.dat $(EXECDIR)
 
-extra.o: extra.c ../include/tpcc.h
+extra.o: extra.c ../include/tpcc-BenchPace.h ../include/tpcc-structures.h
 	cc -c $?
 
-clien : client.o extra.o ../include/tpcc.h
+clien : client.o extra.o ../include/tpcc-BenchPace.h ../include/tpcc-structures.h
 	esql -o $@ $? $(LIBS) $(DEBUG) -D DOPREPARE=$(DOPREPARE)
  
-bench : bench.o extra.o ../include/tpcc.h
+bench : bench.o extra.o ../include/tpcc-BenchPace.h ../include/tpcc-structures.h
 	esql -o $@ $? $(LIBS) $(DEBUG) -D EXPRESS=$(EXPRESS) 
 
 

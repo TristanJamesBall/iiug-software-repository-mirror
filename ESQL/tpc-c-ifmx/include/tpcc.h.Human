@@ -17,7 +17,7 @@
 char filenameBuffer[256];
 
 /********************************************************************\
-|* Ficheros de Cabecera.                                            *|
+|* Header file for Human Pace                                       *|
 \* ---------------------------------------------------------------- */
 //#include <sys/types.h>
 //#include <sys/ipc.h>

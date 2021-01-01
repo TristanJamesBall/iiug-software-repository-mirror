@@ -236,6 +236,7 @@ typedef struct ifx_layout {
         char tempdir[256];
 		char max_sqexplain[3];
 		char tpc_verbose[3];
+		char ignore_results[3];
         char dbs_global[32];
         char dbs_d_warehouse[32];
         char dbs_i_warehouse[32];

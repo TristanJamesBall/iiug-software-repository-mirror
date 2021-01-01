@@ -20,7 +20,8 @@
 #include<stdio.h>
 #include<math.h>
 
-#include "../include/tpcc.h"
+#include "../include/tpcc-structures.h"
+#include "../include/tpcc-BenchPace.h"
 
 double resta_tiempos (struct timeb *tAnt, struct timeb *tPost) ;
 /********************************************************************\
@@ -620,6 +621,10 @@ if ((lfp = fopen ("ifmx_db_layout.dat", "r")) == NULL)
         else if (strcmp (param_name, "MAX_SQEXPLAIN") == 0)
         {
             strcpy (layout->max_sqexplain, value);
+        }
+        else if (strcmp (param_name, "IGNORE_RESULTS") == 0)
+        {
+            strcpy (layout->ignore_results, value);
         }
         else if (strcmp (param_name, "dbs_global") == 0)
         {

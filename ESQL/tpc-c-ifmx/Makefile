@@ -28,7 +28,7 @@ EXECS = bench clien
 all: Makefile 
 	echo $(VARDIR) $(EXECDIR) $(BENCHPACE)
 	cd include; ./configure-variables $(VARDIR) $(EXECDIR) $(BENCHPACE)
-	cd src; make
+	cd src; make all
 
 install: all
 	install -d $(VARDIR)

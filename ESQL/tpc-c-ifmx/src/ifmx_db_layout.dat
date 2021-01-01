@@ -1,12 +1,16 @@
+# Those parameters are read dynamically when launching 'bench'
+# please place a tab character after the value of each parameter (tab is the field separator: no tab, no value...) Ex: dbname=tpcc<tab>    # database name
+# this list of parameters is not dynamic, the parameters must be declared in the IFX_LAYOUT structure in include/tpcc-structures.h and set in extra.c
 informixserver=production_tcp		# the $INFORMIXSERVER value you want to create and run the benchmark
 dbname=tpcc				# database name
 uid=informix				# user running the benchmark
-pwd=informix				# password of that user
+pwd=informix/	# password of that user
 TPC_TEMPDIR=/tmp/tpcc_temp		# directory where temporary results are placed
 EXECDIR=/home/StagingArea/tpcc/bin/	# directory where the programs are executed
 VARDIR=/home/StagingArea/tpcc/vardir/	# directory where the client sessions are written
-BENCHPACE=Human			        # directory where the client sessions are written
+BENCHPACE=Human			        # directory where the client sessions are written  Possible values are Human Lazy Stress
 TPC_VERBOSE=1				# db creation verbose mode
+IGNORE_RESULTS=0			# when set to 1, the client does not write the transactions stats (so no statistics available)
 MAX_SQEXPLAIN=0				#allow up to N sessions with SET EXPLAIN ON
 dbs_global=data01			# dbspace where tables and indexes are created by default. You can detail more the implementation with the following ones
 dbs_d_warehouse=data01			# dbspace where the warehouse table sits
