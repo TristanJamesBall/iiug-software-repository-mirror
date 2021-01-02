@@ -60,6 +60,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <unistd.h>
 #include "../include/tpcc-structures.h"
 #include "../include/tpcc-BenchPace.h"
 /********************************************************************/
@@ -142,6 +143,12 @@ int buscar_n_vector (int *v, int tam, int num) ;
 int es_entero (char *s) ;
 int es_real (char *s) ;
 int es_alfa (char *s) ;
+int trans_new_order (struct tnew_order_men *no, union tshm *shm);
+int trans_payment (struct tpayment_men *p, union tshm *shm);
+int trans_ostatus (struct torder_status_men *o, union tshm *shm);
+int trans_delivery (struct tdelivery_men *);
+int trans_stock_level (struct tstock_level_men *sl, union tshm *shm);
+
 void permutacion_int (int *v, int tam, char *estado) ;
 void posicion_cartas (int *v, int tam, char *estado) ;
 void insert_ord (int *v, int tam, int num) ;

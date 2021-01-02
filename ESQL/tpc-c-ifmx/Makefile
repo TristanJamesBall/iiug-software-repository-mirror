@@ -6,10 +6,10 @@
 #
 #the following values are found in the src/ifmx_db_layout.dat
 # VARDIR is the directory where the sessions results are written
-VARDIR=$(shell perl -lane 'if (/VARDIR=([\w\/\-\.]+)\s+/) { printf "%s",$$1;}' src/ifmx_db_layout.dat)
+VARDIR=$(shell perl -lane 'if (/VARDIR=(.*)\b/) { printf "%s",$$1;}' src/ifmx_db_layout.dat)
 #
 # EXECDIR stores where the executable files will be stored during the
-EXECDIR=$(shell perl -lane ' if (/EXECDIR=([\w\/\-\.]+)\s+/) { printf "%s",$$1; } ' src/ifmx_db_layout.dat )
+EXECDIR=$(shell perl -lane ' if (/EXECDIR=(.*)\b/) { printf "%s",$$1; } ' src/ifmx_db_layout.dat )
 
 # BENCHPACE will configure the pace of execution of the client scenarios
 # Possible values:
@@ -18,7 +18,7 @@ EXECDIR=$(shell perl -lane ' if (/EXECDIR=([\w\/\-\.]+)\s+/) { printf "%s",$$1; 
 # Stress: 0 second think time, 0 second typing
 # each file include/tpcc.h.$BENCHPACE contains fixed values of Benchmark pace + all the C structures definitions
 # Make will copy those values to the 'valid' tpcc.h file before compile
-BENCHPACE=$(shell perl -lane ' if (/BENCHPACE=([\w\/\-\.]+)\s+/) { printf "%s",$$1; } ' src/ifmx_db_layout.dat )
+BENCHPACE=$(shell perl -lane ' if (/BENCHPACE=(.*)\b/) { printf "%s",$$1; } ' src/ifmx_db_layout.dat )
 
 # Do not touch anything after this point.
 # ---------------------------------------------------------------------
